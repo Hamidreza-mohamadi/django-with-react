@@ -10,10 +10,12 @@ import type {
   Category,
   LoginCredentials,
   Order,
+  OrderQuote,
   Product,
   ProductComment,
   ProductFilterOptions,
   ProductFilters,
+  PublicUser,
   RegisterCredentials,
   SiteSetting,
   User,
@@ -57,29 +59,72 @@ function setAuthCookies(access: string, refresh?: string) {
   }
 }
 
-async function refreshAccessToken() {
+type RefreshedTokens = { access: string; refresh?: string };
+type RefreshCacheEntry = {
+  expiresAt: number;
+  promise: Promise<RefreshedTokens | null>;
+};
+
+// Refresh-token rotation can invalidate a token while another SSR request is
+// trying to refresh with the same cookie. Reuse the result briefly for requests
+// that arrived with that same (now rotated) cookie.
+const refreshTokenCache = new Map<string, RefreshCacheEntry>();
+const REFRESH_CACHE_TTL_MS = 120_000;
+
+async function refreshAccessToken(): Promise<string | null> {
   const refresh = getCookie(REFRESH_COOKIE);
   if (!refresh) return null;
 
-  const response = await fetch(
-    `${API_BASE_URL()}/auth/token/refresh/`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh }),
-    },
-  );
-
-  if (!response.ok) {
-    clearAuthCookies();
-    return null;
+  const now = Date.now();
+  for (const [token, entry] of refreshTokenCache) {
+    if (entry.expiresAt <= now) refreshTokenCache.delete(token);
   }
 
-  const result = (await response.json()) as {
-    access?: string;
-    refresh?: string;
-  };
-  if (!result.access) {
+  let entry = refreshTokenCache.get(refresh);
+  if (!entry) {
+    const promise = (async (): Promise<RefreshedTokens | null> => {
+      const response = await fetch(`${API_BASE_URL()}/auth/token/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh }),
+      });
+
+      if (!response.ok) return null;
+
+      const result = (await response.json()) as {
+        access?: string;
+        refresh?: string;
+      };
+      if (!result.access) return null;
+      return { access: result.access, refresh: result.refresh };
+    })();
+
+    // Do not expire an in-flight refresh: otherwise a slow response could
+    // allow a second request to rotate the same refresh token concurrently.
+    entry = { expiresAt: Number.POSITIVE_INFINITY, promise };
+    refreshTokenCache.set(refresh, entry);
+    void promise.then(
+      () => {
+        const currentEntry = refreshTokenCache.get(refresh);
+        if (currentEntry?.promise === promise) {
+          currentEntry.expiresAt = Date.now() + REFRESH_CACHE_TTL_MS;
+        }
+      },
+      () => {
+        if (refreshTokenCache.get(refresh)?.promise === promise) {
+          refreshTokenCache.delete(refresh);
+        }
+      },
+    );
+    // Keep the process-local cache bounded if many distinct sessions refresh.
+    if (refreshTokenCache.size > 500) {
+      const oldestKey = refreshTokenCache.keys().next().value;
+      if (oldestKey) refreshTokenCache.delete(oldestKey);
+    }
+  }
+
+  const result = await entry.promise;
+  if (!result) {
     clearAuthCookies();
     return null;
   }
@@ -106,11 +151,15 @@ async function djangoFetch<T>(
   path: string,
   options: RequestInit = {},
   retry = true,
+  accessOverride?: string,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
 
-  const access = getCookie(ACCESS_COOKIE);
+  // A refreshed HttpOnly cookie is attached to the response and may not be
+  // readable again during this same server-function invocation. Use the token
+  // returned by refresh directly for the retry instead of re-reading the cookie.
+  const access = accessOverride ?? getCookie(ACCESS_COOKIE);
   if (access) {
     headers.set("Authorization", `Bearer ${access}`);
   }
@@ -123,7 +172,7 @@ async function djangoFetch<T>(
   if (response.status === 401 && retry) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
-      return djangoFetch<T>(path, options, false);
+      return djangoFetch<T>(path, options, false, refreshed);
     }
     clearAuthCookies();
   }
@@ -354,9 +403,14 @@ export const getCurrentUser = createServerFn({ method: "GET" }).handler(
 
     try {
       return await djangoFetch<User>("/auth/me/");
-    } catch {
-      clearAuthCookies();
-      return null;
+    } catch (error) {
+      // djangoFetch/refreshAccessToken clears cookies only when the refresh token
+      // is rejected. Keep tokens when the API is temporarily unreachable so a
+      // transient network failure does not silently sign the user out.
+      if (!getCookie(ACCESS_COOKIE) && !getCookie(REFRESH_COOKIE)) {
+        return null;
+      }
+      throw error;
     }
   },
 );
@@ -378,44 +432,37 @@ export const logout = createServerFn({ method: "POST" }).handler(async () => {
 });
 
 export const getOrders = createServerFn({ method: "GET" }).handler(async () => {
-  // MOCK DATA — comment/remove this block when using Django.
-  if (USE_MOCK()) {
-    return [
-      {
-        id: 1001,
-        status: "delivered",
-        total: 1290000,
-        created_at: "2024-12-15T10:30:00Z",
-        items: [],
-      },
-    ] as Order[];
-  }
   return djangoFetch<Order[]>("/orders/");
 });
+
+export const getOrderQuote = createServerFn({ method: "POST" })
+  .validator((data: { items: { product_id: number; quantity: number }[] }) => data)
+  .handler(async ({ data }) =>
+    djangoFetch<OrderQuote>("/orders/quote/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  );
+
+export const cancelOrder = createServerFn({ method: "POST" })
+  .validator((data: { orderId: number }) => data)
+  .handler(async ({ data }) =>
+    djangoFetch<Order>(`/orders/${data.orderId}/cancel/`, { method: "POST" }),
+  );
 
 export const createOrder = createServerFn({ method: "POST" })
   .validator(
     (data: {
       items: { product_id: number; quantity: number }[];
-      shipping_address: string;
+      shipping_address: { province?: string; city: string; postal_code: string; exact_address: string; phone: string };
     }) => data,
   )
-  .handler(async ({ data }) => {
-    // MOCK DATA — comment/remove this block when using Django.
-    if (USE_MOCK()) {
-      return {
-        id: Date.now(),
-        status: "pending",
-        total: 0,
-        created_at: new Date().toISOString(),
-        items: [],
-      } as Order;
-    }
-    return djangoFetch<Order>("/orders/", {
+  .handler(async ({ data }) =>
+    djangoFetch<Order>("/orders/", {
       method: "POST",
       body: JSON.stringify(data),
-    });
-  });
+    }),
+  );
 
 export const getArticles = createServerFn({ method: "GET" })
   .validator((data: { category?: string; search?: string } = {}) => data)
@@ -616,3 +663,32 @@ export const updateProfile = createServerFn({ method: "POST" })
     }
     return response.json() as Promise<User>;
   });
+
+
+export const getFavorites = createServerFn({ method: "GET" }).handler(
+  async () => djangoFetch<Product[]>("/products/favorites/"),
+);
+
+export const addFavorite = createServerFn({ method: "POST" })
+  .validator((data: { productId: number }) => data)
+  .handler(async ({ data }) =>
+    djangoFetch<Product>("/products/favorites/", {
+      method: "POST",
+      body: JSON.stringify({ product_id: data.productId }),
+    }),
+  );
+
+export const removeFavorite = createServerFn({ method: "POST" })
+  .validator((data: { productId: number }) => data)
+  .handler(async ({ data }) =>
+    djangoFetch<{}>(`/products/favorites/?product_id=${data.productId}`, {
+      method: "DELETE",
+    }),
+  );
+
+
+export const getPublicProfile = createServerFn({ method: "GET" })
+  .validator((data: { username: string }) => data)
+  .handler(async ({ data }) =>
+    djangoFetch<PublicUser>(`/auth/users/${encodeURIComponent(data.username)}/`, {}, false),
+  );
