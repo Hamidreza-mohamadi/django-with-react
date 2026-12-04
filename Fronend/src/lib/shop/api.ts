@@ -704,6 +704,7 @@ export interface ManagedArticleComment {
   article_title: string;
   article_slug: string;
   text: string;
+  is_deleted?: boolean;
   status: "pending" | "approved" | "rejected";
   create_date: string;
   parent: number | null;
