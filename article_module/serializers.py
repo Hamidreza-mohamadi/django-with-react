@@ -145,24 +145,33 @@ class ArticleImageUploadSerializer(serializers.Serializer):
 
 
 class ArticleCommentSerializer(serializers.ModelSerializer):
-    user = PublicUserSerializer(read_only=True)
-    parent_user = PublicUserSerializer(source="parent.user", read_only=True)
+    user = serializers.SerializerMethodField()
+    text = serializers.SerializerMethodField()
+    parent_user = serializers.SerializerMethodField()
     parent_is_reply = serializers.BooleanField(source="parent.parent_id", read_only=True)
     replies = serializers.SerializerMethodField()
+    is_deleted = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = ArticleComment
-        fields = ("id", "article", "user", "text", "parent", "parent_user", "parent_is_reply", "status", "create_date", "replies")
+        fields = ("id", "article", "user", "text", "parent", "parent_user", "parent_is_reply", "is_deleted", "status", "create_date", "replies")
         read_only_fields = fields
 
-    def get_parent_user(self, obj):
-        if not obj.parent_id:
-            return None
-        return PublicUserSerializer(obj.parent.user).data
+    @staticmethod
+    def _deleted_user():
+        return {"id": 0, "username": "deleted", "first_name": "کاربر", "last_name": "حذف‌شده", "avatar": None, "about_user": None}
+
+    def get_user(self, obj):
+        return self._deleted_user() if obj.is_deleted else PublicUserSerializer(obj.user).data
+
+    def get_text(self, obj):
+        return "این دیدگاه حذف شده است" if obj.is_deleted else obj.text
 
     def get_parent_user(self, obj):
         if not obj.parent_id:
             return None
+        if obj.parent.is_deleted:
+            return self._deleted_user()
         return PublicUserSerializer(obj.parent.user).data
 
     def get_replies(self, obj):
@@ -229,20 +238,24 @@ class ArticleCommentModerationSerializer(serializers.ModelSerializer):
 
 
 class ArticleCommentAdminSerializer(serializers.ModelSerializer):
-    user = PublicUserSerializer(read_only=True)
+    user = serializers.SerializerMethodField()
+    text = serializers.SerializerMethodField()
     article_title = serializers.CharField(source="article.title", read_only=True)
     article_slug = serializers.CharField(source="article.slug", read_only=True)
     replies = serializers.SerializerMethodField()
     parent_user = serializers.SerializerMethodField()
+    is_deleted = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = ArticleComment
-        fields = ("id", "article", "article_title", "article_slug", "user", "text", "parent", "parent_user", "status", "create_date", "replies")
+        fields = ("id", "article", "article_title", "article_slug", "user", "text", "parent", "parent_user", "is_deleted", "status", "create_date", "replies")
         read_only_fields = fields
 
     def get_parent_user(self, obj):
         if not obj.parent_id:
             return None
+        if obj.parent.is_deleted:
+            return self._deleted_user()
         parent_user = obj.parent.user
         display_name = " ".join(
             part for part in (parent_user.first_name, parent_user.last_name) if part
@@ -254,6 +267,18 @@ class ArticleCommentAdminSerializer(serializers.ModelSerializer):
             "last_name": parent_user.last_name,
             "display_name": display_name,
         }
+
+    @staticmethod
+    def _deleted_user():
+        return {"id": 0, "username": "deleted", "first_name": "کاربر", "last_name": "حذف‌شده"}
+
+    def get_user(self, obj):
+        if obj.is_deleted:
+            return self._deleted_user()
+        return PublicUserSerializer(obj.user).data
+
+    def get_text(self, obj):
+        return "این دیدگاه حذف شده است" if obj.is_deleted else obj.text
 
     def get_replies(self, obj):
         replies = obj.children.select_related("user", "article", "parent__user").order_by("create_date", "id")
