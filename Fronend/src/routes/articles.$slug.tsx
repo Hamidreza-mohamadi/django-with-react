@@ -556,8 +556,8 @@ function flattenCommentReplies(comment: ArticleComment): ArticleComment[] {
  */
 
 function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply: (id: number) => void }) {
-  const replies = flattenCommentReplies(comment);
-  const approvedReplyCount = replies.filter((reply) => reply.status === "approved").length;
+  const replies = flattenCommentReplies(comment).filter((reply) => reply.status === "approved");
+  const approvedReplyCount = replies.length;
   const [expanded, setExpanded] = useState(false);
   const [visibleCount, setVisibleCount] = useState(5);
   const visibleReplies = replies.slice(0, visibleCount);
@@ -565,7 +565,7 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
   return (
     <div className="space-y-3">
       <CommentItem c={comment} onReply={() => onReply(comment.id)} />
-      {replies.length > 0 && (
+      {approvedReplyCount > 0 && (
         <div className="mr-8">
           {!expanded ? (
             <button
