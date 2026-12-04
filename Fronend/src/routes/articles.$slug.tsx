@@ -557,14 +557,48 @@ function flattenCommentReplies(comment: ArticleComment): ArticleComment[] {
 
 function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply: (id: number) => void }) {
   const replies = flattenCommentReplies(comment);
+  const [expanded, setExpanded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(2);
+  const visibleReplies = replies.slice(0, visibleCount);
+
   return (
     <div className="space-y-3">
       <CommentItem c={comment} onReply={() => onReply(comment.id)} />
       {replies.length > 0 && (
-        <div className="mr-8 space-y-3 border-r-2 border-border pr-4">
-          {replies.map((reply) => (
-            <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} />
-          ))}
+        <div className="mr-8 border-r-2 border-border pr-4">
+          {!expanded ? (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              نمایش پاسخ‌ها ({toFa(replies.length)})
+            </button>
+          ) : (
+            <div className="space-y-3">
+              {visibleReplies.map((reply) => (
+                <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} />
+              ))}
+              <div className="flex flex-wrap items-center gap-4">
+                {visibleCount < replies.length && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((count) => Math.min(count + 2, replies.length))}
+                    className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    نمایش پاسخ‌های بیشتر ({toFa(replies.length - visibleCount)} باقی‌مانده)
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setExpanded(false)}
+                  className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  بستن پاسخ‌ها
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -577,11 +611,11 @@ function CommentItem({ c, onReply }: { c: ArticleComment; onReply: () => void })
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
-            {(c.user.first_name || c.user.username || "ک").charAt(0).toUpperCase()}
+            {(c.is_deleted || c.status !== "approved" ? "د" : (c.user.first_name || c.user.username || "ک")).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="text-sm font-medium">{c.is_deleted ? "کاربر حذف‌شده" : ([c.user.first_name, c.user.last_name].filter(Boolean).join(" ") || c.user.username)}</p>
+              <p className="text-sm font-medium">{c.is_deleted || c.status !== "approved" ? "دیدگاه حذف شده است" : ([c.user.first_name, c.user.last_name].filter(Boolean).join(" ") || c.user.username)}</p>
               {c.parent_is_reply && c.parent_user && (
                 <span className="text-xs text-muted-foreground">
                   در پاسخ به {[c.parent_user.first_name, c.parent_user.last_name].filter(Boolean).join(" ") || c.parent_user.username}
