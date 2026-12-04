@@ -205,6 +205,7 @@ export interface ArticleComment {
   status: "pending" | "approved" | "rejected";
   parent: number | null;
   parent_user?: { id: number; username: string; first_name?: string; last_name?: string } | null;
+  parent_is_reply?: boolean;
   replies: ArticleComment[];
 }
 
