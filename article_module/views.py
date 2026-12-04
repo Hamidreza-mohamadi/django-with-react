@@ -488,9 +488,10 @@ class ArticleCommentModerationDetailView(APIView):
     def delete(self, request, pk):
         require_perm(request.user, "article_module.moderate_article_comments")
         comment = get_object_or_404(ArticleComment, pk=pk)
-        if comment.children.exists() and request.query_params.get("cascade") != "true":
-            raise ValidationError({
-                "detail": "این دیدگاه پاسخ دارد. برای حذف آن و تمام پاسخ‌هایش، حذف آبشاری را تأیید کنید."
-            })
-        comment.delete()
+        if comment.children.exists():
+            # برای حفظ رشته گفتگو، فقط محتوای نمایشی دیدگاه والد را حذف می‌کنیم.
+            comment.is_deleted = True
+            comment.save(update_fields=["is_deleted"])
+        else:
+            comment.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
