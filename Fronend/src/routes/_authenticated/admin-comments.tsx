@@ -170,7 +170,7 @@ function AdminCommentsPage() {
           </Button>
         </div>
       </div>
-      <p className="mt-4 whitespace-pre-wrap text-sm leading-7">{comment.text}</p>
+      <p className="mt-4 whitespace-pre-wrap text-sm leading-7">{comment.is_deleted ? "این دیدگاه حذف شده است" : comment.text}</p>
     </article>
   );
 
