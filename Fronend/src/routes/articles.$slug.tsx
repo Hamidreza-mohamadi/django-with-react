@@ -582,11 +582,6 @@ function CommentItem({ c, onReply }: { c: ArticleComment; onReply: () => void })
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p className="text-sm font-medium">{[c.user.first_name, c.user.last_name].filter(Boolean).join(" ") || c.user.username}</p>
-              {c.parent_is_reply && c.parent_user && (
-                <span className="text-xs text-muted-foreground">
-                  در پاسخ به <span className="font-medium text-primary">{[c.parent_user.first_name, c.parent_user.last_name].filter(Boolean).join(" ") || c.parent_user.username}</span>
-                </span>
-              )}
             </div>
             <p className="text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
           </div>
@@ -600,7 +595,14 @@ function CommentItem({ c, onReply }: { c: ArticleComment; onReply: () => void })
           پاسخ
         </button>
       </div>
-      <p className="mt-3 text-sm leading-relaxed">{c.text}</p>
+      <p className="mt-3 text-sm leading-relaxed">
+        {c.parent_is_reply && c.parent_user && (
+          <span className="ml-1 text-xs text-muted-foreground">
+            در پاسخ به <span className="font-medium text-primary">{[c.parent_user.first_name, c.parent_user.last_name].filter(Boolean).join(" ") || c.parent_user.username}:</span>
+          </span>
+        )}
+        {c.text}
+      </p>
     </div>
   );
 }
