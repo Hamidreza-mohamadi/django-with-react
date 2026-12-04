@@ -557,6 +557,7 @@ function flattenCommentReplies(comment: ArticleComment): ArticleComment[] {
 
 function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply: (id: number) => void }) {
   const replies = flattenCommentReplies(comment);
+  const approvedReplyCount = replies.filter((reply) => reply.status === "approved").length;
   const [expanded, setExpanded] = useState(false);
   const [visibleCount, setVisibleCount] = useState(5);
   const visibleReplies = replies.slice(0, visibleCount);
@@ -572,7 +573,7 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
               onClick={() => setExpanded(true)}
               className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              نمایش پاسخ‌ها ({toFa(replies.length)})
+              نمایش پاسخ‌ها ({toFa(approvedReplyCount)})
             </button>
           ) : (
             <div className="space-y-3">
