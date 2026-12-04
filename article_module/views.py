@@ -488,10 +488,19 @@ class ArticleCommentModerationDetailView(APIView):
     def delete(self, request, pk):
         require_perm(request.user, "article_module.moderate_article_comments")
         comment = get_object_or_404(ArticleComment, pk=pk)
+        parent = comment.parent
         if comment.children.exists():
-            # برای حفظ رشته گفتگو، فقط محتوای نمایشی دیدگاه والد را حذف می‌کنیم.
+            # تا وقتی پاسخ وجود دارد، دیدگاه به‌صورت حذف‌شده نگه داشته می‌شود.
             comment.is_deleted = True
             comment.save(update_fields=["is_deleted"])
         else:
             comment.delete()
+
+        # اگر آخرین پاسخ یک دیدگاه حذف‌شده حذف شد، خود دیدگاه حذف‌شده را هم پاک می‌کنیم.
+        # این پاک‌سازی به سمت ریشه ادامه پیدا می‌کند تا هیچ placeholder بدون پاسخی باقی نماند.
+        while parent is not None and parent.is_deleted and not parent.children.exists():
+            next_parent = parent.parent
+            parent.delete()
+            parent = next_parent
+
         return Response(status=status.HTTP_204_NO_CONTENT)
