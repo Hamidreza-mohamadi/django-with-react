@@ -162,20 +162,20 @@ class ArticleCommentSerializer(serializers.ModelSerializer):
         return {"id": 0, "username": "deleted", "first_name": "کاربر", "last_name": "حذف‌شده", "avatar": None, "about_user": None}
 
     def get_user(self, obj):
-        return self._deleted_user() if obj.is_deleted else PublicUserSerializer(obj.user).data
+        return self._deleted_user() if obj.is_deleted or obj.status != ArticleComment.Status.APPROVED else PublicUserSerializer(obj.user).data
 
     def get_text(self, obj):
-        return "این دیدگاه حذف شده است" if obj.is_deleted else obj.text
+        return "این دیدگاه حذف شده است" if obj.is_deleted or obj.status != ArticleComment.Status.APPROVED else obj.text
 
     def get_parent_user(self, obj):
         if not obj.parent_id:
             return None
-        if obj.parent.is_deleted:
+        if obj.parent.is_deleted or obj.parent.status != ArticleComment.Status.APPROVED:
             return self._deleted_user()
         return PublicUserSerializer(obj.parent.user).data
 
     def get_replies(self, obj):
-        replies = obj.children.filter(status=ArticleComment.Status.APPROVED).select_related("user", "parent__user")
+        replies = obj.children.select_related("user", "parent__user").order_by("create_date", "id")
         return ArticleCommentSerializer(replies, many=True, context=self.context).data
 
 
