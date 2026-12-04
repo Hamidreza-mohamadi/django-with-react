@@ -390,7 +390,7 @@ class PublicArticleCommentListCreateView(APIView):
 
     def get(self, request, slug):
         article = get_object_or_404(public_articles(), slug=slug)
-        comments = article.comments.filter(status=ArticleComment.Status.APPROVED, parent__isnull=True).select_related("user").prefetch_related("children__user")
+        comments = article.comments.filter(parent__isnull=True).select_related("user").prefetch_related("children__user")
         return Response(ArticleCommentSerializer(comments, many=True, context={"request": request}).data)
 
     def post(self, request, slug):
