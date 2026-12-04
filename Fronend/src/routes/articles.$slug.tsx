@@ -12,7 +12,7 @@ import {
   BookOpen,
   Tag,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
@@ -407,6 +407,7 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const commentInputRef = useRef<HTMLTextAreaElement>(null);
 
   const totalComments = countArticleComments(comments);
   const findComment = (items: ArticleComment[], id: number): ArticleComment | undefined => {
@@ -418,6 +419,14 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
     return undefined;
   };
   const replyTarget = replyTo === null ? undefined : findComment(comments, replyTo);
+
+  const handleReply = (commentId: number) => {
+    setReplyTo(commentId);
+    requestAnimationFrame(() => {
+      commentInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      commentInputRef.current?.focus({ preventScroll: true });
+    });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -477,6 +486,7 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
           </div>
         )}
         <textarea
+          ref={commentInputRef}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -504,7 +514,7 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
           <p className="text-sm text-muted-foreground">هنوز دیدگاهی ثبت نشده. اولین نفر باشید.</p>
         ) : (
           comments.map((comment) => (
-            <CommentThread key={comment.id} comment={comment} onReply={setReplyTo} />
+            <CommentThread key={comment.id} comment={comment} onReply={handleReply} />
           ))
         )}
       </div>
@@ -565,12 +575,19 @@ function CommentItem({ c, onReply }: { c: ArticleComment; onReply: () => void })
   return (
     <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
             {(c.user.first_name || c.user.username || "ک").charAt(0).toUpperCase()}
           </div>
-          <div>
-            <p className="text-sm font-medium">{[c.user.first_name, c.user.last_name].filter(Boolean).join(" ") || c.user.username}</p>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-sm font-medium">{[c.user.first_name, c.user.last_name].filter(Boolean).join(" ") || c.user.username}</p>
+              {c.parent_is_reply && c.parent_user && (
+                <span className="text-xs text-muted-foreground">
+                  در پاسخ به <span className="font-medium text-primary">{[c.parent_user.first_name, c.parent_user.last_name].filter(Boolean).join(" ") || c.parent_user.username}</span>
+                </span>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
           </div>
         </div>
@@ -583,14 +600,6 @@ function CommentItem({ c, onReply }: { c: ArticleComment; onReply: () => void })
           پاسخ
         </button>
       </div>
-      {c.parent_user && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          در پاسخ به <span className="font-medium text-primary">
-            {[c.parent_user.first_name, c.parent_user.last_name].filter(Boolean).join(" ") || c.parent_user.username}
-          </span>
-          <span dir="ltr" className="mr-1">(@{c.parent_user.username})</span>
-        </p>
-      )}
       <p className="mt-3 text-sm leading-relaxed">{c.text}</p>
     </div>
   );
