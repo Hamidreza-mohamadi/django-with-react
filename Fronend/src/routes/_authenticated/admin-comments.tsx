@@ -124,7 +124,7 @@ function AdminCommentsPage() {
    *         </Button>
    *       </div>
    *     </div>
-   *     <p className="mt-4 whitespace-pre-wrap text-sm leading-7">{comment.is_deleted ? "این دیدگاه حذف شده است" : comment.text}</p>
+   *     <p className="mt-4 whitespace-pre-wrap text-sm leading-7">{comment.text}</p>
    *     {comment.replies?.length > 0 && (
    *       <div className={isReply ? "-mx-4 mt-4 space-y-3" : "mr-3 mt-4 space-y-3 border-r-2 border-border pr-4"}>
    *         {!isReply && <p className="text-xs font-semibold text-muted-foreground">پاسخ‌ها ({comment.replies.length})</p>}
