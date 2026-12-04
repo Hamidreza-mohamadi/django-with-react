@@ -254,7 +254,7 @@ class ArticleCommentAdminSerializer(serializers.ModelSerializer):
     def get_parent_user(self, obj):
         if not obj.parent_id:
             return None
-        if obj.parent.is_deleted:
+        if obj.parent.is_deleted or obj.parent.status != ArticleComment.Status.APPROVED:
             return self._deleted_user()
         parent_user = obj.parent.user
         display_name = " ".join(
