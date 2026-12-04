@@ -155,6 +155,7 @@ class ArticleComment(models.Model):
     article = models.ForeignKey(Article, verbose_name="مقاله", on_delete=models.CASCADE, related_name="comments")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="کاربر", on_delete=models.CASCADE)
     text = models.TextField(max_length=2000, verbose_name="متن دیدگاه")
+    is_deleted = models.BooleanField(default=False, db_index=True, verbose_name="دیدگاه حذف‌شده")
     create_date = models.DateTimeField(auto_now_add=True, verbose_name="تاریخ ارسال دیدگاه")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True, verbose_name="وضعیت")
     parent = models.ForeignKey("self", verbose_name="دیدگاه والد", null=True, blank=True, related_name="children", on_delete=models.CASCADE)
