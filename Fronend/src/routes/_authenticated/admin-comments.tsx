@@ -64,12 +64,12 @@ function AdminCommentsPage() {
   };
 
   const removeComment = (comment: ManagedArticleComment) => {
-    const hasReplies = comment.replies?.length > 0;
+    const hasReplies = flattenReplies(comment).length > 0;
     const message = hasReplies
-      ? "این دیدگاه پاسخ دارد. با حذف آن، خود دیدگاه و تمام پاسخ‌هایش حذف می‌شوند. ادامه می‌دهید؟"
+      ? "این دیدگاه حذف می‌شود، اما پاسخ‌ها باقی می‌مانند و به‌جای متن و مشخصات نویسنده عبارت «این دیدگاه حذف شده است» نمایش داده می‌شود. ادامه می‌دهید؟"
       : "این دیدگاه برای همیشه حذف شود؟";
     if (!window.confirm(message)) return;
-    deleteMutation.mutate({ commentId: comment.id, cascade: hasReplies });
+    deleteMutation.mutate({ commentId: comment.id });
   };
 
   const flattenReplies = (comment: ManagedArticleComment): ManagedArticleComment[] => {
@@ -140,12 +140,12 @@ function AdminCommentsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <strong className="text-sm">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</strong>
-            <span className="text-xs text-muted-foreground">@{comment.user.username}</span>
+            <strong className="text-sm">{comment.is_deleted ? "کاربر حذف‌شده" : ([comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username)}</strong>
+            {!comment.is_deleted && <span className="text-xs text-muted-foreground">@{comment.user.username}</span>}
             <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
               {statusLabels[comment.status]}
             </span>
-            {isReply && <span className="text-xs text-muted-foreground">پاسخ به {comment.parent_user ? ([comment.parent_user.first_name, comment.parent_user.last_name].filter(Boolean).join(" ") || comment.parent_user.username) + " (@" + comment.parent_user.username + ")" : "دیدگاه #" + comment.parent}</span>}
+            {isReply && <span className="text-xs text-muted-foreground">پاسخ به {comment.parent_user ? ([comment.parent_user.first_name, comment.parent_user.last_name].filter(Boolean).join(" ") || comment.parent_user.username) : "دیدگاه #" + comment.parent}</span>}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{formatDate(comment.create_date)}</p>
         </div>
