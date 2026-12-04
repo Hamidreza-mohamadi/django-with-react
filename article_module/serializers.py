@@ -147,11 +147,12 @@ class ArticleImageUploadSerializer(serializers.Serializer):
 class ArticleCommentSerializer(serializers.ModelSerializer):
     user = PublicUserSerializer(read_only=True)
     parent_user = PublicUserSerializer(source="parent.user", read_only=True)
+    parent_is_reply = serializers.BooleanField(source="parent.parent_id", read_only=True)
     replies = serializers.SerializerMethodField()
 
     class Meta:
         model = ArticleComment
-        fields = ("id", "article", "user", "text", "parent", "parent_user", "status", "create_date", "replies")
+        fields = ("id", "article", "user", "text", "parent", "parent_user", "parent_is_reply", "status", "create_date", "replies")
         read_only_fields = fields
 
     def get_parent_user(self, obj):
