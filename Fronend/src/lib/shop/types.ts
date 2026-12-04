@@ -206,6 +206,7 @@ export interface ArticleComment {
   parent: number | null;
   parent_user?: { id: number; username: string; first_name?: string; last_name?: string } | null;
   parent_is_reply?: boolean;
+  is_deleted?: boolean;
   replies: ArticleComment[];
 }
 
