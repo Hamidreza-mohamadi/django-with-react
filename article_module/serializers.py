@@ -278,7 +278,8 @@ class ArticleCommentAdminSerializer(serializers.ModelSerializer):
         return PublicUserSerializer(obj.user).data
 
     def get_text(self, obj):
-        return "این دیدگاه حذف شده است" if obj.is_deleted else obj.text
+        # Keep the original text available to moderators, even after soft deletion.
+        return obj.text
 
     def get_replies(self, obj):
         replies = obj.children.select_related("user", "article", "parent__user").order_by("create_date", "id")
