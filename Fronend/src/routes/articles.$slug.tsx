@@ -558,14 +558,14 @@ function flattenCommentReplies(comment: ArticleComment): ArticleComment[] {
 function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply: (id: number) => void }) {
   const replies = flattenCommentReplies(comment);
   const [expanded, setExpanded] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(2);
+  const [visibleCount, setVisibleCount] = useState(5);
   const visibleReplies = replies.slice(0, visibleCount);
 
   return (
     <div className="space-y-3">
       <CommentItem c={comment} onReply={() => onReply(comment.id)} />
       {replies.length > 0 && (
-        <div className="mr-8 border-r-2 border-border pr-4">
+        <div className="mr-8">
           {!expanded ? (
             <button
               type="button"
@@ -583,7 +583,7 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
                 {visibleCount < replies.length && (
                   <button
                     type="button"
-                    onClick={() => setVisibleCount((count) => Math.min(count + 2, replies.length))}
+                    onClick={() => setVisibleCount((count) => Math.min(count + 5, replies.length))}
                     className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                   >
                     نمایش پاسخ‌های بیشتر ({toFa(replies.length - visibleCount)} باقی‌مانده)
