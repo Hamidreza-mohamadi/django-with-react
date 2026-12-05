@@ -414,7 +414,6 @@ class PublicArticleCommentListCreateView(APIView):
             parent__isnull=True
         ).filter(
             Q(status=ArticleComment.Status.APPROVED)
-            | Q(is_deleted=True)
             | Q(id__in=placeholder_ids)
         ).select_related("user").prefetch_related("children__user")
         context = {"request": request, "public_placeholder_ids": placeholder_ids}
