@@ -202,7 +202,7 @@ function CommentItem({
   isReply?: boolean;
 }) {
   return (
-    <article className={`rounded-lg pb-6 ${isReply ? "border border-border bg-muted/50 p-4" : "border-b border-border"}`} dir="rtl">
+    <article className={`rounded-lg pb-6 ${isReply ? "border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800" : "border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-sm">
