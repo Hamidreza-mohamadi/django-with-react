@@ -238,9 +238,11 @@ class ArticleCommentCreateSerializer(serializers.ModelSerializer):
 
 
 class ArticleCommentModerationSerializer(serializers.ModelSerializer):
+    is_deleted = serializers.BooleanField(required=False)
+
     class Meta:
         model = ArticleComment
-        fields = ("status",)
+        fields = ("status", "is_deleted")
 
     def validate_status(self, value):
         if value not in (ArticleComment.Status.PENDING, ArticleComment.Status.APPROVED, ArticleComment.Status.REJECTED):
