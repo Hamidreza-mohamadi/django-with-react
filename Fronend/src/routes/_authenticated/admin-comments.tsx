@@ -114,8 +114,8 @@ function AdminCommentsPage() {
    *           </Button>
    *         )}
    *         {!comment.is_deleted && comment.status !== "rejected" && (
-   *           <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "rejected")} title="رد دیدگاه">
-   *             <X className="ml-1 h-4 w-4" /> رد
+   *           <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "rejected")} title="عدم تأیید دیدگاه">
+   *             <X className="ml-1 h-4 w-4" /> عدم تأیید
    *           </Button>
    *         )}
    *         {!comment.is_deleted && comment.status === "rejected" && (
@@ -155,24 +155,30 @@ function AdminCommentsPage() {
           <p className="mt-1 text-xs text-muted-foreground">{formatDate(comment.create_date)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {comment.status !== "approved" && (
+          {!comment.is_deleted && comment.status !== "approved" && (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "approved")} title="تأیید دیدگاه">
               <Check className="ml-1 h-4 w-4" /> تأیید
             </Button>
           )}
-          {comment.status !== "rejected" && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "rejected")} title="رد دیدگاه">
-              <X className="ml-1 h-4 w-4" /> رد
+          {!comment.is_deleted && comment.status !== "rejected" && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "rejected")} title="عدم تأیید دیدگاه">
+              <X className="ml-1 h-4 w-4" /> عدم تأیید
             </Button>
           )}
-          {comment.status === "rejected" && (
+          {!comment.is_deleted && comment.status === "rejected" && (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "pending")} title="بازگردانی به صف بررسی">
               <RotateCcw className="ml-1 h-4 w-4" /> بازگردانی
             </Button>
           )}
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => removeComment(comment)} title="حذف دیدگاه">
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
+          {comment.is_deleted ? (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => restoreComment(comment)} title="بازگردانی دیدگاه از حالت حذف‌شده">
+              <RotateCcw className="ml-1 h-4 w-4" /> بازگردانی از حذف
+            </Button>
+          ) : (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => removeComment(comment)} title="حذف دیدگاه">
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          )}
         </div>
       </div>
       <p className={`mt-4 whitespace-pre-wrap text-sm leading-7 ${comment.is_deleted ? "text-muted-foreground" : ""}`}>{comment.text}</p>
