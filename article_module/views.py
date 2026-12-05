@@ -390,8 +390,34 @@ class PublicArticleCommentListCreateView(APIView):
 
     def get(self, request, slug):
         article = get_object_or_404(public_articles(), slug=slug)
-        comments = article.comments.filter(parent__isnull=True).filter(Q(status=ArticleComment.Status.APPROVED) | Q(is_deleted=True)).select_related("user").prefetch_related("children__user")
-        return Response(ArticleCommentSerializer(comments, many=True, context={"request": request}).data)
+        comment_rows = list(article.comments.values_list("id", "parent_id", "status", "is_deleted"))
+        parent_map = {comment_id: parent_id for comment_id, parent_id, _status, _deleted in comment_rows}
+        status_map = {comment_id: comment_status for comment_id, _parent, comment_status, _deleted in comment_rows}
+        deleted_ids = {comment_id for comment_id, _parent, _status, is_deleted in comment_rows if is_deleted}
+        placeholder_ids = set(deleted_ids)
+
+        # هر والدِ تأییدنشده‌ای که در مسیر یک پاسخ تأییدشده قرار دارد،
+        # باید به‌صورت tombstone نمایش داده شود تا پاسخ عمومی یتیم نماند.
+        for comment_id, _parent, comment_status, _deleted in comment_rows:
+            if comment_status != ArticleComment.Status.APPROVED:
+                continue
+            current_parent_id = parent_map.get(comment_id)
+            visited = set()
+            while current_parent_id and current_parent_id not in visited:
+                visited.add(current_parent_id)
+                if status_map.get(current_parent_id) != ArticleComment.Status.APPROVED:
+                    placeholder_ids.add(current_parent_id)
+                current_parent_id = parent_map.get(current_parent_id)
+
+        comments = article.comments.filter(
+            parent__isnull=True
+        ).filter(
+            Q(status=ArticleComment.Status.APPROVED)
+            | Q(is_deleted=True)
+            | Q(id__in=placeholder_ids)
+        ).select_related("user").prefetch_related("children__user")
+        context = {"request": request, "public_placeholder_ids": placeholder_ids}
+        return Response(ArticleCommentSerializer(comments, many=True, context=context).data)
 
     def post(self, request, slug):
         if not request.user.is_authenticated:
