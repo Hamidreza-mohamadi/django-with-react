@@ -393,8 +393,9 @@ class PublicArticleCommentListCreateView(APIView):
         comment_rows = list(article.comments.values_list("id", "parent_id", "status", "is_deleted"))
         parent_map = {comment_id: parent_id for comment_id, parent_id, _status, _deleted in comment_rows}
         status_map = {comment_id: comment_status for comment_id, _parent, comment_status, _deleted in comment_rows}
-        deleted_ids = {comment_id for comment_id, _parent, _status, is_deleted in comment_rows if is_deleted}
-        placeholder_ids = set(deleted_ids)
+        # فقط والدهای لازم برای نمایش یک پاسخ تأییدشده به‌صورت placeholder می‌آیند؛
+        # حذف‌شده‌هایی که پاسخ تأییدشده ندارند در خروجی عمومی نمایش داده نمی‌شوند.
+        placeholder_ids = set()
 
         # هر والدِ تأییدنشده‌ای که در مسیر یک پاسخ تأییدشده قرار دارد،
         # باید به‌صورت tombstone نمایش داده شود تا پاسخ عمومی یتیم نماند.
@@ -449,14 +450,16 @@ class ArticleCommentModerationListView(APIView):
             comments = comments.filter(article_id=int(article_id))
 
         stats = comments.values("status").annotate(total=Count("id"))
-        counts = {"pending": 0, "approved": 0, "rejected": 0, "total": 0}
+        counts = {"pending": 0, "approved": 0, "rejected": 0, "deleted": comments.filter(is_deleted=True).count(), "total": 0}
         for item in stats:
             counts[item["status"]] = item["total"]
             counts["total"] += item["total"]
 
         matching = comments
         selected_status = request.query_params.get("status")
-        if selected_status in ArticleComment.Status.values:
+        if selected_status == "deleted":
+            matching = matching.filter(is_deleted=True)
+        elif selected_status in ArticleComment.Status.values:
             matching = matching.filter(Q(status=selected_status) | Q(is_deleted=True))
 
         search = request.query_params.get("search", "").strip()
