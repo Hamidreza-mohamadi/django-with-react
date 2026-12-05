@@ -854,8 +854,8 @@ export const publishManagedArticle = createServerFn({ method: "POST" })
   .validator((data: { articleId: number; scheduled_at?: string }) => data)
   .handler(async ({ data }) => djangoFetch<ManagedArticleDetail>(`/articles/publish/${data.articleId}/`, { method: "POST", body: JSON.stringify(data.scheduled_at ? { scheduled_at: data.scheduled_at } : {}) }));
 export const moderateArticleComment = createServerFn({ method: "POST" })
-  .validator((data: { commentId: number; status: "pending" | "approved" | "rejected" }) => data)
-  .handler(async ({ data }) => djangoFetch<ManagedArticleComment>(`/articles/manage/comments/${data.commentId}/`, { method: "PATCH", body: JSON.stringify({ status: data.status }) }));
+  .validator((data: { commentId: number; status?: "pending" | "approved" | "rejected"; is_deleted?: boolean }) => data)
+  .handler(async ({ data }) => djangoFetch<ManagedArticleComment>(`/articles/manage/comments/${data.commentId}/`, { method: "PATCH", body: JSON.stringify({ status: data.status, is_deleted: data.is_deleted }) }));
 
 export const unpublishManagedArticle = createServerFn({ method: "POST" })
   .validator((data: { articleId: number }) => data)
