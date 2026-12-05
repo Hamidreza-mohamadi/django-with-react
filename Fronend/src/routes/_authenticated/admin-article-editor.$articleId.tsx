@@ -315,7 +315,10 @@ function ArticleEditorPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div><Link to="/admin-articles" className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowRight className="h-4 w-4" /> بازگشت به داشبورد مقاله‌ها</Link><h1 className="text-2xl font-bold">{isNew ? "ایجاد مقاله جدید" : "ویرایش مقاله"}</h1><p className="mt-1 text-sm text-muted-foreground">محتوا را بنویسید، ذخیره کنید یا در صورت داشتن مجوز مستقیماً منتشر کنید.</p></div>
-        <button type="button" onClick={() => void openArticlePreview()} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold hover:bg-muted"><Eye className="h-4 w-4" /> پیش‌نمایش در سایت</button>
+        <div className="flex items-center gap-2">
+          {!isNew && articleKey && permissions?.moderate_comments && <Link to="/admin-comments" search={{ article: articleKey }} title="مدیریت دیدگاه‌های این مقاله" aria-label="مدیریت دیدگاه‌های این مقاله" className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-primary hover:bg-muted">مدیریت دیدگاه‌ها</Link>}
+          <button type="button" onClick={() => void openArticlePreview()} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold hover:bg-muted"><Eye className="h-4 w-4" /> پیش‌نمایش در سایت</button>
+        </div>
       </div>
       {message && <p role="status" className={`mb-4 rounded-xl border p-3 text-sm ${message.includes("موفقیت") || message.includes("اضافه شد") ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-800"}`}>{message}</p>}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -385,13 +388,6 @@ function ArticleEditorPage() {
           </section>
         </aside>
       </div>
-      {!isNew && articleKey && permissions?.moderate_comments && (
-        <section className="mt-8 rounded-2xl border border-border bg-card p-4 shadow-sm">
-          <h2 className="mb-2 text-sm font-semibold">مدیریت دیدگاه‌ها</h2>
-          <p className="mb-3 text-xs text-muted-foreground">مشاهده، تأیید و مدیریت دیدگاه‌های ثبت‌شده برای این مقاله.</p>
-          <Link to="/admin-comments" search={{ article: articleKey }} className="inline-flex rounded-lg border border-border px-3 py-2 text-sm text-primary transition-colors hover:bg-muted">رفتن به مدیریت دیدگاه‌های مقاله</Link>
-        </section>
-      )}
       <section className="mt-5 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <h2 className="mb-4 font-semibold">عملیات مقاله</h2>
         <div className="flex flex-wrap items-end justify-start gap-3">
