@@ -64,6 +64,7 @@ function AdminCommentsPage() {
   };
 
   const restoreComment = (comment: ManagedArticleComment) => {
+    if (!window.confirm("این دیدگاه از حالت حذف‌شده خارج و دوباره بازیابی شود؟")) return;
     statusMutation.mutate({ commentId: comment.id, is_deleted: false });
   };
 
@@ -198,7 +199,7 @@ function AdminCommentsPage() {
           {article && <a href="/admin-comments" className="text-sm text-primary hover:underline">نمایش همه مقاله‌ها</a>}
         </div>
 
-        <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {([
             ["total", "همه دیدگاه‌ها", MessageSquare],
             ["pending", "در انتظار تأیید", Clock3],
@@ -206,11 +207,11 @@ function AdminCommentsPage() {
             ["rejected", "عدم تأیید", X],
             ["deleted", "حذف‌شده", Trash2],
           ] as const).map(([key, label, Icon]) => (
-            <div key={key} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                {label}<Icon className="h-4 w-4" />
+            <div key={key} className="rounded-lg border border-border bg-card p-2">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                {label}<Icon className="h-3.5 w-3.5" />
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums">{new Intl.NumberFormat("fa-IR").format(data?.stats[key] ?? 0)}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">{new Intl.NumberFormat("fa-IR").format(data?.stats[key] ?? 0)}</p>
             </div>
           ))}
         </div>
