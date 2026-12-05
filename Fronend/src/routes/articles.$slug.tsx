@@ -559,7 +559,7 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
   const replies = flattenCommentReplies(comment).filter((reply) => reply.status === "approved");
   const approvedReplyCount = replies.length;
   const [expanded, setExpanded] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(5);
+  const [visibleCount, setVisibleCount] = useState(3);
   const visibleReplies = replies.slice(0, visibleCount);
 
   return (
@@ -578,13 +578,13 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
           ) : (
             <div className="space-y-3">
               {visibleReplies.map((reply) => (
-                <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} />
+                <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} isReply />
               ))}
               <div className="flex flex-wrap items-center gap-4">
                 {visibleCount < replies.length && (
                   <button
                     type="button"
-                    onClick={() => setVisibleCount((count) => Math.min(count + 5, replies.length))}
+                    onClick={() => setVisibleCount((count) => Math.min(count + 3, replies.length))}
                     className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                   >
                     نمایش پاسخ‌های بیشتر ({toFa(replies.length - visibleCount)} باقی‌مانده)
@@ -606,9 +606,9 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
   );
 }
 
-function CommentItem({ c, onReply }: { c: ArticleComment; onReply: () => void }) {
+function CommentItem({ c, onReply, isReply = false }: { c: ArticleComment; onReply: () => void; isReply?: boolean }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div className={`rounded-lg border p-4 ${isReply ? "border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800" : "border-border bg-card"}`}>
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
