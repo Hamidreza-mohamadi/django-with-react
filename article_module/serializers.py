@@ -184,7 +184,7 @@ class ArticleCommentSerializer(serializers.ModelSerializer):
     def get_replies(self, obj):
         placeholder_ids = self.context.get("public_placeholder_ids", set())
         replies = obj.children.filter(
-            Q(status=ArticleComment.Status.APPROVED)
+            Q(status=ArticleComment.Status.APPROVED, is_deleted=False)
             | Q(id__in=placeholder_ids)
         ).select_related("user", "parent__user").order_by("create_date", "id")
         return ArticleCommentSerializer(replies, many=True, context=self.context).data
