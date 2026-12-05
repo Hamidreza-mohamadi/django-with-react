@@ -19,9 +19,10 @@ export function ProductComments({ productId }: { productId: number }) {
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const topLevel = comments.filter((c) => !c.parent);
-  const repliesOf = (id: number) => comments.filter((c) => c.parent === id);
-  const ratedComments = comments.filter((c) => Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
+  const approvedComments = comments.filter((comment) => comment.is_approved);
+  const topLevel = approvedComments.filter((c) => !c.parent);
+  const repliesOf = (id: number) => approvedComments.filter((c) => c.parent === id);
+  const ratedComments = approvedComments.filter((c) => Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
   const totalRatings = ratedComments.length;
   const avgRate =
     totalRatings > 0 ? ratedComments.reduce((sum, c) => sum + c.rate, 0) / totalRatings : 0;
@@ -54,7 +55,7 @@ export function ProductComments({ productId }: { productId: number }) {
     <section className="mt-16 border-t border-border pt-12" dir="rtl">
       <div className="mb-8 flex items-center gap-2 text-xl font-bold">
         <MessageCircle className="h-5 w-5" />
-        <h2>نظرات و امتیازها ({comments.length})</h2>
+        <h2>نظرات و امتیازها ({approvedComments.length})</h2>
       </div>
 
       <div className="mb-10 border-y border-border py-7">
