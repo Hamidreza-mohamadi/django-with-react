@@ -203,7 +203,7 @@ function AdminCommentsPage() {
             ["total", "همه دیدگاه‌ها", MessageSquare],
             ["pending", "در انتظار تأیید", Clock3],
             ["approved", "تأییدشده", Check],
-            ["rejected", "ردشده", X],
+            ["rejected", "عدم تأیید", X],
             ["deleted", "حذف‌شده", Trash2],
           ] as const).map(([key, label, Icon]) => (
             <div key={key} className="rounded-xl border border-border bg-card p-4">
