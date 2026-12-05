@@ -608,7 +608,7 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
 
 function CommentItem({ c, onReply, isReply = false }: { c: ArticleComment; onReply: () => void; isReply?: boolean }) {
   return (
-    <div className={`rounded-lg border p-4 ${isReply ? "border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800" : "border-border bg-card"}`}>
+    <div className={`rounded-lg border p-4 ${isReply ? "border-[#e5e5e5] bg-[#f5f5f5] dark:border-[#404040] dark:bg-[#292929]" : "border-border bg-card"}`}>
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
