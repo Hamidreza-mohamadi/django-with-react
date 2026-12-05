@@ -718,7 +718,7 @@ export interface ManagedArticleCommentsPage {
   next: string | null;
   previous: string | null;
   results: ManagedArticleComment[];
-  stats: { pending: number; approved: number; rejected: number; total: number };
+  stats: { pending: number; approved: number; rejected: number; deleted: number; total: number };
 }
 
 export const getManagedArticles = createServerFn({ method: "GET" }).handler(
@@ -726,7 +726,7 @@ export const getManagedArticles = createServerFn({ method: "GET" }).handler(
 );
 
 export const getManagedArticleComments = createServerFn({ method: "GET" })
-  .validator((data: { page?: number; page_size?: number; status?: "pending" | "approved" | "rejected" | "all"; search?: string; article?: number }) => data)
+  .validator((data: { page?: number; page_size?: number; status?: "pending" | "approved" | "rejected" | "deleted" | "all"; search?: string; article?: number }) => data)
   .handler(async ({ data }) => {
     const params = new URLSearchParams();
     if (data.page) params.set("page", String(data.page));
