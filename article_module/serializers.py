@@ -2,6 +2,7 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from rest_framework import serializers
+from django.db.models import Q
 
 from account_module.serializers import PublicUserSerializer
 from .models import Article, ArticleCategory, ArticleComment, ArticleImage, ArticleTag
@@ -162,20 +163,20 @@ class ArticleCommentSerializer(serializers.ModelSerializer):
         return {"id": 0, "username": "deleted", "first_name": "کاربر", "last_name": "حذف‌شده", "avatar": None, "about_user": None}
 
     def get_user(self, obj):
-        return self._deleted_user() if obj.is_deleted or obj.status != ArticleComment.Status.APPROVED else PublicUserSerializer(obj.user).data
+        return self._deleted_user() if obj.is_deleted else PublicUserSerializer(obj.user).data
 
     def get_text(self, obj):
-        return "این دیدگاه حذف شده است" if obj.is_deleted or obj.status != ArticleComment.Status.APPROVED else obj.text
+        return "این دیدگاه حذف شده است" if obj.is_deleted else obj.text
 
     def get_parent_user(self, obj):
         if not obj.parent_id:
             return None
-        if obj.parent.is_deleted or obj.parent.status != ArticleComment.Status.APPROVED:
+        if obj.parent.is_deleted:
             return self._deleted_user()
         return PublicUserSerializer(obj.parent.user).data
 
     def get_replies(self, obj):
-        replies = obj.children.select_related("user", "parent__user").order_by("create_date", "id")
+        replies = obj.children.filter(Q(status=ArticleComment.Status.APPROVED) | Q(is_deleted=True)).select_related("user", "parent__user").order_by("create_date", "id")
         return ArticleCommentSerializer(replies, many=True, context=self.context).data
 
 
@@ -254,8 +255,6 @@ class ArticleCommentAdminSerializer(serializers.ModelSerializer):
     def get_parent_user(self, obj):
         if not obj.parent_id:
             return None
-        if obj.parent.is_deleted or obj.parent.status != ArticleComment.Status.APPROVED:
-            return self._deleted_user()
         parent_user = obj.parent.user
         display_name = " ".join(
             part for part in (parent_user.first_name, parent_user.last_name) if part
@@ -273,8 +272,6 @@ class ArticleCommentAdminSerializer(serializers.ModelSerializer):
         return {"id": 0, "username": "deleted", "first_name": "کاربر", "last_name": "حذف‌شده"}
 
     def get_user(self, obj):
-        if obj.is_deleted:
-            return self._deleted_user()
         return PublicUserSerializer(obj.user).data
 
     def get_text(self, obj):
