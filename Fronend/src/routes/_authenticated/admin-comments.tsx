@@ -31,7 +31,7 @@ const formatDate = (value: string) =>
 function AdminCommentsPage() {
   const { article } = Route.useSearch();
   const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected" | "deleted">("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -142,6 +142,7 @@ function AdminCommentsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <strong className="text-sm">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</strong>
             <span className="text-xs text-muted-foreground">@{comment.user.username}</span>
+            {comment.is_deleted && <span className="rounded-full bg-destructive/10 px-2 py-1 text-[11px] font-medium text-destructive">این کامنت حذف شده است</span>}
             <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
               {statusLabels[comment.status]}
             </span>
@@ -170,12 +171,7 @@ function AdminCommentsPage() {
           </Button>
         </div>
       </div>
-      {comment.is_deleted && (
-        <p className="mt-4 inline-flex rounded-md bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive">
-          این کامنت حذف شده است
-        </p>
-      )}
-      <p className={`mt-2 whitespace-pre-wrap text-sm leading-7 ${comment.is_deleted ? "text-muted-foreground line-through decoration-2" : ""}`}>{comment.text}</p>
+      <p className={`mt-4 whitespace-pre-wrap text-sm leading-7 ${comment.is_deleted ? "text-muted-foreground line-through decoration-2" : ""}`}>{comment.text}</p>
     </article>
   );
 
@@ -198,6 +194,7 @@ function AdminCommentsPage() {
             ["pending", "در انتظار تأیید", Clock3],
             ["approved", "تأییدشده", Check],
             ["rejected", "ردشده", X],
+            ["deleted", "حذف‌شده", Trash2],
           ] as const).map(([key, label, Icon]) => (
             <div key={key} className="rounded-xl border border-border bg-card p-4">
               <div className="flex items-center justify-between text-sm text-muted-foreground">
@@ -218,6 +215,7 @@ function AdminCommentsPage() {
             <option value="pending">در انتظار تأیید</option>
             <option value="approved">تأییدشده</option>
             <option value="rejected">ردشده</option>
+            <option value="deleted">حذف‌شده</option>
           </select>
         </div>
 
