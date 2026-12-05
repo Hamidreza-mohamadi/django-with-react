@@ -162,21 +162,32 @@ class ArticleCommentSerializer(serializers.ModelSerializer):
     def _deleted_user():
         return {"id": 0, "username": "deleted", "first_name": "کاربر", "last_name": "حذف‌شده", "avatar": None, "about_user": None}
 
+    def _is_public_placeholder(self, obj):
+        placeholder_ids = self.context.get("public_placeholder_ids", set())
+        return obj.is_deleted or (
+            obj.status != ArticleComment.Status.APPROVED and obj.id in placeholder_ids
+        )
+
     def get_user(self, obj):
-        return self._deleted_user() if obj.is_deleted else PublicUserSerializer(obj.user).data
+        return self._deleted_user() if self._is_public_placeholder(obj) else PublicUserSerializer(obj.user).data
 
     def get_text(self, obj):
-        return "این دیدگاه حذف شده است" if obj.is_deleted else obj.text
+        return "این دیدگاه حذف شده است" if self._is_public_placeholder(obj) else obj.text
 
     def get_parent_user(self, obj):
         if not obj.parent_id:
             return None
-        if obj.parent.is_deleted:
+        if self._is_public_placeholder(obj.parent):
             return self._deleted_user()
         return PublicUserSerializer(obj.parent.user).data
 
     def get_replies(self, obj):
-        replies = obj.children.filter(Q(status=ArticleComment.Status.APPROVED) | Q(is_deleted=True)).select_related("user", "parent__user").order_by("create_date", "id")
+        placeholder_ids = self.context.get("public_placeholder_ids", set())
+        replies = obj.children.filter(
+            Q(status=ArticleComment.Status.APPROVED)
+            | Q(is_deleted=True)
+            | Q(id__in=placeholder_ids)
+        ).select_related("user", "parent__user").order_by("create_date", "id")
         return ArticleCommentSerializer(replies, many=True, context=self.context).data
 
 
