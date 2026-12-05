@@ -385,9 +385,15 @@ function ArticleEditorPage() {
           </section>
         </aside>
       </div>
-      <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-sm">
+      {!isNew && articleKey && permissions?.moderate_comments && (
+        <section className="mt-8 rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <h2 className="mb-2 text-sm font-semibold">مدیریت دیدگاه‌ها</h2>
+          <p className="mb-3 text-xs text-muted-foreground">مشاهده، تأیید و مدیریت دیدگاه‌های ثبت‌شده برای این مقاله.</p>
+          <Link to="/admin-comments" search={{ article: articleKey }} className="inline-flex rounded-lg border border-border px-3 py-2 text-sm text-primary transition-colors hover:bg-muted">رفتن به مدیریت دیدگاه‌های مقاله</Link>
+        </section>
+      )}
+      <section className="mt-5 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <h2 className="mb-4 font-semibold">عملیات مقاله</h2>
-        {!isNew && articleKey && permissions?.moderate_comments && <Link to="/admin-comments" search={{ article: articleKey }} className="mb-4 inline-flex rounded-lg border border-border px-3 py-2 text-sm text-primary hover:bg-muted">مدیریت دیدگاه‌های این مقاله</Link>}
         <div className="flex flex-wrap items-end justify-start gap-3">
           {(isNew ? permissions?.create : permissions?.edit_own) && (isNew || !["published", "archived"].includes(article.data?.status ?? "")) && <button type="button" disabled={saveMutation.isPending || statusMutation.isPending || !form.title.trim()} onClick={() => void handleStatusAction("save_draft")} title="مقاله را به‌صورت پیش‌نویس ذخیره می‌کند و منتشر نمی‌کند." aria-label="ذخیره به‌عنوان پیش‌نویس" className="inline-flex items-center gap-2 rounded-xl border border-primary bg-primary/10 px-5 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50">{saveMutation.isPending || statusMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} ذخیره به‌عنوان پیش‌نویس</button>}
           {(isNew || !["review", "published", "archived"].includes(article.data?.status ?? "")) && (isNew ? permissions?.create : permissions?.edit_own) && <button type="button" disabled={saveMutation.isPending || statusMutation.isPending || !form.title.trim()} onClick={() => void handleStatusAction("submit_review")} className="rounded-xl border border-sky-500/30 bg-sky-500/5 px-4 py-3 text-sm font-semibold text-sky-700 transition-colors hover:border-sky-500/60 hover:bg-sky-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-50" title="مقاله را برای بررسی و تصمیم ویراستار به وضعیت در انتظار بررسی می‌برد." aria-label="ارسال برای بررسی">ارسال برای بررسی</button>}
