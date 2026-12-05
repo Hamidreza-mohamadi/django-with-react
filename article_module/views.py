@@ -393,6 +393,7 @@ class PublicArticleCommentListCreateView(APIView):
         comment_rows = list(article.comments.values_list("id", "parent_id", "status", "is_deleted"))
         parent_map = {comment_id: parent_id for comment_id, parent_id, _status, _deleted in comment_rows}
         status_map = {comment_id: comment_status for comment_id, _parent, comment_status, _deleted in comment_rows}
+        deleted_map = {comment_id: is_deleted for comment_id, _parent, _status, is_deleted in comment_rows}
         # فقط والدهای لازم برای نمایش یک پاسخ تأییدشده به‌صورت placeholder می‌آیند؛
         # حذف‌شده‌هایی که پاسخ تأییدشده ندارند در خروجی عمومی نمایش داده نمی‌شوند.
         placeholder_ids = set()
@@ -400,20 +401,20 @@ class PublicArticleCommentListCreateView(APIView):
         # هر والدِ تأییدنشده‌ای که در مسیر یک پاسخ تأییدشده قرار دارد،
         # باید به‌صورت tombstone نمایش داده شود تا پاسخ عمومی یتیم نماند.
         for comment_id, _parent, comment_status, _deleted in comment_rows:
-            if comment_status != ArticleComment.Status.APPROVED:
+            if comment_status != ArticleComment.Status.APPROVED or _deleted:
                 continue
             current_parent_id = parent_map.get(comment_id)
             visited = set()
             while current_parent_id and current_parent_id not in visited:
                 visited.add(current_parent_id)
-                if status_map.get(current_parent_id) != ArticleComment.Status.APPROVED:
+                if status_map.get(current_parent_id) != ArticleComment.Status.APPROVED or deleted_map.get(current_parent_id, False):
                     placeholder_ids.add(current_parent_id)
                 current_parent_id = parent_map.get(current_parent_id)
 
         comments = article.comments.filter(
             parent__isnull=True
         ).filter(
-            Q(status=ArticleComment.Status.APPROVED)
+            Q(status=ArticleComment.Status.APPROVED, is_deleted=False)
             | Q(id__in=placeholder_ids)
         ).select_related("user").prefetch_related("children__user")
         context = {"request": request, "public_placeholder_ids": placeholder_ids}
