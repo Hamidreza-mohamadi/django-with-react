@@ -431,7 +431,7 @@ class ArticleCommentModerationListView(APIView):
         matching = comments
         selected_status = request.query_params.get("status")
         if selected_status in ArticleComment.Status.values:
-            matching = matching.filter(status=selected_status)
+            matching = matching.filter(Q(status=selected_status) | Q(is_deleted=True))
 
         search = request.query_params.get("search", "").strip()
         if search:
