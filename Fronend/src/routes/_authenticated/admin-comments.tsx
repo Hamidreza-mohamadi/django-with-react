@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/admin-comments")({
 const statusLabels = {
   pending: "در انتظار تأیید",
   approved: "تأییدشده",
-  rejected: "ردشده",
+  rejected: "عدم تأیید",
 } as const;
 
 const formatDate = (value: string) =>
@@ -44,8 +44,8 @@ function AdminCommentsPage() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["cms", "comments"] });
   const statusMutation = useMutation({
-    mutationFn: ({ commentId, status }: { commentId: number; status: "pending" | "approved" | "rejected" }) =>
-      moderateArticleComment({ data: { commentId, status } }),
+    mutationFn: ({ commentId, status, is_deleted }: { commentId: number; status?: "pending" | "approved" | "rejected"; is_deleted?: boolean }) =>
+      moderateArticleComment({ data: { commentId, status, is_deleted } }),
     onSuccess: refresh,
   });
   const deleteMutation = useMutation({
@@ -61,6 +61,10 @@ function AdminCommentsPage() {
 
   const changeStatus = (comment: ManagedArticleComment, status: "pending" | "approved" | "rejected") => {
     statusMutation.mutate({ commentId: comment.id, status });
+  };
+
+  const restoreComment = (comment: ManagedArticleComment) => {
+    statusMutation.mutate({ commentId: comment.id, is_deleted: false });
   };
 
   const removeComment = (comment: ManagedArticleComment) => {
@@ -104,17 +108,17 @@ function AdminCommentsPage() {
    *         <p className="mt-1 text-xs text-muted-foreground">{formatDate(comment.create_date)}</p>
    *       </div>
    *       <div className="flex flex-wrap items-center gap-2">
-   *         {comment.status !== "approved" && (
+   *         {!comment.is_deleted && comment.status !== "approved" && (
    *           <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "approved")} title="تأیید دیدگاه">
    *             <Check className="ml-1 h-4 w-4" /> تأیید
    *           </Button>
    *         )}
-   *         {comment.status !== "rejected" && (
+   *         {!comment.is_deleted && comment.status !== "rejected" && (
    *           <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "rejected")} title="رد دیدگاه">
    *             <X className="ml-1 h-4 w-4" /> رد
    *           </Button>
    *         )}
-   *         {comment.status === "rejected" && (
+   *         {!comment.is_deleted && comment.status === "rejected" && (
    *           <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "pending")} title="بازگردانی به صف بررسی">
    *             <RotateCcw className="ml-1 h-4 w-4" /> بازگردانی
    *           </Button>
@@ -171,7 +175,7 @@ function AdminCommentsPage() {
           </Button>
         </div>
       </div>
-      <p className={`mt-4 whitespace-pre-wrap text-sm leading-7 ${comment.is_deleted ? "text-muted-foreground line-through decoration-2" : ""}`}>{comment.text}</p>
+      <p className={`mt-4 whitespace-pre-wrap text-sm leading-7 ${comment.is_deleted ? "text-muted-foreground" : ""}`}>{comment.text}</p>
     </article>
   );
 
@@ -214,7 +218,7 @@ function AdminCommentsPage() {
             <option value="all">همه وضعیت‌ها</option>
             <option value="pending">در انتظار تأیید</option>
             <option value="approved">تأییدشده</option>
-            <option value="rejected">ردشده</option>
+            <option value="rejected">عدم تأیید</option>
             <option value="deleted">حذف‌شده</option>
           </select>
         </div>
