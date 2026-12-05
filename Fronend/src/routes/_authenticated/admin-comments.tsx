@@ -170,7 +170,12 @@ function AdminCommentsPage() {
           </Button>
         </div>
       </div>
-      <p className="mt-4 whitespace-pre-wrap text-sm leading-7">{comment.text}</p>
+      {comment.is_deleted && (
+        <p className="mt-4 inline-flex rounded-md bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive">
+          این کامنت حذف شده است
+        </p>
+      )}
+      <p className={`mt-2 whitespace-pre-wrap text-sm leading-7 ${comment.is_deleted ? "text-muted-foreground line-through decoration-2" : ""}`}>{comment.text}</p>
     </article>
   );
 
