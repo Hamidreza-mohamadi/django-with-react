@@ -123,7 +123,7 @@ function ArticleEditorPage() {
     extensions,
     content: form.content_json,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1" } },
+    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_h2]:mb-3 [&_h2]:mt-7 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:leading-tight [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:leading-tight [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1" } },
     onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, content_json: current.getJSON() as Record<string, unknown> })),
     onSelectionUpdate: ({ editor: current }) => {
       const { from, to } = current.state.selection;
@@ -399,26 +399,29 @@ function ArticleEditorPage() {
                   <option value="12px">۱۲</option><option value="14px">۱۴</option><option value="15px">۱۵</option><option value="16px">۱۶</option><option value="18px">۱۸</option><option value="20px">۲۰</option><option value="24px">۲۴</option><option value="28px">۲۸</option><option value="32px">۳۲</option>
                 </select>
               </label>
-              <div className="flex items-center gap-1 rounded-lg border border-border px-2 py-1" title="رنگ متن">
-                <span className="text-xs">رنگ</span>
-                {[
-                  { value: "#111827", label: "مشکی" },
-                  { value: "#374151", label: "ذغالی" },
-                  { value: "#6B7280", label: "خاکستری" },
-                  { value: "#DC2626", label: "قرمز" },
-                  { value: "#2563EB", label: "آبی" },
-                  { value: "#059669", label: "سبز" },
-                  { value: "#EAB308", label: "زرد" },
-                  { value: "#EC4899", label: "صورتی" },
-                  { value: "#9333EA", label: "بنفش" },
-                  { value: "#F97316", label: "نارنجی" },
-                ].map((color) => (
-                  <button key={color.value} type="button" title={color.label} aria-label={color.label}
-                    onMouseDown={(event) => { event.preventDefault(); if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }}
-                    onClick={() => applyTextStyle("color", color.value)}
-                    className={`h-5 w-5 rounded-full border ${(editor?.getAttributes("textStyle").color ?? "#111827") === color.value ? "border-primary ring-2 ring-primary ring-offset-1" : "border-black/20"}`}
-                    style={{ backgroundColor: color.value }} />
-                ))}
+              <div className="flex max-w-[190px] min-w-0 items-center gap-2 rounded-lg border border-border px-2 py-1" title="رنگ متن">
+                <span className="shrink-0 text-xs">رنگ</span>
+                <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto whitespace-nowrap py-1 [scrollbar-width:thin]">
+                  {[
+                    { value: "#111827", label: "مشکی" },
+                    { value: "#374151", label: "ذغالی" },
+                    { value: "#6B7280", label: "خاکستری" },
+                    { value: "#DC2626", label: "قرمز" },
+                    { value: "#2563EB", label: "آبی" },
+                    { value: "#059669", label: "سبز" },
+                    { value: "#EAB308", label: "زرد" },
+                    { value: "#EC4899", label: "صورتی" },
+                    { value: "#9333EA", label: "بنفش" },
+                    { value: "#F97316", label: "نارنجی" },
+                    { value: "#FFFFFF", label: "سفید" },
+                  ].map((color) => (
+                    <button key={color.value} type="button" title={color.label} aria-label={color.label}
+                      onMouseDown={(event) => { event.preventDefault(); if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }}
+                      onClick={() => applyTextStyle("color", color.value)}
+                      className={`h-5 w-5 shrink-0 rounded-full border ${(editor?.getAttributes("textStyle").color ?? "#111827") === color.value ? "border-primary ring-2 ring-primary ring-offset-1" : "border-black/20"}`}
+                      style={{ backgroundColor: color.value }} />
+                  ))}
+                </div>
               </div>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
             </div>
