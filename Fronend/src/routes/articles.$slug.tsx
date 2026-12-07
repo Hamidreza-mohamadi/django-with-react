@@ -111,11 +111,11 @@ const ArticleTextStyle = Mark.create({
 
 function RichArticleBody({ content }: { content: Record<string, unknown> }) {
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: true, HTMLAttributes: { target: "_self", rel: "noopener noreferrer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, HTMLAttributes: { target: "_self", rel: "noopener noreferrer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
     content: mapArticleImages(content) as never,
     editable: false,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-right leading-9 prose-a:text-primary prose-img:rounded-xl" } },
+    editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-[15px] text-[#111827] text-right leading-9 prose-a:text-primary prose-img:rounded-xl" } },
   });
   return <EditorContent editor={editor} />;
 }
