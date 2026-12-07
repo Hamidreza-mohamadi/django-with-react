@@ -6,7 +6,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { Mark, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import { ArrowRight, Bold, Eye, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Loader2, Save, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
+import { ArrowRight, Bold, Eye, ImagePlus, Italic, Link2, List, ListOrdered, Loader2, Save, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import {
   createManagedArticle, createArticleCategory, createArticleTag, getArticleCategories, getArticleTags, getManagedArticle,
   updateManagedArticle, uploadManagedArticleImage, getArticleCmsCapabilities,
@@ -123,7 +123,7 @@ function ArticleEditorPage() {
     extensions,
     content: form.content_json,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_h2]:mb-3 [&_h2]:mt-7 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:leading-tight [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:leading-tight [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1" } },
+    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1" } },
     onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, content_json: current.getJSON() as Record<string, unknown> })),
     onSelectionUpdate: ({ editor: current }) => {
       const { from, to } = current.state.selection;
@@ -372,8 +372,6 @@ function ArticleEditorPage() {
               <ToolButton label="زیرخط" active={editor?.isActive("underline")} onClick={() => editor?.chain().focus().toggleUnderline().run()}><UnderlineIcon className="h-4 w-4" /></ToolButton>
               <ToolButton label="خط‌خورده" active={editor?.isActive("strike")} onClick={() => editor?.chain().focus().toggleStrike().run()}><Strikethrough className="h-4 w-4" /></ToolButton>
               <span className="mx-1 w-px bg-border" />
-              <ToolButton label="تیتر ۲" active={editor?.isActive("heading", { level: 2 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 className="h-4 w-4" /></ToolButton>
-              <ToolButton label="تیتر ۳" active={editor?.isActive("heading", { level: 3 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 className="h-4 w-4" /></ToolButton>
               <ToolButton label="فهرست نشانه‌دار" active={editor?.isActive("bulletList")} onClick={() => editor?.chain().focus().toggleBulletList().run()}><List className="h-4 w-4" /></ToolButton>
               <ToolButton label="فهرست شماره‌دار" active={editor?.isActive("orderedList")} onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered className="h-4 w-4" /></ToolButton>
               <ToolButton label="افزودن یا ویرایش لینک" active={editor?.isActive("link")} onClick={() => {
@@ -399,30 +397,12 @@ function ArticleEditorPage() {
                   <option value="12px">۱۲</option><option value="14px">۱۴</option><option value="15px">۱۵</option><option value="16px">۱۶</option><option value="18px">۱۸</option><option value="20px">۲۰</option><option value="24px">۲۴</option><option value="28px">۲۸</option><option value="32px">۳۲</option>
                 </select>
               </label>
-              <div className="flex max-w-[190px] min-w-0 items-center gap-2 rounded-lg border border-border px-2 py-1" title="رنگ متن">
-                <span className="shrink-0 text-xs">رنگ</span>
-                <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto whitespace-nowrap py-1 [scrollbar-width:thin]">
-                  {[
-                    { value: "#111827", label: "مشکی" },
-                    { value: "#374151", label: "ذغالی" },
-                    { value: "#6B7280", label: "خاکستری" },
-                    { value: "#DC2626", label: "قرمز" },
-                    { value: "#2563EB", label: "آبی" },
-                    { value: "#059669", label: "سبز" },
-                    { value: "#EAB308", label: "زرد" },
-                    { value: "#EC4899", label: "صورتی" },
-                    { value: "#9333EA", label: "بنفش" },
-                    { value: "#F97316", label: "نارنجی" },
-                    { value: "#FFFFFF", label: "سفید" },
-                  ].map((color) => (
-                    <button key={color.value} type="button" title={color.label} aria-label={color.label}
-                      onMouseDown={(event) => { event.preventDefault(); if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }}
-                      onClick={() => applyTextStyle("color", color.value)}
-                      className={`h-5 w-5 shrink-0 rounded-full border ${(editor?.getAttributes("textStyle").color ?? "#111827") === color.value ? "border-primary ring-2 ring-primary ring-offset-1" : "border-black/20"}`}
-                      style={{ backgroundColor: color.value }} />
-                  ))}
-                </div>
-              </div>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ متن">
+                <span>رنگ</span>
+                <select aria-label="رنگ متن" value={editor?.getAttributes("textStyle").color ?? "#111827"} onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("color", event.target.value)} className="max-w-24 bg-transparent py-1 outline-none">
+                  <option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option><option value="#EAB308">زرد</option><option value="#EC4899">صورتی</option><option value="#9333EA">بنفش</option><option value="#F97316">نارنجی</option><option value="#FFFFFF">سفید</option>
+                </select>
+              </label>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
             </div>
             <EditorContent editor={editor} />
