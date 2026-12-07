@@ -115,7 +115,7 @@ function RichArticleBody({ content }: { content: Record<string, unknown> }) {
     content: mapArticleImages(content) as never,
     editable: false,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-[15px] text-[#111827] text-right leading-9 prose-a:text-primary prose-img:rounded-xl" } },
+    editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-[15px] text-[#111827] text-right leading-9 prose-a:text-primary prose-img:rounded-xl [&_h2]:mb-3 [&_h2]:mt-7 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:leading-tight [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:leading-tight" } },
   });
   return <EditorContent editor={editor} />;
 }
