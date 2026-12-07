@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { Mark, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import { ArrowRight, Bold, Eye, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Loader2, Save, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
@@ -42,6 +43,26 @@ const blank: EditorState = {
   category: [], tags: [], meta_title: "", meta_description: "", image_alt: "",
 };
 
+const TextStyle = Mark.create({
+  name: "textStyle",
+  addAttributes() {
+    return {
+      fontSize: {
+        default: null,
+        parseHTML: (element) => element.style.fontSize || null,
+        renderHTML: (attributes) => attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {},
+      },
+      color: {
+        default: null,
+        parseHTML: (element) => element.style.color || null,
+        renderHTML: (attributes) => attributes.color ? { style: `color: ${attributes.color}` } : {},
+      },
+    };
+  },
+  parseHTML() { return [{ tag: "span[style]" }]; },
+  renderHTML({ HTMLAttributes }) { return ["span", mergeAttributes(HTMLAttributes), 0]; },
+});
+
 function ToolButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
   return <button type="button" title={label} aria-label={label} onMouseDown={(event) => event.preventDefault()} onClick={onClick} className={`rounded-lg border p-2 transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>{children}</button>;
 }
@@ -54,6 +75,7 @@ function ArticleEditorPage() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<EditorState>(blank);
   const [, setToolbarRevision] = useState(0);
+  const editorSelection = useRef<{ from: number; to: number } | null>(null);
   const [articleKey, setArticleKey] = useState<number | null>(isNew ? null : id);
   const [message, setMessage] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
@@ -93,7 +115,8 @@ function ArticleEditorPage() {
 
 
   const extensions = useMemo(() => [
-    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false } }),
+    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, HTMLAttributes: { target: "_self", rel: "noopener noreferrer" } } }),
+    TextStyle,
     Image.configure({ inline: false, allowBase64: false }),
   ], []);
   const editor = useEditor({
@@ -102,7 +125,11 @@ function ArticleEditorPage() {
     immediatelyRender: false,
     editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1" } },
     onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, content_json: current.getJSON() as Record<string, unknown> })),
-    onSelectionUpdate: () => setToolbarRevision((revision) => revision + 1),
+    onSelectionUpdate: ({ editor: current }) => {
+      const { from, to } = current.state.selection;
+      editorSelection.current = { from, to };
+      setToolbarRevision((revision) => revision + 1);
+    },
     onTransaction: () => setToolbarRevision((revision) => revision + 1),
   });
   useEffect(() => {
@@ -302,6 +329,12 @@ function ArticleEditorPage() {
   }
 
   const field = (key: keyof EditorState, value: string) => setForm((previous) => ({ ...previous, [key]: value }));
+
+  function applyTextStyle(attribute: "fontSize" | "color", value: string) {
+    if (!editor) return;
+    const selection = editorSelection.current ?? { from: editor.state.selection.from, to: editor.state.selection.to };
+    editor.chain().focus().setTextSelection(selection).setMark("textStyle", { [attribute]: value || null }).run();
+  }
   async function openArticlePreview() {
     const previewTab = window.open("about:blank", "_blank");
     if (!previewTab) { setMessage("مرورگر اجازه باز کردن زبانه جدید را نداد؛ پنجره‌های بازشو را فعال کنید."); return; }
@@ -356,8 +389,22 @@ function ArticleEditorPage() {
                   editor.chain().focus().extendMarkRange("link").unsetLink().run();
                   return;
                 }
-                editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).setLink({ href: href.trim() }).run();
+                const trimmedHref = href.trim();
+                const safeHref = /^(https?:|mailto:|\/|#)/i.test(trimmedHref) ? trimmedHref : `https://${trimmedHref}`;
+                editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).setLink({ href: safeHref, target: "_self" }).run();
               }}><Link2 className="h-4 w-4" /></ToolButton>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="اندازه متن">
+                <span>اندازه</span>
+                <select aria-label="اندازه متن" defaultValue="" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("fontSize", event.target.value)} className="max-w-20 bg-transparent py-1 outline-none">
+                  <option value="">پیش‌فرض</option><option value="12px">۱۲</option><option value="14px">۱۴</option><option value="16px">۱۶</option><option value="18px">۱۸</option><option value="20px">۲۰</option><option value="24px">۲۴</option><option value="28px">۲۸</option><option value="32px">۳۲</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ متن">
+                <span>رنگ</span>
+                <select aria-label="رنگ متن" defaultValue="" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("color", event.target.value)} className="max-w-24 bg-transparent py-1 outline-none">
+                  <option value="">پیش‌فرض</option><option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option>
+                </select>
+              </label>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
             </div>
             <EditorContent editor={editor} />
