@@ -42,6 +42,11 @@ def validate_rich_document(document, *, allowed_image_urls=None):
             raise serializers.ValidationError("متن یکی از بلوک‌ها نامعتبر یا بیش از حد طولانی است.")
         if node["type"] == "heading" and attrs.get("level", 2) not in (2, 3, 4):
             raise serializers.ValidationError("سطح تیتر باید ۲، ۳ یا ۴ باشد.")
+        if node["type"] == "orderedList":
+            if attrs.get("start", 1) is not None and (not isinstance(attrs.get("start", 1), int) or attrs.get("start", 1) < 1):
+                raise serializers.ValidationError("شماره آغاز فهرست معتبر نیست.")
+            if attrs.get("type") not in (None, "1", "a", "A", "i", "I"):
+                raise serializers.ValidationError("نوع شماره‌گذاری فهرست مجاز نیست.")
         if node["type"] == "image":
             src = attrs.get("src", "")
             parsed = urlparse(src)
@@ -67,6 +72,9 @@ def validate_rich_document(document, *, allowed_image_urls=None):
                     raise serializers.ValidationError("نشانی لینک معتبر نیست.")
                 if mark_attrs.get("target") not in (None, "_blank", "_self"):
                     raise serializers.ValidationError("مقصد لینک مجاز نیست.")
+                link_title = mark_attrs.get("title")
+                if link_title is not None and (not isinstance(link_title, str) or len(link_title) > 255):
+                    raise serializers.ValidationError("عنوان لینک معتبر نیست.")
                 link_class = mark_attrs.get("class")
                 if link_class is not None and (
                     not isinstance(link_class, str)
