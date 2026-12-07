@@ -111,7 +111,7 @@ const ArticleTextStyle = Mark.create({
 
 function RichArticleBody({ content }: { content: Record<string, unknown> }) {
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4], link: { openOnClick: true, HTMLAttributes: { target: "_self", rel: "noopener noreferrer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: true, HTMLAttributes: { target: "_self", rel: "noopener noreferrer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
     content: mapArticleImages(content) as never,
     editable: false,
     immediatelyRender: false,
