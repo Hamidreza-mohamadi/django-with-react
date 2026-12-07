@@ -31,7 +31,7 @@ def validate_rich_document(document, *, allowed_image_urls=None):
         if not isinstance(attrs, dict):
             raise serializers.ValidationError("ویژگی‌های بلوک نامعتبر است.")
         allowed_node_attrs = {
-            "heading": {"level"}, "orderedList": {"start"},
+            "heading": {"level"}, "orderedList": {"start", "type"},
             "image": {"src", "alt", "title", "width", "height"},
             "tableCell": {"colspan", "rowspan", "colwidth"},
             "tableHeader": {"colspan", "rowspan", "colwidth"},
@@ -55,7 +55,7 @@ def validate_rich_document(document, *, allowed_image_urls=None):
                 raise serializers.ValidationError("نوع قالب‌بندی متن مجاز نیست.")
             mark_attrs = mark.get("attrs") or {}
             allowed_mark_attrs = {
-                "link": {"href", "target", "rel", "class"},
+                "link": {"href", "target", "rel", "class", "title"},
                 "textStyle": {"fontFamily", "fontSize", "color"},
             }
             if not isinstance(mark_attrs, dict) or set(mark_attrs) - allowed_mark_attrs.get(mark["type"], set()):
