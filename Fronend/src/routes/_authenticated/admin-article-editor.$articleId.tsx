@@ -100,7 +100,7 @@ function ArticleEditorPage() {
     extensions,
     content: form.content_json,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-right outline-none focus:outline-none" } },
+    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1" } },
     onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, content_json: current.getJSON() as Record<string, unknown> })),
     onSelectionUpdate: () => setToolbarRevision((revision) => revision + 1),
     onTransaction: () => setToolbarRevision((revision) => revision + 1),
