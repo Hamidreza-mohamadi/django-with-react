@@ -12,7 +12,7 @@ ALLOWED_NODES = {"doc", "paragraph", "heading", "text", "bulletList", "orderedLi
 ALLOWED_MARKS = {"bold", "italic", "underline", "strike", "code", "link", "textStyle"}
 FONT_FAMILIES = {"Vazirmatn", "IRANSans", "Arial", "Tahoma", "system"}
 FONT_SIZES = {"12px", "14px", "15px", "16px", "18px", "20px", "24px", "28px", "32px"}
-ALLOWED_COLORS = {"#111827", "#374151", "#6B7280", "#DC2626", "#2563EB", "#059669", "#EAB308", "#EC4899", "#9333EA", "#F97316"}
+ALLOWED_COLORS = {"#111827", "#374151", "#6B7280", "#DC2626", "#2563EB", "#059669", "#EAB308", "#EC4899", "#9333EA", "#F97316", "#FFFFFF"}
 
 
 def validate_rich_document(document, *, allowed_image_urls=None):
