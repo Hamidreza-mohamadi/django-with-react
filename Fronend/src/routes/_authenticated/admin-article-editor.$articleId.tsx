@@ -53,6 +53,7 @@ function ArticleEditorPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<EditorState>(blank);
+  const [, setToolbarRevision] = useState(0);
   const [articleKey, setArticleKey] = useState<number | null>(isNew ? null : id);
   const [message, setMessage] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
@@ -101,6 +102,8 @@ function ArticleEditorPage() {
     immediatelyRender: false,
     editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-right outline-none focus:outline-none" } },
     onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, content_json: current.getJSON() as Record<string, unknown> })),
+    onSelectionUpdate: () => setToolbarRevision((revision) => revision + 1),
+    onTransaction: () => setToolbarRevision((revision) => revision + 1),
   });
   useEffect(() => {
     if (editor && article.data?.content_json) {
