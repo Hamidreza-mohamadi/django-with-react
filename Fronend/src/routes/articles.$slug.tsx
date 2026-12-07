@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { Mark, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import { getArticle, getArticles, getArticleComments, createArticleComment, getManagedArticle, getArticleCmsCapabilities } from "@/lib/shop/api";
@@ -96,9 +97,21 @@ function mapArticleImages(value: unknown): unknown {
   return mapped;
 }
 
+const ArticleTextStyle = Mark.create({
+  name: "textStyle",
+  addAttributes() {
+    return {
+      fontSize: { default: null, parseHTML: (element) => element.style.fontSize || null, renderHTML: (attributes) => attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {} },
+      color: { default: null, parseHTML: (element) => element.style.color || null, renderHTML: (attributes) => attributes.color ? { style: `color: ${attributes.color}` } : {} },
+    };
+  },
+  parseHTML() { return [{ tag: "span[style]" }]; },
+  renderHTML({ HTMLAttributes }) { return ["span", mergeAttributes(HTMLAttributes), 0]; },
+});
+
 function RichArticleBody({ content }: { content: Record<string, unknown> }) {
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] } }), Image.configure({ inline: false, allowBase64: false })],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4], link: { openOnClick: true, HTMLAttributes: { target: "_self", rel: "noopener noreferrer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
     content: mapArticleImages(content) as never,
     editable: false,
     immediatelyRender: false,
