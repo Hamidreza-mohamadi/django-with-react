@@ -43,7 +43,7 @@ const blank: EditorState = {
 };
 
 function ToolButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
-  return <button type="button" title={label} aria-label={label} onClick={onClick} className={`rounded-lg border p-2 transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>{children}</button>;
+  return <button type="button" title={label} aria-label={label} onMouseDown={(event) => event.preventDefault()} onClick={onClick} className={`rounded-lg border p-2 transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>{children}</button>;
 }
 
 function ArticleEditorPage() {
@@ -338,9 +338,23 @@ function ArticleEditorPage() {
               <span className="mx-1 w-px bg-border" />
               <ToolButton label="تیتر ۲" active={editor?.isActive("heading", { level: 2 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 className="h-4 w-4" /></ToolButton>
               <ToolButton label="تیتر ۳" active={editor?.isActive("heading", { level: 3 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 className="h-4 w-4" /></ToolButton>
-              <ToolButton label="فهرست نشانه‌دار" onClick={() => editor?.chain().focus().toggleBulletList().run()}><List className="h-4 w-4" /></ToolButton>
-              <ToolButton label="فهرست شماره‌دار" onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered className="h-4 w-4" /></ToolButton>
-              <ToolButton label="افزودن لینک" onClick={() => { const href = window.prompt("نشانی لینک را وارد کنید"); if (href) editor?.chain().focus().setLink({ href }).run(); }}><Link2 className="h-4 w-4" /></ToolButton>
+              <ToolButton label="فهرست نشانه‌دار" active={editor?.isActive("bulletList")} onClick={() => editor?.chain().focus().toggleBulletList().run()}><List className="h-4 w-4" /></ToolButton>
+              <ToolButton label="فهرست شماره‌دار" active={editor?.isActive("orderedList")} onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered className="h-4 w-4" /></ToolButton>
+              <ToolButton label="افزودن یا ویرایش لینک" active={editor?.isActive("link")} onClick={() => {
+                if (!editor) return;
+                const selection = editor.state.selection;
+                if (selection.empty && !editor.isActive("link")) {
+                  window.alert("برای افزودن لینک، ابتدا متن موردنظر را انتخاب کنید.");
+                  return;
+                }
+                const href = window.prompt("نشانی لینک را وارد کنید", editor.getAttributes("link").href || "https://");
+                if (href === null) return;
+                if (!href.trim()) {
+                  editor.chain().focus().extendMarkRange("link").unsetLink().run();
+                  return;
+                }
+                editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).setLink({ href: href.trim() }).run();
+              }}><Link2 className="h-4 w-4" /></ToolButton>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
             </div>
             <EditorContent editor={editor} />
