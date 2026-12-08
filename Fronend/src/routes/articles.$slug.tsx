@@ -111,22 +111,14 @@ const ArticleTextStyle = Mark.create({
 
 function RichArticleBody({ content }: { content: Record<string, unknown> }) {
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, HTMLAttributes: { target: "_self", rel: "noopener noreferrer", class: "text-blue-600 underline cursor-pointer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
     content: mapArticleImages(content) as never,
     editable: false,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-[15px] text-[#111827] text-right leading-9 [&_a]:!text-blue-600 [&_a]:underline [&_a]:cursor-pointer prose-img:rounded-xl" } },
+    editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-[15px] text-[#111827] text-right leading-9 prose-img:rounded-xl" } },
   });
   return (
-    <div onClickCapture={(event) => {
-      const target = event.target as HTMLElement;
-      const anchor = target.closest("a[href]");
-      if (!anchor) return;
-      const href = anchor.getAttribute("href");
-      if (!href) return;
-      event.preventDefault();
-      window.location.assign(anchor.href);
-    }}>
+    <div>
       <EditorContent editor={editor} />
     </div>
   );
