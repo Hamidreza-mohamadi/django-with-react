@@ -123,7 +123,7 @@ function ArticleEditorPage() {
     extensions,
     content: form.content_json,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1" } },
+    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:no-underline" } },
     onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, content_json: current.getJSON() as Record<string, unknown> })),
     onSelectionUpdate: ({ editor: current }) => {
       const { from, to } = current.state.selection;
@@ -399,7 +399,7 @@ function ArticleEditorPage() {
               </label>
               <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ متن">
                 <span>رنگ</span>
-                <select aria-label="رنگ متن" value={editor?.getAttributes("textStyle").color ?? "#111827"} onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("color", event.target.value)} className="max-w-24 bg-transparent py-1 outline-none">
+                <select aria-label="رنگ متن" value={editor?.isActive("link") ? "#2563EB" : (editor?.getAttributes("textStyle").color ?? "#111827")} onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("color", event.target.value)} className="max-w-24 bg-transparent py-1 outline-none">
                   <option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option><option value="#EAB308">زرد</option><option value="#EC4899">صورتی</option><option value="#9333EA">بنفش</option><option value="#F97316">نارنجی</option><option value="#FFFFFF">سفید</option>
                 </select>
               </label>
