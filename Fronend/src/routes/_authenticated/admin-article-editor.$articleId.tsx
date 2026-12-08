@@ -115,7 +115,7 @@ function ArticleEditorPage() {
 
 
   const extensions = useMemo(() => [
-    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" } } }),
+    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer", class: "text-blue-600 underline cursor-pointer" } } }),
     TextStyle,
     Image.configure({ inline: false, allowBase64: false }),
   ], []);
