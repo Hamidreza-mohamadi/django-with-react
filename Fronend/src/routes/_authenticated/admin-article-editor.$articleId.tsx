@@ -115,7 +115,7 @@ function ArticleEditorPage() {
 
 
   const extensions = useMemo(() => [
-    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer", class: "text-blue-600 underline cursor-pointer" } } }),
+    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }),
     TextStyle,
     Image.configure({ inline: false, allowBase64: false }),
   ], []);
@@ -123,7 +123,7 @@ function ArticleEditorPage() {
     extensions,
     content: form.content_json,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:no-underline" } },
+    editorProps: { attributes: { dir: "rtl", spellcheck: "false", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:no-underline" } },
     onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, content_json: current.getJSON() as Record<string, unknown> })),
     onSelectionUpdate: ({ editor: current }) => {
       const { from, to } = current.state.selection;
