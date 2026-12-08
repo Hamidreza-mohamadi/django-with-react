@@ -389,7 +389,7 @@ function ArticleEditorPage() {
                 }
                 const trimmedHref = href.trim();
                 const safeHref = /^(https?:|mailto:|\/|#)/i.test(trimmedHref) ? trimmedHref : `https://${trimmedHref}`;
-                editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).setLink({ href: safeHref, target: "_blank" }).run();
+                editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).setLink({ href: safeHref, target: "_blank" }).setMark("textStyle", { color: "#2563EB" }).run();
               }}><Link2 className="h-4 w-4" /></ToolButton>
               <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="اندازه متن">
                 <span>اندازه</span>
@@ -399,7 +399,7 @@ function ArticleEditorPage() {
               </label>
               <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ متن">
                 <span>رنگ</span>
-                <select aria-label="رنگ متن" value={editor?.isActive("link") ? "#2563EB" : (editor?.getAttributes("textStyle").color ?? "#111827")} onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("color", event.target.value)} className="max-w-24 bg-transparent py-1 outline-none">
+                <select aria-label="رنگ متن" value={editor?.getAttributes("textStyle").color ?? (editor?.isActive("link") ? "#2563EB" : "#111827")} onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("color", event.target.value)} className="max-w-24 bg-transparent py-1 outline-none">
                   <option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option><option value="#EAB308">زرد</option><option value="#EC4899">صورتی</option><option value="#9333EA">بنفش</option><option value="#F97316">نارنجی</option><option value="#FFFFFF">سفید</option>
                 </select>
               </label>
