@@ -381,7 +381,7 @@ function ArticleEditorPage() {
                   window.alert("برای افزودن لینک، ابتدا متن موردنظر را انتخاب کنید.");
                   return;
                 }
-                const href = window.prompt("نشانی لینک را وارد کنید", editor.getAttributes("link").href || "https://");
+                const href = window.prompt("نشانی لینک را وارد کنید", editor.getAttributes("link").href || "");
                 if (href === null) return;
                 if (!href.trim()) {
                   editor.chain().focus().extendMarkRange("link").unsetLink().run();
