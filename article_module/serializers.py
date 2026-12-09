@@ -32,7 +32,7 @@ def validate_rich_document(document, *, allowed_image_urls=None):
         if not isinstance(attrs, dict):
             raise serializers.ValidationError("ویژگی‌های بلوک نامعتبر است.")
         allowed_node_attrs = {
-            "heading": {"level"}, "orderedList": {"start", "type"},
+            "heading": {"level", "textAlign"}, "paragraph": {"textAlign"}, "orderedList": {"start", "type"},
             "image": {"src", "alt", "title", "width", "height"},
             "tableCell": {"colspan", "rowspan", "colwidth"},
             "tableHeader": {"colspan", "rowspan", "colwidth"},
@@ -41,6 +41,8 @@ def validate_rich_document(document, *, allowed_image_urls=None):
             raise serializers.ValidationError("یکی از ویژگی‌های بلوک مجاز نیست.")
         if node["type"] == "text" and (not isinstance(node.get("text"), str) or len(node["text"]) > 100000):
             raise serializers.ValidationError("متن یکی از بلوک‌ها نامعتبر یا بیش از حد طولانی است.")
+        if attrs.get("textAlign") not in (None, "left", "center", "right"):
+            raise serializers.ValidationError("جهت چینش متن معتبر نیست.")
         if node["type"] == "heading" and attrs.get("level", 2) not in (2, 3, 4):
             raise serializers.ValidationError("سطح تیتر باید ۲، ۳ یا ۴ باشد.")
         if node["type"] == "orderedList":
