@@ -38,6 +38,25 @@ function mapImageSources(value: unknown, mapSource: (source: string) => string):
   return mapped;
 }
 
+function normalizeArticleLinkHref(value: string): string {
+  const href = value.trim();
+  const firstPathSegment = href.split(/[?#]/, 1)[0].split("/")[0];
+  const looksLikeDomain = (firstPathSegment.includes(".") && !firstPathSegment.startsWith(".")) || firstPathSegment.startsWith("localhost:");
+  return !/^(?:https?:|mailto:|tel:)/i.test(href) && looksLikeDomain ? `https://${href}` : href;
+}
+
+function normalizeArticleLinkSources(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(normalizeArticleLinkSources);
+  if (!value || typeof value !== "object") return value;
+  const node = value as Record<string, unknown>;
+  const mapped = Object.fromEntries(Object.entries(node).map(([key, item]) => [key, normalizeArticleLinkSources(item)]));
+  if (mapped.type === "link" && mapped.attrs && typeof mapped.attrs === "object") {
+    const attrs = mapped.attrs as Record<string, unknown>;
+    if (typeof attrs.href === "string") mapped.attrs = { ...attrs, href: normalizeArticleLinkHref(attrs.href) };
+  }
+  return mapped;
+}
+
 const blank: EditorState = {
   title: "", short_description: "", content: "", content_json: emptyDoc,
   category: [], tags: [], meta_title: "", meta_description: "", image_alt: "",
@@ -87,6 +106,7 @@ function ArticleEditorPage() {
   const [linkHref, setLinkHref] = useState("");
   const [linkSelectedText, setLinkSelectedText] = useState("");
   const [linkOpenInNewTab, setLinkOpenInNewTab] = useState(true);
+  const [linkDialogPosition, setLinkDialogPosition] = useState({ top: 0, left: 16 });
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const coverImageInput = useRef<HTMLInputElement>(null);
   const publishingNewArticle = useRef(false);
@@ -138,7 +158,7 @@ function ArticleEditorPage() {
   });
   useEffect(() => {
     if (editor && article.data?.content_json) {
-      const content = mapImageSources(article.data.content_json, (src) => src.startsWith("http") ? src : `${MEDIA_BASE_URL}${src}`);
+      const content = normalizeArticleLinkSources(mapImageSources(article.data.content_json, (src) => src.startsWith("http") ? src : `${MEDIA_BASE_URL}${src}`));
       editor.commands.setContent(content as never);
     }
   }, [editor, article.data]);
@@ -251,7 +271,7 @@ function ArticleEditorPage() {
     mutationFn: async () => {
       const payload: ManagedArticleInput = {
         title: form.title.trim(), short_description: form.short_description,
-        content: form.content, content_json: mapImageSources(editor?.getJSON() ?? form.content_json, (src) => src.startsWith(MEDIA_BASE_URL) ? src.slice(MEDIA_BASE_URL.length) : src) as Record<string, unknown>,
+        content: form.content, content_json: normalizeArticleLinkSources(mapImageSources(editor?.getJSON() ?? form.content_json, (src) => src.startsWith(MEDIA_BASE_URL) ? src.slice(MEDIA_BASE_URL.length) : src)) as Record<string, unknown>,
         category: form.category, tags: form.tags,
         ...(permissions?.manage_roles ? { slug: slug.trim() } : {}),
         meta_title: form.meta_title, meta_description: form.meta_description, image_alt: form.image_alt,
@@ -409,7 +429,7 @@ function ArticleEditorPage() {
             {linkDialogOpen && <form onSubmit={(event) => {
               event.preventDefault();
               if (!editor) return;
-              const href = linkHref.trim();
+              const href = normalizeArticleLinkHref(linkHref);
               const selection = editorSelection.current ?? { from: editor.state.selection.from, to: editor.state.selection.to };
               if (!href) {
                 editor.chain().focus().setTextSelection(selection).extendMarkRange("link").unsetLink().run();
@@ -417,7 +437,7 @@ function ArticleEditorPage() {
                 editor.chain().focus().setTextSelection(selection).setMark("link", { href, target: linkOpenInNewTab ? "_blank" : null }).setMark("textStyle", { color: "#2563EB" }).run();
               }
               setLinkDialogOpen(false);
-            }} className="mb-4 rounded-xl border border-border bg-muted/40 p-4">
+            }} style={{ position: "fixed", top: linkDialogPosition.top, left: linkDialogPosition.left, zIndex: 50, width: "min(420px, calc(100vw - 32px))" }} className="rounded-xl border border-border bg-card p-4 shadow-xl">
               <div className="mb-3 rounded-lg bg-background px-3 py-2"><p className="mb-1 text-xs text-muted-foreground">متنی که به آن پیوند داده می‌شود</p><p className="text-sm font-semibold">{linkSelectedText || "متن انتخاب‌شده"}</p></div>
               <label className="mb-2 block text-sm font-medium" htmlFor="article-link-url">نشانی پیوند</label>
               <input id="article-link-url" autoFocus dir="ltr" value={linkHref} onChange={(event) => setLinkHref(event.target.value)} placeholder="https://example.com" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm" />
