@@ -1,3 +1,4 @@
+import re
 from urllib.parse import urlparse
 
 from django.conf import settings
@@ -68,7 +69,12 @@ def validate_rich_document(document, *, allowed_image_urls=None):
             if mark["type"] == "link":
                 href = mark_attrs.get("href", "")
                 parsed = urlparse(href)
-                if not isinstance(href, str) or not href.strip() or parsed.scheme not in ("", "http", "https", "mailto") or href.startswith("//"):
+                if (
+                    not isinstance(href, str)
+                    or not href.strip()
+                    or href.startswith("//")
+                    or (parsed.scheme and not href.lower().startswith(("http://", "https://", "mailto:")) and not re.match(r"^[^/:?#]+:\\d+(?:/|$)", href))
+                ):
                     raise serializers.ValidationError("نشانی لینک معتبر نیست.")
                 if mark_attrs.get("target") not in (None, "_blank", "_self"):
                     raise serializers.ValidationError("مقصد لینک مجاز نیست.")
