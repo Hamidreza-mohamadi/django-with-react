@@ -111,23 +111,13 @@ const ArticleTextStyle = Mark.create({
 
 function RichArticleBody({ content }: { content: Record<string, unknown> }) {
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { target: "_blank", rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }), ArticleTextStyle, Image.configure({ inline: false, allowBase64: false })],
     content: mapArticleImages(content) as never,
     editable: false,
     immediatelyRender: false,
     editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-[15px] text-[#111827] text-right leading-9 [&_a]:!text-blue-600 [&_a]:!no-underline [&_a]:cursor-pointer prose-img:rounded-xl" } },
   });
-  return (
-    <div onClickCapture={(event) => {
-      const target = event.target as HTMLElement;
-      const anchor = target.closest("a[href]") as HTMLAnchorElement | null;
-      if (!anchor) return;
-      event.preventDefault();
-      window.open(anchor.href, "_blank", "noopener,noreferrer");
-    }}>
-      <EditorContent editor={editor} />
-    </div>
-  );
+  return <EditorContent editor={editor} />;
 }
 
 const toFa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
