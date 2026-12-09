@@ -85,6 +85,7 @@ function ArticleEditorPage() {
   const [uploading, setUploading] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkHref, setLinkHref] = useState("");
+  const [linkSelectedText, setLinkSelectedText] = useState("");
   const [linkOpenInNewTab, setLinkOpenInNewTab] = useState(true);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const coverImageInput = useRef<HTMLInputElement>(null);
@@ -387,6 +388,7 @@ function ArticleEditorPage() {
                 const currentLink = editor.getAttributes("link");
                 editorSelection.current = { from: selection.from, to: selection.to };
                 setLinkHref(currentLink.href || "");
+                setLinkSelectedText(selection.empty ? editor.state.doc.textBetween(Math.max(0, selection.from - 1), Math.min(editor.state.doc.content.size, selection.to + 1), " ") : editor.state.doc.textBetween(selection.from, selection.to, " "));
                 setLinkOpenInNewTab(currentLink.href ? currentLink.target === "_blank" : true);
                 setLinkDialogOpen(true);
               }}><Link2 className="h-4 w-4" /></ToolButton>
@@ -416,6 +418,7 @@ function ArticleEditorPage() {
               }
               setLinkDialogOpen(false);
             }} className="mb-4 rounded-xl border border-border bg-muted/40 p-4">
+              <div className="mb-3 rounded-lg bg-background px-3 py-2"><p className="mb-1 text-xs text-muted-foreground">متنی که به آن پیوند داده می‌شود</p><p className="text-sm font-semibold">{linkSelectedText || "متن انتخاب‌شده"}</p></div>
               <label className="mb-2 block text-sm font-medium" htmlFor="article-link-url">نشانی پیوند</label>
               <input id="article-link-url" autoFocus dir="ltr" value={linkHref} onChange={(event) => setLinkHref(event.target.value)} placeholder="https://example.com" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm" />
               <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm">
