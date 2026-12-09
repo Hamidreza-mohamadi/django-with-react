@@ -115,9 +115,26 @@ function RichArticleBody({ content }: { content: Record<string, unknown> }) {
     content: mapArticleImages(content) as never,
     editable: false,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-[15px] text-[#111827] text-right leading-9 [&_a]:!text-blue-600 [&_a]:!no-underline [&_a]:cursor-pointer prose-img:rounded-xl" } },
+    editorProps: { attributes: { dir: "rtl", class: "prose prose-lg max-w-none text-[15px] text-[#111827] text-right leading-9 [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:!text-blue-600 [&_a]:!no-underline [&_a]:cursor-pointer prose-img:rounded-xl" } },
   });
-  return <EditorContent editor={editor} />;
+  return (
+    <div onClickCapture={(event) => {
+      const target = event.target as HTMLElement;
+      const anchor = target.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const rawHref = anchor.getAttribute("href") || "";
+      const looksLikeDomain = /^(?:[a-z0-9-]+\\.)+[a-z]{2,}(?::\\d+)?(?:[/?#]|$)/i.test(rawHref) || /^localhost(?::\\d+)?(?:\\/|$)/i.test(rawHref);
+      const destination = !/^(?:https?:|mailto:|tel:)/i.test(rawHref) && looksLikeDomain ? `https://${rawHref}` : anchor.href;
+      event.preventDefault();
+      if (anchor.getAttribute("target") === "_blank") {
+        window.open(destination, "_blank", "noopener,noreferrer");
+      } else {
+        window.location.assign(destination);
+      }
+    }}>
+      <EditorContent editor={editor} />
+    </div>
+  );
 }
 
 const toFa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
