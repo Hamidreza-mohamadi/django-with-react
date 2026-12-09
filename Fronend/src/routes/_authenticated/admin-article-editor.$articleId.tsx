@@ -83,6 +83,9 @@ function ArticleEditorPage() {
   const [categorySearch, setCategorySearch] = useState("");
   const [tagSearch, setTagSearch] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkHref, setLinkHref] = useState("");
+  const [linkOpenInNewTab, setLinkOpenInNewTab] = useState(true);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const coverImageInput = useRef<HTMLInputElement>(null);
   const publishingNewArticle = useRef(false);
@@ -115,7 +118,7 @@ function ArticleEditorPage() {
 
 
   const extensions = useMemo(() => [
-    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { target: "_blank", rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }),
+    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }),
     TextStyle,
     Image.configure({ inline: false, allowBase64: false }),
   ], []);
@@ -381,15 +384,11 @@ function ArticleEditorPage() {
                   window.alert("برای افزودن لینک، ابتدا متن موردنظر را انتخاب کنید.");
                   return;
                 }
-                const href = window.prompt("نشانی لینک را وارد کنید", editor.getAttributes("link").href || "");
-                if (href === null) return;
-                if (!href.trim()) {
-                  editor.chain().focus().extendMarkRange("link").unsetLink().run();
-                  return;
-                }
-                const trimmedHref = href.trim();
-                const safeHref = trimmedHref;
-                editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).setMark("link", { href: safeHref, target: "_blank" }).setMark("textStyle", { color: "#2563EB" }).run();
+                const currentLink = editor.getAttributes("link");
+                editorSelection.current = { from: selection.from, to: selection.to };
+                setLinkHref(currentLink.href || "");
+                setLinkOpenInNewTab(currentLink.href ? currentLink.target === "_blank" : true);
+                setLinkDialogOpen(true);
               }}><Link2 className="h-4 w-4" /></ToolButton>
               <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="اندازه متن">
                 <span>اندازه</span>
@@ -405,6 +404,29 @@ function ArticleEditorPage() {
               </label>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
             </div>
+            {linkDialogOpen && <form onSubmit={(event) => {
+              event.preventDefault();
+              if (!editor) return;
+              const href = linkHref.trim();
+              const selection = editorSelection.current ?? { from: editor.state.selection.from, to: editor.state.selection.to };
+              if (!href) {
+                editor.chain().focus().setTextSelection(selection).extendMarkRange("link").unsetLink().run();
+              } else {
+                editor.chain().focus().setTextSelection(selection).setMark("link", { href, target: linkOpenInNewTab ? "_blank" : null }).setMark("textStyle", { color: "#2563EB" }).run();
+              }
+              setLinkDialogOpen(false);
+            }} className="mb-4 rounded-xl border border-border bg-muted/40 p-4">
+              <label className="mb-2 block text-sm font-medium" htmlFor="article-link-url">نشانی پیوند</label>
+              <input id="article-link-url" autoFocus dir="ltr" value={linkHref} onChange={(event) => setLinkHref(event.target.value)} placeholder="https://example.com" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm" />
+              <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm">
+                <input type="checkbox" checked={linkOpenInNewTab} onChange={(event) => setLinkOpenInNewTab(event.target.checked)} />
+                باز شدن پیوند در زبانه جدید
+              </label>
+              <div className="mt-4 flex gap-2">
+                <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">ذخیره پیوند</button>
+                <button type="button" onClick={() => setLinkDialogOpen(false)} className="rounded-lg border border-border px-4 py-2 text-sm">انصراف</button>
+              </div>
+            </form>}
             <EditorContent editor={editor} />
           </div>
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
