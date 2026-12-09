@@ -123,7 +123,8 @@ function RichArticleBody({ content }: { content: Record<string, unknown> }) {
       const anchor = target.closest("a[href]") as HTMLAnchorElement | null;
       if (!anchor) return;
       const rawHref = anchor.getAttribute("href") || "";
-      const looksLikeDomain = /^(?:[a-z0-9-]+\\.)+[a-z]{2,}(?::\\d+)?(?:[/?#]|$)/i.test(rawHref) || /^localhost(?::\\d+)?(?:\\/|$)/i.test(rawHref);
+      const firstPathSegment = rawHref.split(/[?#]/, 1)[0].split("/")[0];
+      const looksLikeDomain = (firstPathSegment.includes(".") && !firstPathSegment.startsWith(".")) || firstPathSegment.startsWith("localhost:");
       const destination = !/^(?:https?:|mailto:|tel:)/i.test(rawHref) && looksLikeDomain ? `https://${rawHref}` : anchor.href;
       event.preventDefault();
       if (anchor.getAttribute("target") === "_blank") {
