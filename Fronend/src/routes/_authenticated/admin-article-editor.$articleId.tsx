@@ -6,7 +6,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { Mark, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import { ArrowRight, Bold, Eye, ImagePlus, Italic, Link2, List, ListOrdered, Loader2, Save, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
+import { ArrowRight, Bold, Check, Eye, ImagePlus, Italic, Link2, List, ListOrdered, Loader2, Save, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import {
   createManagedArticle, createArticleCategory, createArticleTag, getArticleCategories, getArticleTags, getManagedArticle,
   updateManagedArticle, uploadManagedArticleImage, getArticleCmsCapabilities,
@@ -410,6 +410,15 @@ function ArticleEditorPage() {
                 setLinkHref(currentLink.href || "");
                 setLinkSelectedText(selection.empty ? editor.state.doc.textBetween(Math.max(0, selection.from - 1), Math.min(editor.state.doc.content.size, selection.to + 1), " ") : editor.state.doc.textBetween(selection.from, selection.to, " "));
                 setLinkOpenInNewTab(currentLink.href ? currentLink.target === "_blank" : true);
+                const browserSelection = window.getSelection();
+                const selectionRect = browserSelection?.rangeCount ? browserSelection.getRangeAt(0).getBoundingClientRect() : null;
+                if (selectionRect && (selectionRect.width || selectionRect.height)) {
+                  const popoverWidth = Math.min(360, window.innerWidth - 32);
+                  setLinkDialogPosition({
+                    top: Math.min(selectionRect.bottom + 10, window.innerHeight - 76),
+                    left: Math.max(16, Math.min(selectionRect.left, window.innerWidth - popoverWidth - 16)),
+                  });
+                }
                 setLinkDialogOpen(true);
               }}><Link2 className="h-4 w-4" /></ToolButton>
               <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="اندازه متن">
@@ -437,18 +446,10 @@ function ArticleEditorPage() {
                 editor.chain().focus().setTextSelection(selection).setMark("link", { href, target: linkOpenInNewTab ? "_blank" : null }).setMark("textStyle", { color: "#2563EB" }).run();
               }
               setLinkDialogOpen(false);
-            }} style={{ position: "fixed", top: linkDialogPosition.top, left: linkDialogPosition.left, zIndex: 50, width: "min(420px, calc(100vw - 32px))" }} className="rounded-xl border border-border bg-card p-4 shadow-xl">
-              <div className="mb-3 rounded-lg bg-background px-3 py-2"><p className="mb-1 text-xs text-muted-foreground">متنی که به آن پیوند داده می‌شود</p><p className="text-sm font-semibold">{linkSelectedText || "متن انتخاب‌شده"}</p></div>
-              <label className="mb-2 block text-sm font-medium" htmlFor="article-link-url">نشانی پیوند</label>
-              <input id="article-link-url" autoFocus dir="ltr" value={linkHref} onChange={(event) => setLinkHref(event.target.value)} placeholder="https://example.com" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm" />
-              <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm">
-                <input type="checkbox" checked={linkOpenInNewTab} onChange={(event) => setLinkOpenInNewTab(event.target.checked)} />
-                باز شدن پیوند در زبانه جدید
-              </label>
-              <div className="mt-4 flex gap-2">
-                <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">ذخیره پیوند</button>
-                <button type="button" onClick={() => setLinkDialogOpen(false)} className="rounded-lg border border-border px-4 py-2 text-sm">انصراف</button>
-              </div>
+            }} style={{ position: "fixed", top: linkDialogPosition.top, left: linkDialogPosition.left, zIndex: 50, width: "min(360px, calc(100vw - 32px))" }} className="flex items-center gap-2 rounded-full border border-border bg-card p-1.5 shadow-lg">
+              <span title={linkSelectedText || "متن انتخاب‌شده"} className="max-w-24 shrink-0 truncate rounded-full bg-muted px-2.5 py-2 text-xs font-medium text-muted-foreground">{linkSelectedText || "متن انتخاب‌شده"}</span>
+              <input id="article-link-url" autoFocus dir="ltr" value={linkHref} onChange={(event) => setLinkHref(event.target.value)} placeholder="نشانی پیوند را وارد کنید" aria-label="نشانی پیوند" className="min-w-0 flex-1 bg-transparent px-1 py-2 text-left text-sm outline-none placeholder:text-muted-foreground" />
+              <button type="submit" disabled={!linkHref.trim()} title="ثبت پیوند" aria-label="ثبت پیوند" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"><Check className="h-4 w-4" /></button>
             </form>}
             <EditorContent editor={editor} />
           </div>
