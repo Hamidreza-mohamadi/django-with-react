@@ -84,7 +84,7 @@ const TextStyle = Mark.create({
   renderHTML({ HTMLAttributes }) { return ["span", mergeAttributes(HTMLAttributes), 0]; },
 });
 
-function ToolButton({ label, onClick, editor, activeName, activeAttrs, children }: { label: string; onClick: () => void; editor: ReturnType<typeof useEditor>; activeName?: string; activeAttrs?: Record<string, unknown>; children: ReactNode }) {
+function ToolButton({ label, onClick, editor, activeName, activeAttrs, children }: { label: string; onClick: () => void; editor: ReturnType<typeof useEditor>; activeName?: string; activeAttrs?: { textAlign: string }; children: ReactNode }) {
   const active = useEditorState({ editor, selector: ({ editor: current }) => Boolean(current && ((activeName && current.isActive(activeName)) || (activeAttrs && current.isActive(activeAttrs)))) });
   return <button type="button" title={label} aria-label={label} onMouseDown={(event) => event.preventDefault()} onClick={onClick} className={`rounded-lg border p-2 transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>{children}</button>;
 }
