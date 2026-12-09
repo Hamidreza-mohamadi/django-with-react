@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { Mark, mergeAttributes } from "@tiptap/core";
 import TextAlign from "@tiptap/extension-text-align";
-import Table from "@tiptap/extension-table";
+import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import { ArrowRight, AlignCenter, AlignLeft, AlignRight, Bold, Check, Eye, ImagePlus, Italic, Link2, Quote, Table as TableIcon, X, List, ListOrdered, Loader2, Save, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
@@ -149,7 +149,7 @@ function ArticleEditorPage() {
     StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }),
     TextStyle,
     TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right"] }),
-    Table.configure({ resizable: true }),
+    TableKit.configure({ table: { resizable: true } }),
     Image.configure({ inline: false, allowBase64: false }),
   ], []);
   const editor = useEditor({
