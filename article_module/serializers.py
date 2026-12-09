@@ -73,7 +73,7 @@ def validate_rich_document(document, *, allowed_image_urls=None):
                     not isinstance(href, str)
                     or not href.strip()
                     or href.startswith("//")
-                    or (parsed.scheme and not href.lower().startswith(("http://", "https://", "mailto:")) and not re.match(r"^[^/:?#]+:\\d+(?:/|$)", href))
+                    or (parsed.scheme and not href.lower().startswith(("http://", "https://", "mailto:")) and not re.match(r"^[^/:?#]+:\d+(?:/|$)", href))
                 ):
                     raise serializers.ValidationError("نشانی لینک معتبر نیست.")
                 if mark_attrs.get("target") not in (None, "_blank", "_self"):
