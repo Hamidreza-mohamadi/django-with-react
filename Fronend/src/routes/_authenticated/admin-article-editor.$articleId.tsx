@@ -106,6 +106,7 @@ function ArticleEditorPage() {
   const [linkHref, setLinkHref] = useState("");
   const [linkOpenInNewTab, setLinkOpenInNewTab] = useState(true);
   const [linkDialogPosition, setLinkDialogPosition] = useState({ top: 0, left: 16 });
+  const editorContainerRef = useRef<HTMLDivElement>(null);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const coverImageInput = useRef<HTMLInputElement>(null);
   const publishingNewArticle = useRef(false);
@@ -388,7 +389,7 @@ function ArticleEditorPage() {
             <label className="mb-2 mt-5 block text-sm font-medium">خلاصه مقاله</label>
             <textarea value={form.short_description} onChange={(event) => field("short_description", event.target.value)} rows={3} className="w-full resize-y rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" placeholder="خلاصه‌ای کوتاه برای معرفی مقاله…" />
           </div>
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div ref={editorContainerRef} className="relative overflow-visible rounded-2xl border border-border bg-card shadow-sm">
             <div className="flex flex-wrap gap-2 border-b border-border p-3">
               <ToolButton label="متن ضخیم" active={editor?.isActive("bold")} onClick={() => editor?.chain().focus().toggleBold().run()}><Bold className="h-4 w-4" /></ToolButton>
               <ToolButton label="ایتالیک" active={editor?.isActive("italic")} onClick={() => editor?.chain().focus().toggleItalic().run()}><Italic className="h-4 w-4" /></ToolButton>
@@ -411,14 +412,17 @@ function ArticleEditorPage() {
                 const browserSelection = window.getSelection();
                 const selectionRange = browserSelection?.rangeCount ? browserSelection.getRangeAt(0) : null;
                 const selectionRect = selectionRange?.getBoundingClientRect();
-                if (selectionRect && (selectionRect.width || selectionRect.height)) {
-                  const popoverWidth = Math.min(340, window.innerWidth - 32);
+                const editorContainer = editorContainerRef.current;
+                if (selectionRect && editorContainer && (selectionRect.width || selectionRect.height)) {
+                  const containerRect = editorContainer.getBoundingClientRect();
+                  const popoverWidth = Math.min(340, containerRect.width - 32);
                   const popoverHeight = 48;
-                  const left = selectionRect.left + selectionRect.width / 2 - popoverWidth / 2;
-                  const top = selectionRect.top - popoverHeight - 8;
+                  const left = selectionRect.left + selectionRect.width / 2 - containerRect.left - popoverWidth / 2;
+                  const above = selectionRect.top - containerRect.top - popoverHeight - 8;
+                  const below = selectionRect.bottom - containerRect.top + 8;
                   setLinkDialogPosition({
-                    top: top >= 8 ? top : Math.min(selectionRect.bottom + 8, window.innerHeight - popoverHeight - 8),
-                    left: Math.max(16, Math.min(left, window.innerWidth - popoverWidth - 16)),
+                    top: above >= 8 ? above : below,
+                    left: Math.max(16, Math.min(left, containerRect.width - popoverWidth - 16)),
                   });
                 }
                 setLinkDialogOpen(true);
@@ -448,7 +452,7 @@ function ArticleEditorPage() {
                 editor.chain().focus().setTextSelection(selection).setMark("link", { href, target: linkOpenInNewTab ? "_blank" : null }).setMark("textStyle", { color: "#2563EB" }).run();
               }
               setLinkDialogOpen(false);
-            }} style={{ position: "fixed", top: linkDialogPosition.top, left: linkDialogPosition.left, zIndex: 50, width: "min(340px, calc(100vw - 32px))" }} className="flex items-center gap-1.5 rounded-full border border-border bg-card p-1.5 shadow-lg">
+            }} style={{ position: "absolute", top: linkDialogPosition.top, left: linkDialogPosition.left, zIndex: 50, width: "min(340px, calc(100% - 32px))" }} className="flex items-center gap-1.5 rounded-full border border-border bg-card p-1.5 shadow-lg">
               <input id="article-link-url" autoFocus dir="ltr" value={linkHref} onChange={(event) => setLinkHref(event.target.value)} placeholder="نشانی پیوند" aria-label="نشانی پیوند" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-left text-sm outline-none placeholder:text-muted-foreground" />
               <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setLinkDialogOpen(false)} title="انصراف" aria-label="انصراف" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
               <button type="submit" disabled={!linkHref.trim()} title="ثبت پیوند" aria-label="ثبت پیوند" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"><Check className="h-4 w-4" /></button>
