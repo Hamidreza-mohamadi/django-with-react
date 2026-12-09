@@ -18,7 +18,7 @@ import { Mark, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
-import Table from "@tiptap/extension-table";
+import { TableKit } from "@tiptap/extension-table";
 import { getArticle, getArticles, getArticleComments, createArticleComment, getManagedArticle, getArticleCmsCapabilities } from "@/lib/shop/api";
 import type { Article } from "@/lib/shop/types";
 import { Button } from "@/components/ui/button";
@@ -113,7 +113,7 @@ const ArticleTextStyle = Mark.create({
 
 function RichArticleBody({ content }: { content: Record<string, unknown> }) {
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }), ArticleTextStyle, TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right"] }), Table, Image.configure({ inline: false, allowBase64: false })],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }), ArticleTextStyle, TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right"] }), TableKit, Image.configure({ inline: false, allowBase64: false })],
     content: mapArticleImages(content) as never,
     editable: false,
     immediatelyRender: false,
