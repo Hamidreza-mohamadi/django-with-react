@@ -389,7 +389,7 @@ function ArticleEditorPage() {
                 }
                 const trimmedHref = href.trim();
                 const safeHref = trimmedHref;
-                editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).setLink({ href: safeHref, target: "_blank" }).setMark("textStyle", { color: "#2563EB" }).run();
+                editor.chain().focus().setTextSelection({ from: selection.from, to: selection.to }).setMark("link", { href: safeHref, target: "_blank" }).setMark("textStyle", { color: "#2563EB" }).run();
               }}><Link2 className="h-4 w-4" /></ToolButton>
               <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="اندازه متن">
                 <span>اندازه</span>
