@@ -457,7 +457,11 @@ function ArticleEditorPage() {
               <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setLinkDialogOpen(false)} title="انصراف" aria-label="انصراف" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
               <button type="submit" disabled={!linkHref.trim()} title="ثبت پیوند" aria-label="ثبت پیوند" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"><Check className="h-4 w-4" /></button>
             </form>}
-            <EditorContent editor={editor} />
+            <div onClickCapture={() => {
+              if (linkDialogOpen) setLinkDialogOpen(false);
+            }}>
+              <EditorContent editor={editor} />
+            </div>
           </div>
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h2 className="mb-4 font-semibold">تنظیمات سئو</h2>
