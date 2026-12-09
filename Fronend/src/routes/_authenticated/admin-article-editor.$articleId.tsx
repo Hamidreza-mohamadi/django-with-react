@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { Mark, mergeAttributes } from "@tiptap/core";
+import TextAlign from "@tiptap/extension-text-align";
+import Table from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import { ArrowRight, Bold, Check, Eye, ImagePlus, Italic, Link2, X, List, ListOrdered, Loader2, Save, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
+import { ArrowRight, AlignCenter, AlignLeft, AlignRight, Bold, Check, Eye, ImagePlus, Italic, Link2, Quote, Table as TableIcon, X, List, ListOrdered, Loader2, Save, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import {
   createManagedArticle, createArticleCategory, createArticleTag, getArticleCategories, getArticleTags, getManagedArticle,
   updateManagedArticle, uploadManagedArticleImage, getArticleCmsCapabilities,
@@ -82,8 +84,14 @@ const TextStyle = Mark.create({
   renderHTML({ HTMLAttributes }) { return ["span", mergeAttributes(HTMLAttributes), 0]; },
 });
 
-function ToolButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
+function ToolButton({ label, onClick, editor, activeName, activeAttrs, children }: { label: string; onClick: () => void; editor: ReturnType<typeof useEditor>; activeName?: string; activeAttrs?: Record<string, unknown>; children: ReactNode }) {
+  const active = useEditorState({ editor, selector: ({ editor: current }) => Boolean(current && ((activeName && current.isActive(activeName)) || (activeAttrs && current.isActive(activeAttrs)))) });
   return <button type="button" title={label} aria-label={label} onMouseDown={(event) => event.preventDefault()} onClick={onClick} className={`rounded-lg border p-2 transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>{children}</button>;
+}
+
+function EditorStyleSelect({ editor, attribute, defaultValue, onMouseDown, onChange, className, children, label }: { editor: ReturnType<typeof useEditor>; attribute: "fontSize" | "color"; defaultValue: string; onMouseDown: () => void; onChange: (value: string) => void; className?: string; children: ReactNode; label: string }) {
+  const value = useEditorState({ editor, selector: ({ editor: current }) => current?.getAttributes("textStyle")[attribute] ?? defaultValue });
+  return <select aria-label={label} value={value} onMouseDown={onMouseDown} onChange={(event) => onChange(event.target.value)} className={className}>{children}</select>;
 }
 
 function ArticleEditorPage() {
@@ -93,7 +101,6 @@ function ArticleEditorPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<EditorState>(blank);
-  const [, setToolbarRevision] = useState(0);
   const editorSelection = useRef<{ from: number; to: number } | null>(null);
   const [articleKey, setArticleKey] = useState<number | null>(isNew ? null : id);
   const [message, setMessage] = useState("");
@@ -141,20 +148,19 @@ function ArticleEditorPage() {
   const extensions = useMemo(() => [
     StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }),
     TextStyle,
+    TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right"] }),
+    Table.configure({ resizable: true }),
     Image.configure({ inline: false, allowBase64: false }),
   ], []);
   const editor = useEditor({
     extensions,
     content: form.content_json,
     immediatelyRender: false,
-    editorProps: { attributes: { dir: "rtl", spellcheck: "false", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:no-underline" } },
-    onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, content_json: current.getJSON() as Record<string, unknown> })),
+    editorProps: { attributes: { dir: "rtl", spellcheck: "false", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-[#111827] text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:no-underline [&_blockquote]:border-r-4 [&_blockquote]:border-primary [&_blockquote]:bg-muted/50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:p-2 [&_td]:border [&_td]:border-border [&_td]:p-2" } },
     onSelectionUpdate: ({ editor: current }) => {
       const { from, to } = current.state.selection;
       editorSelection.current = { from, to };
-      setToolbarRevision((revision) => revision + 1);
     },
-    onTransaction: () => setToolbarRevision((revision) => revision + 1),
   });
   useEffect(() => {
     if (editor && article.data?.content_json) {
@@ -391,14 +397,24 @@ function ArticleEditorPage() {
           </div>
           <div ref={editorContainerRef} className="relative overflow-visible rounded-2xl border border-border bg-card shadow-sm">
             <div className="flex flex-wrap gap-2 border-b border-border p-3">
-              <ToolButton label="متن ضخیم" active={editor?.isActive("bold")} onClick={() => editor?.chain().focus().toggleBold().run()}><Bold className="h-4 w-4" /></ToolButton>
-              <ToolButton label="ایتالیک" active={editor?.isActive("italic")} onClick={() => editor?.chain().focus().toggleItalic().run()}><Italic className="h-4 w-4" /></ToolButton>
-              <ToolButton label="زیرخط" active={editor?.isActive("underline")} onClick={() => editor?.chain().focus().toggleUnderline().run()}><UnderlineIcon className="h-4 w-4" /></ToolButton>
-              <ToolButton label="خط‌خورده" active={editor?.isActive("strike")} onClick={() => editor?.chain().focus().toggleStrike().run()}><Strikethrough className="h-4 w-4" /></ToolButton>
+              <ToolButton label="متن ضخیم" editor={editor} activeName="bold" onClick={() => editor?.chain().focus().toggleBold().run()}><Bold className="h-4 w-4" /></ToolButton>
+              <ToolButton label="ایتالیک" editor={editor} activeName="italic" onClick={() => editor?.chain().focus().toggleItalic().run()}><Italic className="h-4 w-4" /></ToolButton>
+              <ToolButton label="زیرخط" editor={editor} activeName="underline" onClick={() => editor?.chain().focus().toggleUnderline().run()}><UnderlineIcon className="h-4 w-4" /></ToolButton>
+              <ToolButton label="خط‌خورده" editor={editor} activeName="strike" onClick={() => editor?.chain().focus().toggleStrike().run()}><Strikethrough className="h-4 w-4" /></ToolButton>
               <span className="mx-1 w-px bg-border" />
-              <ToolButton label="فهرست نشانه‌دار" active={editor?.isActive("bulletList")} onClick={() => editor?.chain().focus().toggleBulletList().run()}><List className="h-4 w-4" /></ToolButton>
-              <ToolButton label="فهرست شماره‌دار" active={editor?.isActive("orderedList")} onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered className="h-4 w-4" /></ToolButton>
-              <ToolButton label="افزودن یا ویرایش لینک" active={editor?.isActive("link")} onClick={() => {
+              <ToolButton label="فهرست نشانه‌دار" editor={editor} activeName="bulletList" onClick={() => editor?.chain().focus().toggleBulletList().run()}><List className="h-4 w-4" /></ToolButton>
+              <ToolButton label="فهرست شماره‌دار" editor={editor} activeName="orderedList" onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered className="h-4 w-4" /></ToolButton>
+              <ToolButton label="راست‌چین" editor={editor} activeAttrs={{ textAlign: "right" }} onClick={() => editor?.chain().focus().setTextAlign("right").run()}><AlignRight className="h-4 w-4" /></ToolButton>
+              <ToolButton label="وسط‌چین" editor={editor} activeAttrs={{ textAlign: "center" }} onClick={() => editor?.chain().focus().setTextAlign("center").run()}><AlignCenter className="h-4 w-4" /></ToolButton>
+              <ToolButton label="چپ‌چین" editor={editor} activeAttrs={{ textAlign: "left" }} onClick={() => editor?.chain().focus().setTextAlign("left").run()}><AlignLeft className="h-4 w-4" /></ToolButton>
+              <ToolButton label="نقل‌قول" editor={editor} activeName="blockquote" onClick={() => editor?.chain().focus().toggleBlockquote().run()}><Quote className="h-4 w-4" /></ToolButton>
+              <ToolButton label="افزودن جدول ۳ در ۳" editor={editor} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon className="h-4 w-4" /></ToolButton>
+              <button type="button" title="افزودن ردیف" aria-label="افزودن ردیف" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().addRowAfter().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">+ ردیف</button>
+              <button type="button" title="افزودن ستون" aria-label="افزودن ستون" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().addColumnAfter().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">+ ستون</button>
+              <button type="button" title="حذف ردیف" aria-label="حذف ردیف" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteRow().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">− ردیف</button>
+              <button type="button" title="حذف ستون" aria-label="حذف ستون" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteColumn().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">− ستون</button>
+              <button type="button" title="حذف جدول" aria-label="حذف جدول" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteTable().run()} className="rounded-lg border border-border px-2 py-2 text-xs text-destructive hover:bg-destructive/10">حذف جدول</button>
+              <ToolButton label="افزودن یا ویرایش لینک" editor={editor} activeName="link" onClick={() => {
                 if (!editor) return;
                 const selection = editor.state.selection;
                 if (selection.empty && !editor.isActive("link")) {
@@ -429,15 +445,15 @@ function ArticleEditorPage() {
               }}><Link2 className="h-4 w-4" /></ToolButton>
               <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="اندازه متن">
                 <span>اندازه</span>
-                <select aria-label="اندازه متن" value={editor?.getAttributes("textStyle").fontSize ?? "15px"} onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("fontSize", event.target.value)} className="max-w-20 bg-transparent py-1 outline-none">
+                <EditorStyleSelect label="اندازه متن" editor={editor} attribute="fontSize" defaultValue="15px" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("fontSize", value)} className="max-w-20 bg-transparent py-1 outline-none">
                   <option value="12px">۱۲</option><option value="14px">۱۴</option><option value="15px">۱۵</option><option value="16px">۱۶</option><option value="18px">۱۸</option><option value="20px">۲۰</option><option value="24px">۲۴</option><option value="28px">۲۸</option><option value="32px">۳۲</option>
-                </select>
+                </EditorStyleSelect>
               </label>
               <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ متن">
                 <span>رنگ</span>
-                <select aria-label="رنگ متن" value={editor?.getAttributes("textStyle").color ?? (editor?.isActive("link") ? "#2563EB" : "#111827")} onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(event) => applyTextStyle("color", event.target.value)} className="max-w-24 bg-transparent py-1 outline-none">
+                <EditorStyleSelect label="رنگ متن" editor={editor} attribute="color" defaultValue="#111827" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("color", value)} className="max-w-24 bg-transparent py-1 outline-none">
                   <option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option><option value="#EAB308">زرد</option><option value="#EC4899">صورتی</option><option value="#9333EA">بنفش</option><option value="#F97316">نارنجی</option><option value="#FFFFFF">سفید</option>
-                </select>
+                </EditorStyleSelect>
               </label>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
             </div>
