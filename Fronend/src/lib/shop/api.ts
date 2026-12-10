@@ -854,6 +854,7 @@ export interface CmsManagedUser {
   last_login: string | null;
   groups: { id: number; name: string }[];
   permissions: { id: number; codename: string; name: string }[];
+  effective_permissions: string[];
 }
 export interface CmsRoleOption { id: number; name: string }
 export interface CmsPermissionOption { id: number; codename: string; name: string }
