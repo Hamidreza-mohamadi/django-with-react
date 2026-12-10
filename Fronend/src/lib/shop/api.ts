@@ -878,12 +878,13 @@ export const getCmsUserDetail = createServerFn({ method: "GET" })
   .validator((data: { userId: number }) => data)
   .handler(async ({ data }) => djangoFetch<CmsUserDetailResponse>(`/articles/manage/users/${data.userId}/`));
 export const updateCmsUser = createServerFn({ method: "POST" })
-  .validator((data: { userId: number; is_active?: boolean; is_superuser?: boolean; groups?: number[]; permissions?: number[] }) => data)
+  .validator((data: { userId: number; is_active?: boolean; is_superuser?: boolean; revoke_sessions?: boolean; groups?: number[]; permissions?: number[] }) => data)
   .handler(async ({ data }) => djangoFetch<CmsManagedUser>(`/articles/manage/users/${data.userId}/`, {
     method: "PATCH",
     body: JSON.stringify({
       ...(data.is_active === undefined ? {} : { is_active: data.is_active }),
       ...(data.is_superuser === undefined ? {} : { is_superuser: data.is_superuser }),
+      ...(data.revoke_sessions === undefined ? {} : { revoke_sessions: data.revoke_sessions }),
       ...(data.groups === undefined ? {} : { groups: data.groups }),
       ...(data.permissions === undefined ? {} : { permissions: data.permissions }),
     }),
