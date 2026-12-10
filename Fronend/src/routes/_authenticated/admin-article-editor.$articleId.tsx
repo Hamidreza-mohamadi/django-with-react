@@ -412,13 +412,24 @@ function ArticleEditorPage() {
               <ToolButton label="راست‌چین" editor={editor} activeAttrs={{ textAlign: "right" }} onClick={() => editor?.chain().focus().setTextAlign("right").run()}><AlignRight className="h-4 w-4" /></ToolButton>
               <ToolButton label="وسط‌چین" editor={editor} activeAttrs={{ textAlign: "center" }} onClick={() => editor?.chain().focus().setTextAlign("center").run()}><AlignCenter className="h-4 w-4" /></ToolButton>
               <ToolButton label="چپ‌چین" editor={editor} activeAttrs={{ textAlign: "left" }} onClick={() => editor?.chain().focus().setTextAlign("left").run()}><AlignLeft className="h-4 w-4" /></ToolButton>
-              <ToolButton label="نقل‌قول" editor={editor} activeName="blockquote" onClick={() => editor?.chain().focus().toggleBlockquote().run()}><Quote className="h-4 w-4" /></ToolButton>
-              <ToolButton label="افزودن جدول ۳ در ۳" editor={editor} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon className="h-4 w-4" /></ToolButton>
-              <button type="button" title="افزودن ردیف" aria-label="افزودن ردیف" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().addRowAfter().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">+ ردیف</button>
-              <button type="button" title="افزودن ستون" aria-label="افزودن ستون" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().addColumnAfter().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">+ ستون</button>
-              <button type="button" title="حذف ردیف" aria-label="حذف ردیف" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteRow().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">− ردیف</button>
-              <button type="button" title="حذف ستون" aria-label="حذف ستون" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteColumn().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">− ستون</button>
-              <button type="button" title="حذف جدول" aria-label="حذف جدول" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteTable().run()} className="rounded-lg border border-border px-2 py-2 text-xs text-destructive hover:bg-destructive/10">حذف جدول</button>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="اندازه متن">
+                <span>اندازه</span>
+                <EditorStyleSelect label="اندازه متن" editor={editor} attribute="fontSize" defaultValue="15px" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("fontSize", value)} className="max-w-20 bg-transparent py-1 outline-none">
+                  <option value="12px">۱۲</option><option value="14px">۱۴</option><option value="15px">۱۵</option><option value="16px">۱۶</option><option value="18px">۱۸</option><option value="20px">۲۰</option><option value="24px">۲۴</option><option value="28px">۲۸</option><option value="32px">۳۲</option>
+                </EditorStyleSelect>
+              </label>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ متن">
+                <span>رنگ</span>
+                <EditorStyleSelect label="رنگ متن" editor={editor} attribute="color" defaultValue="#111827" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("color", value)} className="max-w-24 bg-transparent py-1 outline-none">
+                  <option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option><option value="#EAB308">زرد</option><option value="#EC4899">صورتی</option><option value="#9333EA">بنفش</option><option value="#F97316">نارنجی</option><option value="#FFFFFF">سفید</option>
+                </EditorStyleSelect>
+              </label>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ پس‌زمینه متن">
+                <span>هایلایت</span>
+                <EditorStyleSelect label="رنگ پس‌زمینه متن" editor={editor} attribute="backgroundColor" defaultValue="" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("backgroundColor", value)} className="max-w-24 bg-transparent py-1 outline-none">
+                  <option value="">بدون رنگ</option><option value="#FEF08A">زرد</option><option value="#BBF7D0">سبز</option><option value="#BFDBFE">آبی</option><option value="#FBCFE8">صورتی</option><option value="#FED7AA">نارنجی</option><option value="#E9D5FF">بنفش</option><option value="#E5E7EB">خاکستری</option>
+                </EditorStyleSelect>
+              </label>
               <ToolButton label="افزودن یا ویرایش لینک" editor={editor} activeName="link" onClick={() => {
                 if (!editor) return;
                 const selection = editor.state.selection;
@@ -448,25 +459,14 @@ function ArticleEditorPage() {
                 }
                 setLinkDialogOpen(true);
               }}><Link2 className="h-4 w-4" /></ToolButton>
-              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="اندازه متن">
-                <span>اندازه</span>
-                <EditorStyleSelect label="اندازه متن" editor={editor} attribute="fontSize" defaultValue="15px" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("fontSize", value)} className="max-w-20 bg-transparent py-1 outline-none">
-                  <option value="12px">۱۲</option><option value="14px">۱۴</option><option value="15px">۱۵</option><option value="16px">۱۶</option><option value="18px">۱۸</option><option value="20px">۲۰</option><option value="24px">۲۴</option><option value="28px">۲۸</option><option value="32px">۳۲</option>
-                </EditorStyleSelect>
-              </label>
-              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ متن">
-                <span>رنگ</span>
-                <EditorStyleSelect label="رنگ متن" editor={editor} attribute="color" defaultValue="#111827" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("color", value)} className="max-w-24 bg-transparent py-1 outline-none">
-                  <option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option><option value="#EAB308">زرد</option><option value="#EC4899">صورتی</option><option value="#9333EA">بنفش</option><option value="#F97316">نارنجی</option><option value="#FFFFFF">سفید</option>
-                </EditorStyleSelect>
-              </label>
-              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ پس‌زمینه متن">
-                <span>هایلایت</span>
-                <EditorStyleSelect label="رنگ پس‌زمینه متن" editor={editor} attribute="backgroundColor" defaultValue="" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("backgroundColor", value)} className="max-w-24 bg-transparent py-1 outline-none">
-                  <option value="">بدون رنگ</option><option value="#FEF08A">زرد</option><option value="#BBF7D0">سبز</option><option value="#BFDBFE">آبی</option><option value="#FBCFE8">صورتی</option><option value="#FED7AA">نارنجی</option><option value="#E9D5FF">بنفش</option><option value="#E5E7EB">خاکستری</option>
-                </EditorStyleSelect>
-              </label>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label><ToolButton label="نقل‌قول" editor={editor} activeName="blockquote" onClick={() => editor?.chain().focus().toggleBlockquote().run()}><Quote className="h-4 w-4" /></ToolButton>
+              <ToolButton label="افزودن جدول ۳ در ۳" editor={editor} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon className="h-4 w-4" /></ToolButton>
+              <button type="button" title="افزودن ردیف" aria-label="افزودن ردیف" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().addRowAfter().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">+ ردیف</button>
+              <button type="button" title="افزودن ستون" aria-label="افزودن ستون" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().addColumnAfter().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">+ ستون</button>
+              <button type="button" title="حذف ردیف" aria-label="حذف ردیف" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteRow().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">− ردیف</button>
+              <button type="button" title="حذف ستون" aria-label="حذف ستون" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteColumn().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">− ستون</button>
+              <button type="button" title="حذف جدول" aria-label="حذف جدول" onMouseDown={(event) => event.preventDefault()} onClick={() => editor?.chain().focus().deleteTable().run()} className="rounded-lg border border-border px-2 py-2 text-xs text-destructive hover:bg-destructive/10">حذف جدول</button>
+              
             </div>
             {linkDialogOpen && <form onSubmit={(event) => {
               event.preventDefault();
