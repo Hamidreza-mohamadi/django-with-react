@@ -842,6 +842,52 @@ export interface ArticleCmsCapabilities {
   };
   groups: string[];
 }
+export interface CmsManagedUser {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  is_active: boolean;
+  is_superuser: boolean;
+  date_joined: string;
+  last_login: string | null;
+  groups: { id: number; name: string }[];
+  permissions: { id: number; codename: string; name: string }[];
+}
+export interface CmsRoleOption { id: number; name: string }
+export interface CmsPermissionOption { id: number; codename: string; name: string }
+export interface CmsUsersResponse {
+  users: CmsManagedUser[];
+  roles: CmsRoleOption[];
+  permissions: CmsPermissionOption[];
+  total: number;
+}
+export interface CmsUserDetailResponse {
+  user: CmsManagedUser;
+  history: { id: number; actor: string; action: string; message: string; created_at: string }[];
+}
+export const getCmsUsers = createServerFn({ method: "GET" })
+  .validator((data: { search?: string } = {}) => data)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams();
+    if (data.search?.trim()) params.set("search", data.search.trim());
+    return djangoFetch<CmsUsersResponse>(`/articles/manage/users/?${params.toString()}`);
+  });
+export const getCmsUserDetail = createServerFn({ method: "GET" })
+  .validator((data: { userId: number }) => data)
+  .handler(async ({ data }) => djangoFetch<CmsUserDetailResponse>(`/articles/manage/users/${data.userId}/`));
+export const updateCmsUser = createServerFn({ method: "POST" })
+  .validator((data: { userId: number; is_active?: boolean; groups?: number[]; permissions?: number[] }) => data)
+  .handler(async ({ data }) => djangoFetch<CmsManagedUser>(`/articles/manage/users/${data.userId}/`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      ...(data.is_active === undefined ? {} : { is_active: data.is_active }),
+      ...(data.groups === undefined ? {} : { groups: data.groups }),
+      ...(data.permissions === undefined ? {} : { permissions: data.permissions }),
+    }),
+  }));
+
 export const getArticleCmsCapabilities = createServerFn({ method: "GET" }).handler(
   async () => djangoFetch<ArticleCmsCapabilities>("/articles/manage/capabilities/"),
 );
