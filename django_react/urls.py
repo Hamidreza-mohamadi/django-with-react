@@ -21,8 +21,8 @@ from django.urls import path, include
 
 import home
 from django_react import settings
+from account_module.views import LoginView
 from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
     TokenRefreshView,
 )
 
@@ -32,7 +32,7 @@ urlpatterns = [
     path('api-auth/', include('rest_framework.urls')),
     path('api/v1/articles/', include('article_module.urls')),
     path('api/v1/about/', include('site_module.urls')),
-    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/', LoginView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/v1/auth/', include('account_module.urls')),
     path('api/v1/products/', include('product_module.urls')),
