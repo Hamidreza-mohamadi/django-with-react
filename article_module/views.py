@@ -79,6 +79,9 @@ def has_cms_perm(user, permission):
     # حذف مقاله‌های منتشرشده/بایگانی‌شده فقط برای مدیر محتواست.
     if codename == "delete_article":
         return "مدیر محتوا" in user.groups.values_list("name", flat=True) or user.has_perm("article_module.manage_article_roles")
+    # مدیریت دیدگاه‌ها فقط برای ناشر، مدیر محتوا و ناظر کامنت‌هاست.
+    if codename == "moderate_article_comments":
+        return user.groups.filter(name__in={"ناشر", "مدیر محتوا", "ناظر کامنت‌ها"}).exists() or user.has_perm("article_module.manage_article_roles")
 
     django_permission = permission if "." in permission else f"article_module.{codename}"
     return codename in inherited or user.has_perm(django_permission)
