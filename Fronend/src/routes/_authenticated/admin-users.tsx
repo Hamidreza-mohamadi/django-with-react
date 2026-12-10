@@ -62,6 +62,18 @@ function AdminUsersPage() {
     onError: (error) => setMessage(error instanceof Error ? error.message : "ذخیره تغییرات ناموفق بود."),
   });
 
+  const revokeSessionsMutation = useMutation({
+    mutationFn: () => updateCmsUser({ data: { userId: selectedId!, revoke_sessions: true } }),
+    onSuccess: async () => {
+      setMessage("تمام نشست‌ها و توکن‌های این کاربر لغو شد.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["cms", "users"] }),
+        queryClient.invalidateQueries({ queryKey: ["cms", "users", selectedId] }),
+      ]);
+    },
+    onError: (error) => setMessage(error instanceof Error ? error.message : "لغو نشست‌ها ناموفق بود."),
+  });
+
   useEffect(() => {
     if (!selectedId && usersQuery.data?.users.length) setSelectedId(usersQuery.data.users[0].id);
   }, [selectedId, usersQuery.data]);
@@ -176,7 +188,10 @@ function AdminUsersPage() {
                   </div>
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                     {isSelf ? <p className="text-xs text-muted-foreground">برای جلوگیری از قطع دسترسی خودتان، امکان تغییر نقش و وضعیت حساب فعلی وجود ندارد.</p> : <p className="text-xs text-muted-foreground">غیرفعال‌سازی حساب، توکن‌های تمدید فعال را نیز باطل می‌کند.</p>}
-                    <button onClick={() => mutation.mutate()} disabled={!canEdit || mutation.isPending} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-40"><Check className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button>
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={() => { if (canEdit && window.confirm("تمام نشست‌های فعال این کاربر لغو شود؟ او برای ورود مجدد باید دوباره وارد حساب شود.")) revokeSessionsMutation.mutate(); }} disabled={!canEdit || revokeSessionsMutation.isPending} className="inline-flex items-center gap-2 rounded-lg border border-destructive/40 px-4 py-2.5 text-sm text-destructive disabled:opacity-40"><UserX className="h-4 w-4" />{revokeSessionsMutation.isPending ? "در حال لغو…" : "لغو نشست‌های فعال"}</button>
+                      <button onClick={() => mutation.mutate()} disabled={!canEdit || mutation.isPending} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-40"><Check className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button>
+                    </div>
                   </div>
                 </section>
 
