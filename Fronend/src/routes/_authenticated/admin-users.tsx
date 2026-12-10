@@ -25,6 +25,7 @@ function AdminUsersPage() {
   const [roleIds, setRoleIds] = useState<number[]>([]);
   const [permissionIds, setPermissionIds] = useState<number[]>([]);
   const [isActive, setIsActive] = useState(true);
+  const [isSuperuser, setIsSuperuser] = useState(false);
   const [message, setMessage] = useState("");
   const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities() });
   const usersQuery = useQuery({
@@ -45,6 +46,7 @@ function AdminUsersPage() {
       data: {
         userId: selectedId!,
         is_active: isActive,
+        ...(capabilities.data?.permissions.is_superuser ? { is_superuser: isSuperuser } : {}),
         groups: roleIds,
         permissions: permissionIds,
       },
@@ -69,13 +71,14 @@ function AdminUsersPage() {
     setRoleIds(selected.groups.map((item) => item.id));
     setPermissionIds(selected.permissions.map((item) => item.id));
     setIsActive(selected.is_active);
+    setIsSuperuser(selected.is_superuser);
     setMessage("");
   }, [selected]);
 
   const roleOptions = usersQuery.data?.roles ?? [];
   const permissionOptions = usersQuery.data?.permissions ?? [];
   const selectedName = useMemo(() => selected ? [selected.first_name, selected.last_name].filter(Boolean).join(" ") || selected.username : "", [selected]);
-  const canEdit = !!selected && !selected.is_superuser && !isSelf;
+  const canEdit = !!selected && !isSelf && (!selected.is_superuser || !!capabilities.data?.permissions.is_superuser);
 
   if (capabilities.isLoading) return <main dir="rtl" className="mx-auto max-w-7xl p-8 text-sm text-muted-foreground">در حال بررسی دسترسی…</main>;
   if (!capabilities.data?.permissions.manage_roles) return <main dir="rtl" className="mx-auto max-w-3xl p-8"><div className="rounded-2xl border border-destructive/30 bg-card p-6 text-sm">شما اجازه مدیریت کاربران را ندارید.</div></main>;
@@ -149,6 +152,10 @@ function AdminUsersPage() {
                         <span><span className="block text-sm font-medium">حساب کاربری فعال باشد</span><span className="mt-1 block text-xs text-muted-foreground">با غیرفعال‌سازی، ورود کاربر فوراً مسدود و توکن‌های تمدید او باطل می‌شوند.</span></span>
                         <input type="checkbox" checked={isActive} disabled={!canEdit} onChange={(event) => setIsActive(event.target.checked)} className="h-4 w-4 accent-primary" />
                       </label>
+                      {capabilities.data?.permissions.is_superuser && <label className="flex items-center justify-between rounded-xl border border-destructive/30 bg-destructive/5 p-3">
+                        <span><span className="block text-sm font-medium">دسترسی مدیرکل سیستم</span><span className="mt-1 block text-xs text-muted-foreground">این مجوز به تمام بخش‌های Django دسترسی می‌دهد و فقط مدیرکل سیستم می‌تواند آن را تغییر دهد.</span></span>
+                        <input type="checkbox" checked={isSuperuser} disabled={!canEdit} onChange={(event) => setIsSuperuser(event.target.checked)} className="h-4 w-4 accent-primary" />
+                      </label>}
                       <div className="grid gap-2 sm:grid-cols-2">
                         {roleOptions.map((role) => <label key={role.id} className={`flex items-center gap-2 rounded-lg border border-border p-3 text-sm ${canEdit ? "cursor-pointer hover:bg-muted/50" : "opacity-60"}`}>
                           <input type="checkbox" disabled={!canEdit} checked={roleIds.includes(role.id)} onChange={(event) => setRoleIds((current) => event.target.checked ? [...current, role.id] : current.filter((id) => id !== role.id))} className="h-4 w-4 accent-primary" />
