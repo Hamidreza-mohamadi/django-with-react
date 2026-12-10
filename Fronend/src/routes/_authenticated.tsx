@@ -42,7 +42,7 @@ function AuthenticatedLayout() {
     }
   }, [isLoading, isAuthenticated, isAdminRoute, capabilities.isLoading, capabilities.data, canAccessAdmin, navigate]);
 
-  if (isLoading || !isAuthenticated || (isAdminRoute && (capabilities.isLoading || (!capabilities.data && !capabilities.isError) || !canAccessAdmin))) {
+  if (isLoading || !isAuthenticated || (isAdminRoute && (capabilities.isLoading || (!capabilities.data && !capabilities.isError) || (!capabilities.isError && !canAccessAdmin)))) {
     return (
       <div className="container-shop flex min-h-[50vh] items-center justify-center" dir="rtl">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
