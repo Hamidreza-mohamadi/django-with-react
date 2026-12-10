@@ -5,6 +5,7 @@ import { ArrowRight, Check, Clock3, LockKeyhole, RefreshCw, Search, Shield, Shie
 import {
   getArticleCmsCapabilities,
   getCmsUserDetail,
+  getCurrentUser,
   getCmsUsers,
   updateCmsUser,
 } from "@/lib/shop/api";
@@ -36,9 +37,9 @@ function AdminUsersPage() {
     queryFn: () => getCmsUserDetail({ data: { userId: selectedId! } }),
     enabled: !!selectedId && !!capabilities.data?.permissions.manage_roles,
   });
-  const currentUserId = useQuery({ queryKey: ["auth", "current-user-id"], enabled: false, queryFn: async () => null as number | null });
+  const currentUser = useQuery({ queryKey: ["auth", "me"], queryFn: () => getCurrentUser() });
   const selected = detailQuery.data?.user;
-  const isSelf = selected?.id === currentUserId.data;
+  const isSelf = selected?.id === currentUser.data?.id;
   const mutation = useMutation({
     mutationFn: () => updateCmsUser({
       data: {
