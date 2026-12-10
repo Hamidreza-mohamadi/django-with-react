@@ -14,6 +14,7 @@ from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import User
 from .serializers import UserSerializer, RegisterSerializer, PublicUserSerializer
@@ -53,8 +54,17 @@ class PublicUserProfileView(APIView):
         return Response(PublicUserSerializer(user, context={"request": request}).data)
 
 
+class VersionedTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        token["auth_version"] = user.auth_token_version
+        return token
+
+
 class LoginView(TokenObtainPairView):
     permission_classes = [AllowAny]
+    serializer_class = VersionedTokenObtainPairSerializer
 
 
 class RegisterView(APIView):
