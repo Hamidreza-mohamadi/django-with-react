@@ -78,6 +78,11 @@ const TextStyle = Mark.create({
         parseHTML: (element) => element.style.color || null,
         renderHTML: (attributes) => attributes.color ? { style: `color: ${attributes.color}` } : {},
       },
+      backgroundColor: {
+        default: null,
+        parseHTML: (element) => element.style.backgroundColor || null,
+        renderHTML: (attributes) => attributes.backgroundColor ? { style: `background-color: ${attributes.backgroundColor}` } : {},
+      },
     };
   },
   parseHTML() { return [{ tag: "span[style]" }]; },
@@ -360,7 +365,7 @@ function ArticleEditorPage() {
 
   const field = (key: keyof EditorState, value: string) => setForm((previous) => ({ ...previous, [key]: value }));
 
-  function applyTextStyle(attribute: "fontSize" | "color", value: string) {
+  function applyTextStyle(attribute: "fontSize" | "color" | "backgroundColor", value: string) {
     if (!editor) return;
     const selection = editorSelection.current ?? { from: editor.state.selection.from, to: editor.state.selection.to };
     editor.chain().focus().setTextSelection(selection).setMark("textStyle", { [attribute]: value || null }).run();
@@ -453,6 +458,12 @@ function ArticleEditorPage() {
                 <span>رنگ</span>
                 <EditorStyleSelect label="رنگ متن" editor={editor} attribute="color" defaultValue="#111827" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("color", value)} className="max-w-24 bg-transparent py-1 outline-none">
                   <option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option><option value="#EAB308">زرد</option><option value="#EC4899">صورتی</option><option value="#9333EA">بنفش</option><option value="#F97316">نارنجی</option><option value="#FFFFFF">سفید</option>
+                </EditorStyleSelect>
+              </label>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs" title="رنگ پس‌زمینه متن">
+                <span>هایلایت</span>
+                <EditorStyleSelect label="رنگ پس‌زمینه متن" editor={editor} attribute="backgroundColor" defaultValue="" onMouseDown={() => { if (editor) editorSelection.current = { from: editor.state.selection.from, to: editor.state.selection.to }; }} onChange={(value) => applyTextStyle("backgroundColor", value)} className="max-w-24 bg-transparent py-1 outline-none">
+                  <option value="">بدون رنگ</option><option value="#FEF08A">زرد</option><option value="#BBF7D0">سبز</option><option value="#BFDBFE">آبی</option><option value="#FBCFE8">صورتی</option><option value="#FED7AA">نارنجی</option><option value="#E9D5FF">بنفش</option><option value="#E5E7EB">خاکستری</option>
                 </EditorStyleSelect>
               </label>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4" /> {uploading ? "در حال بارگذاری…" : "تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading || saveMutation.isPending} onChange={(event) => { void handleImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
