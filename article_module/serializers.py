@@ -64,10 +64,14 @@ def validate_rich_document(document, *, allowed_image_urls=None):
             mark_attrs = mark.get("attrs") or {}
             allowed_mark_attrs = {
                 "link": {"href", "target", "rel", "class", "title"},
-                "textStyle": {"fontFamily", "fontSize", "color"},
+                "textStyle": {"fontFamily", "fontSize", "color", "backgroundColor"},
             }
             if not isinstance(mark_attrs, dict) or set(mark_attrs) - allowed_mark_attrs.get(mark["type"], set()):
                 raise serializers.ValidationError("ویژگی قالب‌بندی متن مجاز نیست.")
+            if mark["type"] == "textStyle":
+                background_color = mark_attrs.get("backgroundColor")
+                if background_color is not None and background_color not in {"#FEF08A", "#BBF7D0", "#BFDBFE", "#FBCFE8", "#FED7AA", "#E9D5FF", "#E5E7EB"}:
+                    raise serializers.ValidationError("رنگ پس‌زمینه متن مجاز نیست.")
             if mark["type"] == "link":
                 href = mark_attrs.get("href", "")
                 parsed = urlparse(href)
