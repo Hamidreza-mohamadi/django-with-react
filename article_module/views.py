@@ -139,6 +139,11 @@ def _require_role_management(user):
 
 
 def _cms_user_payload(user):
+    effective_permission_codes = (
+        "add_article", "change_article", "view_article", "view_all_articles",
+        "publish_article", "review_article", "delete_article",
+        "moderate_article_comments", "manage_article_roles",
+    )
     return {
         "id": user.pk,
         "username": user.get_username(),
@@ -151,6 +156,10 @@ def _cms_user_payload(user):
         "last_login": user.last_login,
         "groups": list(user.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values("id", "name")),
         "permissions": list(user.user_permissions.filter(content_type__app_label="article_module").values("id", "codename", "name")),
+        "effective_permissions": [
+            code for code in effective_permission_codes
+            if has_cms_perm(user, f"article_module.{code}")
+        ],
     }
 
 
