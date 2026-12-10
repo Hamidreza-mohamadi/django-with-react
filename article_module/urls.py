@@ -1,7 +1,7 @@
 from django.urls import path
 
 from .views import (
-    ArticleCapabilitiesView, ArticleCategoryDetailManagementView, ArticleCategoryManagementView,
+    ArticleCapabilitiesView, ArticleCmsUserManagementView, ArticleCmsUserManagementDetailView, ArticleCategoryDetailManagementView, ArticleCategoryManagementView,
     ArticleCommentModerationDetailView, ArticleCommentModerationListView,
     ArticleDetailGeneric, ArticleImageUploadView, ArticleManagementDetailView,
     ArticleManagementListCreateView, ArticleManagementDeleteView, ArticleUnpublishView, ArticlePublicationView, ArticleWorkflowView,
@@ -11,6 +11,8 @@ from .views import (
 
 urlpatterns = [
     path("manage/capabilities/", ArticleCapabilitiesView.as_view(), name="article-capabilities"),
+    path("manage/users/", ArticleCmsUserManagementView.as_view(), name="article-cms-users"),
+    path("manage/users/<int:pk>/", ArticleCmsUserManagementDetailView.as_view(), name="article-cms-user-detail"),
     path("manage/", ArticleManagementListCreateView.as_view(), name="article-manage-list"),
     path("manage/<int:pk>/", ArticleManagementDetailView.as_view(), name="article-manage-detail"),
     path("manage/<int:pk>/delete/", ArticleManagementDeleteView.as_view(), name="article-manage-delete"),
