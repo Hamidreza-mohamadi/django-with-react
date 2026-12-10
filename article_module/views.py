@@ -34,8 +34,8 @@ CMS_ROLE_PERMISSIONS = {
         "view_all_articles", "publish_article", "review_article",
     },
     "ناشر": {
-        "add_article", "change_article", "view_article", "delete_article",
-        "view_all_articles", "publish_article", "review_article",
+        "add_article", "change_article", "view_article",
+        "view_all_articles", "publish_article", "review_article", "moderate_article_comments",
     },
     "مدیر محتوا": {
         "add_article", "change_article", "view_article", "delete_article",
@@ -69,17 +69,16 @@ def has_cms_perm(user, permission):
             "add_article", "change_article", "view_article",
             "view_all_articles", "publish_article", "review_article",
         })
-    if user.has_perm("article_module.delete_article"):
-        inherited.update({
-            "add_article", "change_article", "view_article", "delete_article",
-            "view_all_articles", "publish_article", "review_article",
-        })
     if user.has_perm("article_module.manage_article_roles"):
         inherited.update({
             "add_article", "change_article", "view_article", "delete_article",
             "view_all_articles", "publish_article", "review_article", "moderate_article_comments",
             "manage_article_roles",
         })
+
+    # حذف مقاله‌های منتشرشده/بایگانی‌شده فقط برای مدیر محتواست.
+    if codename == "delete_article":
+        return "مدیر محتوا" in user.groups.values_list("name", flat=True) or user.has_perm("article_module.manage_article_roles")
 
     django_permission = permission if "." in permission else f"article_module.{codename}"
     return codename in inherited or user.has_perm(django_permission)
@@ -321,11 +320,11 @@ class ArticleCategoryManagementView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        require_perm(request.user, "article_module.change_article")
+        require_perm(request.user, "article_module.view_all_articles")
         return Response(ArticleCategorySerializer(ArticleCategory.objects.all(), many=True).data)
 
     def post(self, request):
-        require_perm(request.user, "article_module.add_article")
+        require_perm(request.user, "article_module.view_all_articles")
         serializer = ArticleCategorySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(ArticleCategorySerializer(serializer.save()).data, status=status.HTTP_201_CREATED)
@@ -335,7 +334,7 @@ class ArticleCategoryDetailManagementView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, pk):
-        require_perm(request.user, "article_module.change_article")
+        require_perm(request.user, "article_module.view_all_articles")
         category = get_object_or_404(ArticleCategory, pk=pk)
         serializer = ArticleCategorySerializer(category, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -356,11 +355,11 @@ class ArticleTagManagementView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        require_perm(request.user, "article_module.change_article")
+        require_perm(request.user, "article_module.view_all_articles")
         return Response(ArticleTagSerializer(ArticleTag.objects.all(), many=True).data)
 
     def post(self, request):
-        require_perm(request.user, "article_module.add_article")
+        require_perm(request.user, "article_module.view_all_articles")
         serializer = ArticleTagSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(ArticleTagSerializer(serializer.save()).data, status=status.HTTP_201_CREATED)
@@ -370,7 +369,7 @@ class ArticleTagDetailManagementView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, pk):
-        require_perm(request.user, "article_module.change_article")
+        require_perm(request.user, "article_module.view_all_articles")
         tag = get_object_or_404(ArticleTag, pk=pk)
         serializer = ArticleTagSerializer(tag, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
