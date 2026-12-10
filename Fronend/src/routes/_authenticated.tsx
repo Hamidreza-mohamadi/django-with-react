@@ -27,7 +27,7 @@ function AuthenticatedLayout() {
     isCommentsRoute ? !!permissions?.moderate_comments :
     isTaxonomyRoute ? !!permissions?.view_all :
     isEditorRoute ? (isNewArticle ? !!permissions?.create : !!permissions?.edit_own) :
-    !!(permissions?.create || permissions?.edit_own || permissions?.view_all || permissions?.moderate_comments)
+    !!(permissions?.create || permissions?.edit_own || permissions?.view_all)
   );
 
   useEffect(() => {
