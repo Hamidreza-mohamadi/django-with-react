@@ -155,6 +155,9 @@ def _cms_user_payload(user):
 
 
 def _revoke_user_refresh_tokens(user):
+    # Incrementing the version invalidates already-issued access tokens too.
+    user.auth_token_version += 1
+    user.save(update_fields=["auth_token_version"])
     for token in OutstandingToken.objects.filter(user=user).iterator():
         BlacklistedToken.objects.get_or_create(token=token)
 
@@ -208,10 +211,11 @@ class ArticleCmsUserManagementDetailView(APIView):
 
         if target.is_superuser and not request.user.is_superuser:
             raise PermissionDenied("حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.")
-        if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "groups", "permissions", "is_superuser")):
+        if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "groups", "permissions", "is_superuser", "revoke_sessions")):
             raise ValidationError("برای جلوگیری از قطع دسترسی خودتان، تغییر وضعیت و مجوزهای حساب فعلی مجاز نیست.")
 
         changes = []
+        sessions_revoked = False
         if "is_superuser" in request.data:
             if not request.user.is_superuser:
                 raise PermissionDenied("تغییر دسترسی مدیرکل فقط توسط مدیرکل سیستم مجاز است.")
@@ -233,6 +237,16 @@ class ArticleCmsUserManagementDetailView(APIView):
                 changes.append("وضعیت حساب " + ("فعال شد" if value else "غیرفعال شد"))
                 if not value:
                     _revoke_user_refresh_tokens(target)
+                    sessions_revoked = True
+
+        if "revoke_sessions" in request.data:
+            value = request.data["revoke_sessions"]
+            if not isinstance(value, bool):
+                raise ValidationError({"revoke_sessions": "مقدار باید true یا false باشد."})
+            if value and not sessions_revoked:
+                _revoke_user_refresh_tokens(target)
+                sessions_revoked = True
+                changes.append("تمام نشست‌ها و توکن‌های کاربر لغو شد")
 
         if "groups" in request.data:
             role_ids = request.data["groups"]
