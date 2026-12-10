@@ -105,6 +105,7 @@ const ArticleTextStyle = Mark.create({
     return {
       fontSize: { default: null, parseHTML: (element) => element.style.fontSize || null, renderHTML: (attributes) => attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {} },
       color: { default: null, parseHTML: (element) => element.style.color || null, renderHTML: (attributes) => attributes.color ? { style: `color: ${attributes.color}` } : {} },
+      backgroundColor: { default: null, parseHTML: (element) => element.style.backgroundColor || null, renderHTML: (attributes) => attributes.backgroundColor ? { style: `background-color: ${attributes.backgroundColor}` } : {} },
     };
   },
   parseHTML() { return [{ tag: "span[style]" }]; },
