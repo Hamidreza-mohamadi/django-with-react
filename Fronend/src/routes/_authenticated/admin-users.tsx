@@ -186,6 +186,13 @@ function AdminUsersPage() {
                       <span><span className="block font-medium">{permission.name}</span><span className="text-[11px] text-muted-foreground" dir="ltr">{permission.codename}</span></span>
                     </label>)}
                   </div>
+                  <div className="mt-4 rounded-xl bg-muted/50 p-4">
+                    <p className="mb-2 text-sm font-semibold">مجوزهای مؤثر فعلی</p>
+                    {selected.is_superuser ? <p className="text-sm text-primary">تمام مجوزهای سیستم (مدیرکل)</p> :
+                      selected.effective_permissions.length ? <div className="flex flex-wrap gap-2">
+                        {selected.effective_permissions.map((code) => <span key={code} className="rounded-full border border-border bg-card px-2.5 py-1 text-xs">{permissionOptions.find((item) => item.codename === code)?.name ?? code}</span>)}
+                      </div> : <p className="text-sm text-muted-foreground">هیچ مجوز مدیریتی مؤثری ندارد.</p>}
+                  </div>
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                     {isSelf ? <p className="text-xs text-muted-foreground">برای جلوگیری از قطع دسترسی خودتان، امکان تغییر نقش و وضعیت حساب فعلی وجود ندارد.</p> : <p className="text-xs text-muted-foreground">غیرفعال‌سازی حساب، توکن‌های تمدید فعال را نیز باطل می‌کند.</p>}
                     <div className="flex flex-wrap gap-2">
