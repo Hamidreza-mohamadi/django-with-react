@@ -158,7 +158,7 @@ function AdminUsersPage() {
 
                 <section className="rounded-2xl border border-border bg-card p-5">
                   <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h3 className="font-semibold">وضعیت حساب و نقش‌ها</h3></div>
-                  {selected.is_superuser ? <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.</p> :
+                  {selected.is_superuser && !capabilities.data?.permissions.is_superuser ? <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.</p> :
                     <div className="space-y-4">
                       <label className={`flex items-center justify-between rounded-xl border border-border p-3 ${canEdit ? "cursor-pointer" : "opacity-60"}`}>
                         <span><span className="block text-sm font-medium">حساب کاربری فعال باشد</span><span className="mt-1 block text-xs text-muted-foreground">با غیرفعال‌سازی، ورود کاربر فوراً مسدود و توکن‌های تمدید او باطل می‌شوند.</span></span>
