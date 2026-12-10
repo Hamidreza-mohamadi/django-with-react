@@ -6,6 +6,7 @@ from django.db import models
 
 class User(AbstractUser):
     avatar = models.ImageField(upload_to='images/users/', blank=True, null=True, verbose_name="آواتار کاربر" )
+    auth_token_version = models.PositiveIntegerField(default=0, verbose_name="نسخه اعتبار نشست‌ها")
     activation_code = models.CharField(max_length=200, blank=True, null=True, verbose_name="کد ایمیل فعالسازی", default='')
     about_user = models.TextField(max_length=200 ,verbose_name="درباره کاربر", blank=True, null=True, default='')
 
