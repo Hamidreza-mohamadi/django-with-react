@@ -75,7 +75,7 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         # 'rest_framework.authentication.TokenAuthentication',
         # 'rest_framework.authentication.SessionAuthentication',  # برای مدیریت پنل admin
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'account_module.authentication.VersionedJWTAuthentication',
 
     ],
 }
