@@ -1,3 +1,8 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.contrib.admin.models import LogEntry, CHANGE
+from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -8,6 +13,8 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from .models import Article, ArticleCategory, ArticleComment, ArticleImage, ArticleTag
 from .serializers import (
@@ -122,6 +129,133 @@ class ArticleCapabilitiesView(APIView):
             "is_superuser": user.is_superuser,
         }
         return Response({"permissions": permissions, "groups": list(user.groups.values_list("name", flat=True))})
+
+
+CMS_MANAGED_ROLE_NAMES = tuple(CMS_ROLE_PERMISSIONS.keys())
+
+
+def _require_role_management(user):
+    require_perm(user, "article_module.manage_article_roles")
+
+
+def _cms_user_payload(user):
+    return {
+        "id": user.pk,
+        "username": user.get_username(),
+        "email": user.email,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "is_active": user.is_active,
+        "is_superuser": user.is_superuser,
+        "date_joined": user.date_joined,
+        "last_login": user.last_login,
+        "groups": list(user.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values("id", "name")),
+        "permissions": list(user.user_permissions.filter(content_type__app_label="article_module").values("id", "codename", "name")),
+    }
+
+
+def _revoke_user_refresh_tokens(user):
+    for token in OutstandingToken.objects.filter(user=user).iterator():
+        BlacklistedToken.objects.get_or_create(token=token)
+
+
+class ArticleCmsUserManagementView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_role_management(request.user)
+        User = get_user_model()
+        query = User.objects.all().prefetch_related("groups", "user_permissions").order_by("-date_joined", "-id")
+        search = request.query_params.get("search", "").strip()
+        if search:
+            query = query.filter(
+                Q(username__icontains=search) | Q(email__icontains=search)
+                | Q(first_name__icontains=search) | Q(last_name__icontains=search)
+            )
+        users = [_cms_user_payload(user) for user in query[:250]]
+        roles = list(Group.objects.filter(name__in=CMS_MANAGED_ROLE_NAMES).order_by("id").values("id", "name"))
+        permissions = list(Permission.objects.filter(
+            content_type__app_label="article_module"
+        ).order_by("codename").values("id", "codename", "name"))
+        return Response({"users": users, "roles": roles, "permissions": permissions, "total": query.count()})
+
+
+class ArticleCmsUserManagementDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        _require_role_management(request.user)
+        User = get_user_model()
+        target = get_object_or_404(User.objects.prefetch_related("groups", "user_permissions"), pk=pk)
+        content_type = ContentType.objects.get_for_model(target)
+        history = LogEntry.objects.filter(
+            content_type=content_type, object_id=str(target.pk)
+        ).select_related("user").order_by("-action_time")[:50]
+        return Response({
+            "user": _cms_user_payload(target),
+            "history": [{
+                "id": item.pk, "actor": item.user.get_username(),
+                "action": item.get_action_flag_display(),
+                "message": item.get_change_message(), "created_at": item.action_time,
+            } for item in history],
+        })
+
+    @transaction.atomic
+    def patch(self, request, pk):
+        _require_role_management(request.user)
+        User = get_user_model()
+        target = get_object_or_404(User.objects.select_for_update().prefetch_related("groups", "user_permissions"), pk=pk)
+
+        if target.is_superuser and not request.user.is_superuser:
+            raise PermissionDenied("حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.")
+        if target.pk == request.user.pk and ("is_active" in request.data or "groups" in request.data or "permissions" in request.data):
+            raise ValidationError("برای جلوگیری از قطع دسترسی خودتان، تغییر وضعیت و مجوزهای حساب فعلی مجاز نیست.")
+
+        changes = []
+        if "is_active" in request.data:
+            value = request.data["is_active"]
+            if not isinstance(value, bool):
+                raise ValidationError({"is_active": "مقدار باید true یا false باشد."})
+            if target.is_active != value:
+                target.is_active = value
+                target.save(update_fields=["is_active"])
+                changes.append("وضعیت حساب " + ("فعال شد" if value else "غیرفعال شد"))
+                if not value:
+                    _revoke_user_refresh_tokens(target)
+
+        if "groups" in request.data:
+            role_ids = request.data["groups"]
+            if not isinstance(role_ids, list) or any(not str(item).isdigit() for item in role_ids):
+                raise ValidationError({"groups": "فهرست شناسه نقش‌ها معتبر نیست."})
+            selected = list(Group.objects.filter(pk__in=role_ids, name__in=CMS_MANAGED_ROLE_NAMES))
+            if len(selected) != len(set(role_ids)):
+                raise ValidationError({"groups": "یکی از نقش‌های انتخاب‌شده معتبر نیست."})
+            current = target.groups.exclude(name__in=CMS_MANAGED_ROLE_NAMES)
+            target.groups.set(list(current) + selected)
+            changes.append("نقش‌های مدیریتی تغییر کرد")
+
+        if "permissions" in request.data:
+            permission_ids = request.data["permissions"]
+            if not isinstance(permission_ids, list) or any(not str(item).isdigit() for item in permission_ids):
+                raise ValidationError({"permissions": "فهرست شناسه مجوزها معتبر نیست."})
+            selected_permissions = list(Permission.objects.filter(
+                pk__in=permission_ids, content_type__app_label="article_module"
+            ))
+            if len(selected_permissions) != len(set(permission_ids)):
+                raise ValidationError({"permissions": "یکی از مجوزهای انتخاب‌شده معتبر نیست."})
+            current = target.user_permissions.exclude(content_type__app_label="article_module")
+            target.user_permissions.set(list(current) + selected_permissions)
+            changes.append("مجوزهای اختصاصی تغییر کرد")
+
+        if changes:
+            content_type = ContentType.objects.get_for_model(target)
+            LogEntry.objects.create(
+                user=request.user, content_type=content_type, object_id=str(target.pk),
+                object_repr=str(target)[:200], action_flag=CHANGE,
+                change_message="؛ ".join(changes),
+            )
+        target.refresh_from_db()
+        return Response(_cms_user_payload(target))
 
 
 class ArticlePagination(PageNumberPagination):
