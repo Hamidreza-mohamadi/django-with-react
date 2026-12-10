@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, MessageSquare, Clock3, Plus, RefreshCw, LayoutDashboard, Tags, Pencil } from "lucide-react";
+import { FileText, MessageSquare, Clock3, Plus, RefreshCw, LayoutDashboard, Tags, Pencil, Users } from "lucide-react";
 import { getManagedArticles, getPendingArticleComments, getArticleCmsCapabilities, unpublishManagedArticle, deleteManagedArticle, publishManagedArticle } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/_authenticated/admin-articles")({
@@ -74,6 +74,7 @@ function ArticleAdminPage() {
           <span className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"><LayoutDashboard className="h-4 w-4" /> داشبورد</span>
           <a href="#my-articles" className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm hover:bg-muted"><FileText className="h-4 w-4" /> فهرست مقاله‌ها</a>
           <Link to="/admin-taxonomies" className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm hover:bg-muted"><Tags className="h-4 w-4" /> دسته‌بندی و برچسب</Link>
+          {permissions?.manage_roles && <Link to="/admin-users" className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm hover:bg-muted"><Users className="h-4 w-4" /> مدیریت کاربران</Link>}
           {permissions?.moderate_comments && <Link to="/admin-comments" className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm hover:bg-muted"><MessageSquare className="h-4 w-4" /> مدیریت دیدگاه‌ها</Link>}
         </nav>
 
