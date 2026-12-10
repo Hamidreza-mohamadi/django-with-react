@@ -205,6 +205,7 @@ export interface FileRoutesByTo {
   '/admin-articles': typeof AuthenticatedAdminArticlesRoute
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/admin-users': typeof AuthenticatedAdminUsersRoute
   '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
