@@ -27,6 +27,7 @@ import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedAdminArticlesRouteImport } from './routes/_authenticated/admin-articles'
 import { Route as AuthenticatedAdminTaxonomiesRouteImport } from './routes/_authenticated/admin-taxonomies'
 import { Route as AuthenticatedAdminCommentsRouteImport } from './routes/_authenticated/admin-comments'
+import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin-users'
 import { Route as AuthenticatedAdminArticleEditorArticleIdRouteImport } from './routes/_authenticated/admin-article-editor.$articleId'
 import { Route as ArticlesIndexRouteImport } from './routes/articles.index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles.$slug'
@@ -120,6 +121,11 @@ const AuthenticatedAdminCommentsRoute = AuthenticatedAdminCommentsRouteImport.up
   path: '/admin-comments',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
+  id: '/admin-users',
+  path: '/admin-users',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAdminTaxonomiesRoute = AuthenticatedAdminTaxonomiesRouteImport.update({
   id: '/admin-taxonomies',
   path: '/admin-taxonomies',
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/admin-articles': typeof AuthenticatedAdminArticlesRoute
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/admin-users': typeof AuthenticatedAdminUsersRoute
   '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -225,6 +232,7 @@ export interface FileRoutesById {
   '/_authenticated/admin-articles': typeof AuthenticatedAdminArticlesRoute
   '/_authenticated/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/_authenticated/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/_authenticated/admin-users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -252,6 +260,7 @@ export interface FileRouteTypes {
     | '/admin-articles'
     | '/admin-taxonomies'
     | '/admin-comments'
+    | '/admin-users'
     | '/admin-article-editor/$articleId'
     | '/articles/$slug'
     | '/products/$productId'
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/admin-articles'
     | '/admin-taxonomies'
     | '/admin-comments'
+    | '/admin-users'
     | '/admin-article-editor/$articleId'
     | '/articles/$slug'
     | '/products/$productId'
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin-articles'
     | '/_authenticated/admin-taxonomies'
     | '/_authenticated/admin-comments'
+    | '/_authenticated/admin-users'
     | '/_authenticated/admin-article-editor/$articleId'
     | '/articles/$slug'
     | '/products/$productId'
@@ -505,6 +516,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminArticlesRoute: typeof AuthenticatedAdminArticlesRoute
   AuthenticatedAdminTaxonomiesRoute: typeof AuthenticatedAdminTaxonomiesRoute
   AuthenticatedAdminCommentsRoute: typeof AuthenticatedAdminCommentsRoute
+  AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminArticleEditorArticleIdRoute: typeof AuthenticatedAdminArticleEditorArticleIdRoute
 }
 
@@ -514,6 +526,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminArticlesRoute: AuthenticatedAdminArticlesRoute,
   AuthenticatedAdminTaxonomiesRoute: AuthenticatedAdminTaxonomiesRoute,
   AuthenticatedAdminCommentsRoute: AuthenticatedAdminCommentsRoute,
+  AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminArticleEditorArticleIdRoute: AuthenticatedAdminArticleEditorArticleIdRoute,
 }
 
