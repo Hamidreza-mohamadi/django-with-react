@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth.models import Group, Permission
 from django.contrib.admin.models import LogEntry, CHANGE
 from django.contrib.contenttypes.models import ContentType
@@ -265,7 +266,10 @@ class ArticleCmsUserManagementDetailView(APIView):
             new_password = request.data["new_password"]
             if not isinstance(new_password, str) or not new_password:
                 raise ValidationError({"new_password": "رمز عبور جدید را وارد کنید."})
-            validate_password(new_password, user=target)
+            try:
+                validate_password(new_password, user=target)
+            except DjangoValidationError as exc:
+                raise ValidationError({"new_password": exc.messages})
             target.set_password(new_password)
             target.save(update_fields=["password"])
             _revoke_user_refresh_tokens(target)
