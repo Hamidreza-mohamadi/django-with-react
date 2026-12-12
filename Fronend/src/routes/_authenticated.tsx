@@ -29,7 +29,7 @@ function AuthenticatedLayout() {
     isUsersRoute ? !!permissions?.manage_roles :
     isTaxonomyRoute ? !!permissions?.view_all :
     isEditorRoute ? (isNewArticle ? !!permissions?.create : !!permissions?.edit_own) :
-    !!(permissions?.create || permissions?.edit_own || permissions?.view_all || permissions?.manage_roles)
+    !!(permissions?.is_admin || permissions?.create || permissions?.edit_own || permissions?.view_all || permissions?.manage_roles)
   );
 
   useEffect(() => {
