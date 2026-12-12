@@ -243,6 +243,21 @@ class ArticleCmsUserManagementDetailView(APIView):
 
         changes = []
         sessions_revoked = False
+
+        for field in ("first_name", "last_name", "email"):
+            if field in request.data:
+                value = request.data[field]
+                if not isinstance(value, str):
+                    raise ValidationError({field: "مقدار باید متن باشد."})
+                value = value.strip()
+                if field == "email" and value:
+                    if User.objects.exclude(pk=target.pk).filter(email__iexact=value).exists():
+                        raise ValidationError({"email": "این ایمیل قبلاً برای کاربر دیگری ثبت شده است."})
+                if getattr(target, field) != value:
+                    setattr(target, field, value)
+                    changes.append({"first_name": "نام", "last_name": "نام خانوادگی", "email": "ایمیل"}[field] + " تغییر کرد")
+        if any(field in request.data for field in ("first_name", "last_name", "email")):
+            target.save(update_fields=["first_name", "last_name", "email"])
         if "is_superuser" in request.data:
             if not request.user.is_superuser:
                 raise PermissionDenied("تغییر دسترسی مدیرکل فقط توسط مدیرکل سیستم مجاز است.")
