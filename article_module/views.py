@@ -80,8 +80,8 @@ def has_cms_perm(user, permission):
 
     # حذف مقاله‌های منتشرشده/بایگانی‌شده فقط برای مدیر محتواست.
     if codename == "delete_article":
-        return "مدیر محتوا" in user.groups.values_list("name", flat=True) or user.has_perm("article_module.manage_article_roles")
-    # مدیریت دیدگاه‌ها فقط برای ناشر، مدیر محتوا و ناظر کامنت‌هاست.
+        return "مدیر محتوا" in user.groups.values_list("name", flat=True)
+    # مدیریت دیدگاه‌ها فقط با مجوز مستقل مدیریت دیدگاه‌ها انجام می‌شود.
     if codename == "moderate_article_comments":
         return user.user_permissions.filter(codename="moderate_article_comments", content_type__app_label="article_module").exists()
 
