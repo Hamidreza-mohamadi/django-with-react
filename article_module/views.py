@@ -374,7 +374,7 @@ class ArticleCmsUserManagementDetailView(APIView):
             selected = list(Group.objects.filter(pk__in=role_ids, name__in=CMS_MANAGED_ROLE_NAMES))
             if len(selected) != len(set(role_ids)):
                 raise ValidationError({"groups": "نقش انتخاب‌شده معتبر نیست."})
-            current = target.groups.exclude(name__in=CMS_MANAGED_ROLE_NAMES)
+            current = target.groups.exclude(name__in=(*CMS_MANAGED_ROLE_NAMES, *REMOVED_CMS_ROLE_NAMES))
             target.groups.set(list(current) + selected)
             changes.append("نقش مدیریتی کاربر تغییر کرد")
 
