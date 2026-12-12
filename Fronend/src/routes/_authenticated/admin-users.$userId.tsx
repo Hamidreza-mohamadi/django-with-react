@@ -15,6 +15,9 @@ function AdminUserDetailPage() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<number | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [manageUsers, setManageUsers] = useState(false);
+  const [manageComments, setManageComments] = useState(false);
   const [isSuperuser, setIsSuperuser] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -30,6 +33,9 @@ function AdminUserDetailPage() {
     setLastName(user.last_name);
     setEmail(user.email);
     setRole(user.groups[0]?.id ?? null);
+    setIsAdmin(user.is_admin || user.is_superuser);
+    setManageUsers(user.manage_users);
+    setManageComments(user.manage_comments);
     setIsSuperuser(user.is_superuser);
     setNewPassword("");
     setConfirmPassword("");
@@ -38,7 +44,7 @@ function AdminUserDetailPage() {
   const isSelf = user?.id === currentUser.data?.id;
   const canEdit = !!user && !isSelf && (!user.is_superuser || !!capabilities.data?.permissions.is_superuser);
   const mutation = useMutation({
-    mutationFn: () => updateCmsUser({ data: { userId: id, first_name: firstName, last_name: lastName, email, role, ...(capabilities.data?.permissions.is_superuser ? { is_superuser: isSuperuser } : {}), ...(newPassword ? { new_password: newPassword } : {}) } }),
+    mutationFn: () => updateCmsUser({ data: { userId: id, first_name: firstName, last_name: lastName, email, role: isAdmin ? role : null, is_admin: isAdmin, manage_users: isAdmin && manageUsers, manage_comments: isAdmin && manageComments, ...(capabilities.data?.permissions.is_superuser ? { is_superuser: isSuperuser } : {}), ...(newPassword ? { new_password: newPassword } : {}) } }),
     onSuccess: async () => {
       setMessage("اطلاعات کاربر با موفقیت ذخیره شد.");
       setNewPassword("");
@@ -74,13 +80,33 @@ function AdminUserDetailPage() {
         <div className="mt-4 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><p>تاریخ عضویت: {formatDate(user.date_joined)}</p><p>آخرین ورود: {formatDate(user.last_login)}</p></div>
       </section>
       <section className="rounded-2xl border border-border bg-card p-5">
-        <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">نقش کاربر</h2></div>
-        {user.is_superuser || isSuperuser ? <p className="rounded-lg bg-muted p-3 text-sm">این حساب مدیرکل سیستم است و نقش مدیریتی آن از این قسمت تغییر نمی‌کند.</p> :
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="role" checked={role === null} onChange={() => setRole(null)} disabled={!canEdit} className="accent-primary" />بدون نقش مدیریتی</label>
-            {rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => setRole(item.id)} disabled={!canEdit} className="accent-primary" />{item.name}</label>)}
-          </div>}
-        <p className="mt-3 text-xs text-muted-foreground">هر کاربر فقط می‌تواند یک نقش مدیریتی داشته باشد.</p>
+        <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">دسترسی‌های ادمین</h2></div>
+        {user.is_superuser || isSuperuser ? <p className="mb-3 rounded-lg bg-muted p-3 text-sm">این حساب مدیرکل سیستم است و دسترسی کامل دارد.</p> : null}
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
+          <input type="checkbox" checked={isAdmin} onChange={(event) => { setIsAdmin(event.target.checked); if (!event.target.checked) { setRole(null); setManageUsers(false); setManageComments(false); } }} disabled={!canEdit || user.is_superuser} className="h-4 w-4 accent-primary" />
+          این کاربر ادمین باشد
+        </label>
+        {isAdmin && !user.is_superuser && <>
+          <div className="mt-4 border-t border-border pt-4">
+            <h3 className="mb-3 text-sm font-semibold">نقش مدیریتی (اختیاری)</h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="role" checked={role === null} onChange={() => setRole(null)} disabled={!canEdit} className="accent-primary" />ادمین ساده، بدون نقش</label>
+              {rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => setRole(item.id)} disabled={!canEdit} className="accent-primary" />{item.name}</label>)}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">ادمین ساده فقط داشبورد را می‌بیند. برای دسترسی به بخش‌های دیگر، نقش یا مجوزهای جداگانه را فعال کنید.</p>
+          </div>
+          <div className="mt-4 space-y-3 border-t border-border pt-4">
+            <h3 className="text-sm font-semibold">دسترسی‌های تکمیلی</h3>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm">
+              <input type="checkbox" checked={manageUsers} onChange={(event) => setManageUsers(event.target.checked)} disabled={!canEdit} className="mt-0.5 h-4 w-4 accent-primary" />
+              <span><span className="block font-medium">مدیریت کاربران</span><span className="mt-1 block text-xs text-muted-foreground">اجازه مشاهده فهرست کاربران و تغییر تنظیمات آن‌ها</span></span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm">
+              <input type="checkbox" checked={manageComments} onChange={(event) => setManageComments(event.target.checked)} disabled={!canEdit} className="mt-0.5 h-4 w-4 accent-primary" />
+              <span><span className="block font-medium">مدیریت دیدگاه‌ها</span><span className="mt-1 block text-xs text-muted-foreground">اجازه بررسی، تأیید و رد دیدگاه‌ها</span></span>
+            </label>
+          </div>
+        </>}
       </section>
       {capabilities.data.permissions.is_superuser && !isSelf && <section className="rounded-2xl border border-amber-500/30 bg-card p-5">
         <div className="mb-3 flex items-center gap-2"><Shield className="h-5 w-5 text-amber-600" /><h2 className="font-semibold">دسترسی مدیرکل سیستم</h2></div>
