@@ -43,6 +43,7 @@ function AdminUsersPage() {
   if (/^\/admin-users\/\d+\/?$/.test(location.pathname)) return <Outlet />;
   const groups: UserGroup[] = [
     { key: "superuser", title: "مدیرکل‌های سیستم", description: "حساب‌های دارای دسترسی کامل Django" },
+    { key: "admin", title: "ادمین‌های ساده", description: "ادمین‌های بدون نقش و دسترسی تکمیلی" },
     ...roles.map((role) => ({ key: String(role.id), title: role.name, description: "کاربران دارای این نقش مدیریتی" })),
     { key: "ordinary", title: "کاربران عادی", description: "کاربران بدون نقش مدیریتی" },
   ];
