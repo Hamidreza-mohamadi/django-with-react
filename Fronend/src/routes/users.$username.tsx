@@ -22,7 +22,7 @@ function PublicUserProfilePage() {
     enabled: !!profile,
     retry: false,
   });
-  const canManageUsers = !!capabilities?.permissions.is_superuser || capabilities?.groups.includes("مدیر محتوا") === true;
+  const canManageUsers = !!capabilities?.permissions.is_superuser || !!capabilities?.permissions.manage_roles;
 
   const name = profile
     ? [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || profile.username
