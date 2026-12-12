@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, CalendarDays, UserRound } from "lucide-react";
-import { getPublicProfile } from "@/lib/shop/api";
+import { ArrowRight, CalendarDays, UserRound, Settings2 } from "lucide-react";
+import { getArticleCmsCapabilities, getPublicProfile } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/users/$username")({
   component: PublicUserProfilePage,
@@ -16,6 +16,13 @@ function PublicUserProfilePage() {
     queryFn: () => fetchProfile({ data: { username } }),
     retry: false,
   });
+  const { data: capabilities } = useQuery({
+    queryKey: ["cms", "capabilities"],
+    queryFn: () => getArticleCmsCapabilities(),
+    enabled: !!profile,
+    retry: false,
+  });
+  const canManageUsers = !!capabilities?.permissions.is_superuser || capabilities?.groups.includes("مدیر محتوا") === true;
 
   const name = profile
     ? [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || profile.username
@@ -55,6 +62,16 @@ function PublicUserProfilePage() {
                 <div className="pb-2">
                   <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">{name}</h1>
                   <p className="mt-1 text-sm text-muted-foreground" dir="ltr">@{profile.username}</p>
+                  {canManageUsers && (
+                    <Link
+                      to="/admin-users/$userId"
+                      params={{ userId: String(profile.id) }}
+                      className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition hover:border-primary hover:bg-primary/5 hover:text-primary"
+                    >
+                      <Settings2 className="h-4 w-4" />
+                      مدیریت کاربر
+                    </Link>
+                  )}
                 </div>
               </div>
 
