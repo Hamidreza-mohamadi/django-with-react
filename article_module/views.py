@@ -171,6 +171,12 @@ def _revoke_user_refresh_tokens(user):
         BlacklistedToken.objects.get_or_create(token=token)
 
 
+class CmsUserPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = "page_size"
+    max_page_size = 10
+
+
 class ArticleCmsUserManagementView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -184,12 +190,24 @@ class ArticleCmsUserManagementView(APIView):
                 Q(username__icontains=search) | Q(email__icontains=search)
                 | Q(first_name__icontains=search) | Q(last_name__icontains=search)
             )
-        users = [_cms_user_payload(user) for user in query[:250]]
+        selected_role = request.query_params.get("role", "ordinary")
         roles = list(Group.objects.filter(name__in=CMS_MANAGED_ROLE_NAMES).order_by("id").values("id", "name"))
-        permissions = list(Permission.objects.filter(
-            content_type__app_label="article_module"
-        ).order_by("codename").values("id", "codename", "name"))
-        return Response({"users": users, "roles": roles, "permissions": permissions, "total": query.count()})
+        if selected_role == "superuser":
+            query = query.filter(is_superuser=True)
+        elif selected_role == "ordinary":
+            query = query.filter(is_superuser=False).exclude(groups__name__in=CMS_MANAGED_ROLE_NAMES)
+        else:
+            role = next((item for item in roles if str(item["id"]) == selected_role), None)
+            if role is None:
+                raise ValidationError({"role": "گروه کاربران درخواستی معتبر نیست."})
+            query = query.filter(groups__id=role["id"], is_superuser=False)
+        query = query.distinct()
+        paginator = CmsUserPagination()
+        page = paginator.paginate_queryset(query, request, view=self)
+        response = paginator.get_paginated_response([_cms_user_payload(user) for user in page])
+        response.data["roles"] = roles
+        response.data["role"] = selected_role
+        return response
 
 
 class ArticleCmsUserManagementDetailView(APIView):
@@ -257,16 +275,31 @@ class ArticleCmsUserManagementDetailView(APIView):
                 sessions_revoked = True
                 changes.append("تمام نشست‌ها و توکن‌های کاربر لغو شد")
 
-        if "groups" in request.data:
-            role_ids = request.data["groups"]
-            if not isinstance(role_ids, list) or any(not str(item).isdigit() for item in role_ids):
-                raise ValidationError({"groups": "فهرست شناسه نقش‌ها معتبر نیست."})
-            selected = list(Group.objects.filter(pk__in=role_ids, name__in=CMS_MANAGED_ROLE_NAMES))
-            if len(selected) != len(set(role_ids)):
-                raise ValidationError({"groups": "یکی از نقش‌های انتخاب‌شده معتبر نیست."})
+        if "role" in request.data:
+            role_id = request.data["role"]
+            if role_id in (None, ""):
+                selected = []
+            else:
+                try:
+                    role_id = int(role_id)
+                except (TypeError, ValueError):
+                    raise ValidationError({"role": "شناسه نقش معتبر نیست."})
+                selected = list(Group.objects.filter(pk=role_id, name__in=CMS_MANAGED_ROLE_NAMES))
+                if len(selected) != 1:
+                    raise ValidationError({"role": "نقش انتخاب‌شده معتبر نیست."})
             current = target.groups.exclude(name__in=CMS_MANAGED_ROLE_NAMES)
             target.groups.set(list(current) + selected)
-            changes.append("نقش‌های مدیریتی تغییر کرد")
+            changes.append("نقش مدیریتی کاربر تغییر کرد")
+        elif "groups" in request.data:
+            role_ids = request.data["groups"]
+            if not isinstance(role_ids, list) or len(role_ids) > 1 or any(not str(item).isdigit() for item in role_ids):
+                raise ValidationError({"groups": "هر کاربر فقط می‌تواند یک نقش مدیریتی داشته باشد."})
+            selected = list(Group.objects.filter(pk__in=role_ids, name__in=CMS_MANAGED_ROLE_NAMES))
+            if len(selected) != len(set(role_ids)):
+                raise ValidationError({"groups": "نقش انتخاب‌شده معتبر نیست."})
+            current = target.groups.exclude(name__in=CMS_MANAGED_ROLE_NAMES)
+            target.groups.set(list(current) + selected)
+            changes.append("نقش مدیریتی کاربر تغییر کرد")
 
         if "permissions" in request.data:
             permission_ids = request.data["permissions"]
