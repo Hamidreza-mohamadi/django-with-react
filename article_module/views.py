@@ -112,7 +112,7 @@ class ArticleCapabilitiesView(APIView):
             return Response({"permissions": {
                 "create": False, "edit_own": False, "view_all": False,
                 "publish": False, "review": False, "delete": False,
-                "moderate_comments": False, "manage_roles": False, "is_superuser": False,
+                "moderate_comments": False, "manage_roles": False, "is_superuser": False, "is_admin": False,
             }, "groups": []})
         permissions = {
             "create": has_cms_perm(user, "add_article"),
@@ -124,6 +124,7 @@ class ArticleCapabilitiesView(APIView):
             "moderate_comments": has_cms_perm(user, "moderate_article_comments"),
             "manage_roles": has_cms_perm(user, "manage_article_roles"),
             "is_superuser": user.is_superuser,
+            "is_admin": user.is_staff,
         }
         return Response({"permissions": permissions, "groups": list(user.groups.values_list("name", flat=True))})
 
