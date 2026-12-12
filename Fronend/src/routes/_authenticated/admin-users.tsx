@@ -21,7 +21,7 @@ function UserGroupSection({ group, search }: { group: UserGroup; search: string 
       <div className="min-w-0"><h2 className="truncate text-sm font-bold">{group.title}</h2><p className="mt-1 truncate text-[11px] text-muted-foreground">{group.description}</p></div>
       <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] tabular-nums">{total.toLocaleString("fa-IR")}</span>
     </div>
-    <div className="min-h-[280px]">
+    <div className="min-h-[360px]">
       {query.isLoading ? <div className="p-5 text-center text-xs text-muted-foreground">در حال دریافت فهرست…</div> :
         query.isError ? <div className="flex items-center justify-between p-4 text-xs text-destructive"><span>{query.error.message}</span><button onClick={() => query.refetch()} aria-label="تلاش دوباره"><RefreshCw className="h-4 w-4" /></button></div> :
         users.length ? <div className="divide-y divide-border">{users.map((user) => <Link key={user.id} to="/admin-users/$userId" params={{ userId: String(user.id) }} className="flex min-h-9 items-center gap-1.5 px-2 py-1.5 transition hover:bg-muted/50">
@@ -56,7 +56,7 @@ function AdminUsersPage() {
     {bootstrap.isError && <div role="alert" className="mb-4 rounded-xl border border-destructive/30 p-3 text-xs">{bootstrap.error.message}</div>}
     <section className="rounded-2xl border border-primary/20 bg-card p-3 shadow-sm sm:p-4">
       <div className="mb-3 flex items-center gap-2 border-b border-border pb-3"><Shield className="h-4 w-4 text-primary" /><div><h2 className="text-sm font-bold">مدیران و اعضای تیم مدیریت</h2><p className="mt-1 text-[11px] text-muted-foreground">حساب‌های مدیرکل و کاربران دارای نقش مدیریتی</p></div></div>
-      <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{groups.filter((group) => group.key !== "ordinary").map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
+      <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4">{groups.filter((group) => group.key !== "ordinary").map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
     </section>
     <section className="mt-5 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
       <div className="mb-3 flex items-center gap-2 border-b border-border pb-3"><UserRound className="h-4 w-4 text-muted-foreground" /><div><h2 className="text-sm font-bold">کاربران عادی</h2><p className="mt-1 text-[11px] text-muted-foreground">حساب‌هایی که نقش مدیریتی ندارند</p></div></div>
