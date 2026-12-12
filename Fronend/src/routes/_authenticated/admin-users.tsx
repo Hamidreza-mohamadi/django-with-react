@@ -48,8 +48,8 @@ function AdminUsersPage() {
     return (aRank < 0 ? rolePriority.length : aRank) - (bRank < 0 ? rolePriority.length : bRank) || a.name.localeCompare(b.name, "fa");
   });
   const groups: UserGroup[] = [
-    ...orderedRoles.map((role) => ({ key: String(role.id), title: role.name, description: "کاربران دارای این نقش مدیریتی" })),
     { key: "superuser", title: "مدیرکل‌های سیستم", description: "حساب‌های دارای دسترسی کامل Django" },
+    ...orderedRoles.map((role) => ({ key: String(role.id), title: role.name, description: "کاربران دارای این نقش مدیریتی" })),
     { key: "admin", title: "ادمین‌های ساده", description: "ادمین‌های بدون نقش و دسترسی تکمیلی" },
     { key: "ordinary", title: "کاربران عادی", description: "کاربران بدون نقش مدیریتی" },
   ];
