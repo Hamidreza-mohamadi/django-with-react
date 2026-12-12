@@ -54,6 +54,13 @@ function AdminUsersPage() {
       <label className="relative block w-full sm:max-w-sm"><Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی نام، ایمیل یا نام کاربری" className="w-full rounded-lg border border-border bg-card py-2.5 pr-9 pl-3 text-xs outline-none focus:border-primary" /></label>
     </header>
     {bootstrap.isError && <div role="alert" className="mb-4 rounded-xl border border-destructive/30 p-3 text-xs">{bootstrap.error.message}</div>}
-    <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{groups.map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
+    <section className="rounded-2xl border border-primary/20 bg-card p-3 shadow-sm sm:p-4">
+      <div className="mb-3 flex items-center gap-2 border-b border-border pb-3"><Shield className="h-4 w-4 text-primary" /><div><h2 className="text-sm font-bold">مدیران و اعضای تیم مدیریت</h2><p className="mt-1 text-[11px] text-muted-foreground">حساب‌های مدیرکل و کاربران دارای نقش مدیریتی</p></div></div>
+      <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{groups.filter((group) => group.key !== "ordinary").map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
+    </section>
+    <section className="mt-5 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+      <div className="mb-3 flex items-center gap-2 border-b border-border pb-3"><UserRound className="h-4 w-4 text-muted-foreground" /><div><h2 className="text-sm font-bold">کاربران عادی</h2><p className="mt-1 text-[11px] text-muted-foreground">حساب‌هایی که نقش مدیریتی ندارند</p></div></div>
+      <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{groups.filter((group) => group.key === "ordinary").map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
+    </section>
   </div></main>;
 }
