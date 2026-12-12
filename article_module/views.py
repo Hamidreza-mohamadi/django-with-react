@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.models import Group, Permission
 from django.contrib.admin.models import LogEntry, CHANGE
 from django.contrib.contenttypes.models import ContentType
@@ -238,7 +239,7 @@ class ArticleCmsUserManagementDetailView(APIView):
 
         if target.is_superuser and not request.user.is_superuser:
             raise PermissionDenied("حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.")
-        if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "groups", "role", "permissions", "is_superuser", "revoke_sessions")):
+        if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "groups", "role", "permissions", "is_superuser", "revoke_sessions", "new_password")):
             raise ValidationError("برای جلوگیری از قطع دسترسی خودتان، تغییر وضعیت و مجوزهای حساب فعلی مجاز نیست.")
 
         changes = []
@@ -258,6 +259,19 @@ class ArticleCmsUserManagementDetailView(APIView):
                     changes.append({"first_name": "نام", "last_name": "نام خانوادگی", "email": "ایمیل"}[field] + " تغییر کرد")
         if any(field in request.data for field in ("first_name", "last_name", "email")):
             target.save(update_fields=["first_name", "last_name", "email"])
+        if "new_password" in request.data:
+            if not request.user.is_superuser and target.is_superuser:
+                raise PermissionDenied("تغییر رمز مدیرکل فقط توسط مدیرکل سیستم مجاز است.")
+            new_password = request.data["new_password"]
+            if not isinstance(new_password, str) or not new_password:
+                raise ValidationError({"new_password": "رمز عبور جدید را وارد کنید."})
+            validate_password(new_password, user=target)
+            target.set_password(new_password)
+            target.save(update_fields=["password"])
+            _revoke_user_refresh_tokens(target)
+            sessions_revoked = True
+            changes.append("رمز عبور کاربر تغییر کرد و نشست‌های قبلی لغو شد")
+
         if "is_superuser" in request.data:
             if not request.user.is_superuser:
                 raise PermissionDenied("تغییر دسترسی مدیرکل فقط توسط مدیرکل سیستم مجاز است.")
