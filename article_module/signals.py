@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.db.models.signals import m2m_changed
+from django.db import models
 from django.dispatch import receiver
 
 from .cms_permissions import CONTENT_MANAGER_GROUP_NAME, grant_content_manager_access, revoke_content_manager_access
@@ -62,3 +63,12 @@ def sync_content_manager_access(sender, instance, action, reverse, model, pk_set
             delattr(instance, "_users_with_content_manager_before_clear")
         for user in model.objects.filter(pk__in=previous_user_ids):
             revoke_content_manager_access(user)
+
+
+@receiver(models.signals.post_save, sender=get_user_model())
+def ensure_content_manager_access_after_user_save(sender, instance, **kwargs):
+    # Django Admin saves the User before saving its many-to-many fields.
+    # This also repairs permissions for existing manager-group members when
+    # their user record is saved again, even if the group selection did not change.
+    if instance.groups.filter(name=CONTENT_MANAGER_GROUP_NAME).exists():
+        grant_content_manager_access(instance)
