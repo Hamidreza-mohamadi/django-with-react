@@ -882,10 +882,10 @@ export const getCmsUserDetail = createServerFn({ method: "GET" })
   .validator((data: { userId: number }) => data)
   .handler(async ({ data }) => djangoFetch<CmsUserDetailResponse>(`/articles/manage/users/${data.userId}/`));
 export const updateCmsUser = createServerFn({ method: "POST" })
-  .validator((data: { userId: number; role: number | null }) => data)
+  .validator((data: { userId: number; role: number | null; first_name: string; last_name: string; email: string }) => data)
   .handler(async ({ data }) => djangoFetch<CmsManagedUser>(`/articles/manage/users/${data.userId}/`, {
     method: "PATCH",
-    body: JSON.stringify({ role: data.role }),
+    body: JSON.stringify({ role: data.role, first_name: data.first_name, last_name: data.last_name, email: data.email }),
   }));
 
 export const getArticleCmsCapabilities = createServerFn({ method: "GET" }).handler(
