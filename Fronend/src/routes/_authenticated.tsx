@@ -17,6 +17,9 @@ function AuthenticatedLayout() {
     queryKey: ["cms", "capabilities"],
     queryFn: () => getArticleCmsCapabilities(),
     enabled: isAuthenticated && isAdminRoute,
+    staleTime: 60_000,
+    retry: 2,
+    refetchOnWindowFocus: false,
   });
   const permissions = capabilities.data?.permissions;
   const isCommentsRoute = location.pathname === "/admin-comments";
