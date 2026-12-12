@@ -20,7 +20,9 @@ function PublicUserProfilePage() {
     queryKey: ["cms", "capabilities"],
     queryFn: () => getArticleCmsCapabilities(),
     enabled: !!profile,
-    retry: false,
+    staleTime: 60_000,
+    retry: 2,
+    refetchOnWindowFocus: false,
   });
   const canManageUsers = !!capabilities?.permissions.is_superuser || !!capabilities?.permissions.manage_roles;
 
