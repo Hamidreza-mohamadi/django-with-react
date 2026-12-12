@@ -128,6 +128,7 @@ class ArticleCapabilitiesView(APIView):
 
 
 CMS_MANAGED_ROLE_NAMES = tuple(CMS_ROLE_PERMISSIONS.keys())
+REMOVED_CMS_ROLE_NAMES = ("ناظر کامنت‌ها",)
 
 
 def _require_role_management(user):
@@ -285,12 +286,12 @@ class ArticleCmsUserManagementDetailView(APIView):
                 target.is_staff = value
                 target.save(update_fields=["is_staff"])
                 changes.append("دسترسی ادمین " + ("فعال شد" if value else "لغو شد"))
-                if not value:
-                    target.groups.remove(*Group.objects.filter(name__in=CMS_MANAGED_ROLE_NAMES))
-                    target.user_permissions.remove(*Permission.objects.filter(
-                        content_type__app_label="article_module",
-                        codename__in=["manage_article_roles", "moderate_article_comments"],
-                    ))
+            if not value:
+                target.groups.remove(*Group.objects.filter(name__in=(*CMS_MANAGED_ROLE_NAMES, *REMOVED_CMS_ROLE_NAMES)))
+                target.user_permissions.remove(*Permission.objects.filter(
+                    content_type__app_label="article_module",
+                    codename__in=["manage_article_roles", "moderate_article_comments"],
+                ))
 
         for field, codename, label in (
             ("manage_users", "manage_article_roles", "مدیریت کاربران"),
@@ -359,7 +360,7 @@ class ArticleCmsUserManagementDetailView(APIView):
                 selected = list(Group.objects.filter(pk=role_id, name__in=CMS_MANAGED_ROLE_NAMES))
                 if len(selected) != 1:
                     raise ValidationError({"role": "نقش انتخاب‌شده معتبر نیست."})
-            current = target.groups.exclude(name__in=CMS_MANAGED_ROLE_NAMES)
+            current = target.groups.exclude(name__in=(*CMS_MANAGED_ROLE_NAMES, *REMOVED_CMS_ROLE_NAMES))
             target.groups.set(list(current) + selected)
             changes.append("نقش مدیریتی کاربر تغییر کرد")
         elif "groups" in request.data:
