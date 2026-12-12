@@ -126,7 +126,7 @@ function AdminUserDetailPage() {
       </section>
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Clock3 className="h-5 w-5 text-primary" /><h2 className="font-semibold">تاریخچه تغییرات</h2></div>
-        {detail.data.history.length ? <div className="space-y-3">{detail.data.history.map((item) => <div key={item.id} className="border-r-2 border-border pr-3"><p className="text-sm">{item.message}</p><p className="mt-1 text-xs text-muted-foreground">{item.actor} · {formatDate(item.created_at)}</p></div>)}</div> : <p className="text-sm text-muted-foreground">تاریخچه‌ای ثبت نشده است.</p>}
+        {detail.data.history.length ? <div className="max-h-64 space-y-3 overflow-y-auto pl-2">{detail.data.history.slice(0, 5).map((item) => <div key={item.id} className="border-r-2 border-border pr-3"><p className="text-sm">{item.message}</p><p className="mt-1 text-xs text-muted-foreground">{item.actor} · {formatDate(item.created_at)}</p></div>)}</div> : <p className="text-sm text-muted-foreground">تاریخچه‌ای ثبت نشده است.</p>}
       </section>
       <div className="flex justify-end"><button type="submit" disabled={!canEdit || mutation.isPending} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button></div>
     </form>
