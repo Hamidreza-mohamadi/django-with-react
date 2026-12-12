@@ -41,10 +41,16 @@ function AdminUsersPage() {
   const bootstrap = useQuery({ queryKey: ["cms", "users", "roles"], queryFn: () => getCmsUsers({ data: { role: "ordinary", page: 1 } }), enabled: !!capabilities.data?.permissions.manage_roles });
   const roles: CmsRoleOption[] = bootstrap.data?.roles ?? [];
   if (/^\/admin-users\/\d+\/?$/.test(location.pathname)) return <Outlet />;
+  const rolePriority = ["مدیر محتوا", "ناشر", "ویراستار", "نویسنده"];
+  const orderedRoles = [...roles].sort((a, b) => {
+    const aRank = rolePriority.indexOf(a.name);
+    const bRank = rolePriority.indexOf(b.name);
+    return (aRank < 0 ? rolePriority.length : aRank) - (bRank < 0 ? rolePriority.length : bRank) || a.name.localeCompare(b.name, "fa");
+  });
   const groups: UserGroup[] = [
+    ...orderedRoles.map((role) => ({ key: String(role.id), title: role.name, description: "کاربران دارای این نقش مدیریتی" })),
     { key: "superuser", title: "مدیرکل‌های سیستم", description: "حساب‌های دارای دسترسی کامل Django" },
     { key: "admin", title: "ادمین‌های ساده", description: "ادمین‌های بدون نقش و دسترسی تکمیلی" },
-    ...roles.map((role) => ({ key: String(role.id), title: role.name, description: "کاربران دارای این نقش مدیریتی" })),
     { key: "ordinary", title: "کاربران عادی", description: "کاربران بدون نقش مدیریتی" },
   ];
   if (capabilities.isLoading || (capabilities.data?.permissions.manage_roles && bootstrap.isLoading)) return <main dir="rtl" className="mx-auto max-w-7xl p-8 text-sm text-muted-foreground">در حال دریافت اطلاعات کاربران…</main>;
