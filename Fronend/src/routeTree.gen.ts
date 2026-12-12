@@ -296,6 +296,7 @@ export interface FileRouteTypes {
     | '/admin-taxonomies'
     | '/admin-comments'
     | '/admin-users'
+    | '/admin-users/$userId'
     | '/admin-article-editor/$articleId'
     | '/articles/$slug'
     | '/products/$productId'
@@ -497,7 +498,7 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin-article-editor/$articleId'
       preLoaderRoute: typeof AuthenticatedAdminArticleEditorArticleIdRouteImport
       parentRoute: typeof AuthenticatedRoute
-    }
+    },
     '/articles/': {
       id: '/articles/'
       path: '/'
