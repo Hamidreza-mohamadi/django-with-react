@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth.models import Group, Permission
+from .cms_permissions import CONTENT_MANAGER_GROUP_NAME, grant_content_manager_access, revoke_content_manager_access
 from django.contrib.admin.models import LogEntry, CHANGE
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -387,22 +388,22 @@ class ArticleCmsUserManagementDetailView(APIView):
             changes.append("مجوزهای اختصاصی تغییر کرد")
 
         current_role_names = set(target.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values_list("name", flat=True))
-        was_content_manager = "مدیر محتوا" in previous_role_names
-        is_content_manager = "مدیر محتوا" in current_role_names
-        role_permissions = Permission.objects.filter(
-            content_type__app_label="article_module",
-            codename__in=["manage_article_roles", "moderate_article_comments"],
-        )
+        was_content_manager = CONTENT_MANAGER_GROUP_NAME in previous_role_names
+        is_content_manager = CONTENT_MANAGER_GROUP_NAME in current_role_names
         if was_content_manager and not is_content_manager:
             # Demotion from content manager always revokes both independent privileges.
-            target.user_permissions.remove(*role_permissions)
+            revoke_content_manager_access(target)
         elif not was_content_manager and is_content_manager:
             # Newly assigned content managers receive both defaults; explicit false values win.
-            target.user_permissions.add(*role_permissions)
+            grant_content_manager_access(target)
             if request.data.get("manage_users") is False:
-                target.user_permissions.remove(*role_permissions.filter(codename="manage_article_roles"))
+                target.user_permissions.remove(*Permission.objects.filter(
+                    content_type__app_label="article_module", codename="manage_article_roles"
+                ))
             if request.data.get("manage_comments") is False:
-                target.user_permissions.remove(*role_permissions.filter(codename="moderate_article_comments"))
+                target.user_permissions.remove(*Permission.objects.filter(
+                    content_type__app_label="article_module", codename="moderate_article_comments"
+                ))
 
         if changes:
             content_type = ContentType.objects.get_for_model(target)
