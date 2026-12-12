@@ -28,6 +28,7 @@ import { Route as AuthenticatedAdminArticlesRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminTaxonomiesRouteImport } from './routes/_authenticated/admin-taxonomies'
 import { Route as AuthenticatedAdminCommentsRouteImport } from './routes/_authenticated/admin-comments'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin-users'
+import { Route as AuthenticatedAdminUsersUserIdRouteImport } from './routes/_authenticated/admin-users.$userId'
 import { Route as AuthenticatedAdminArticleEditorArticleIdRouteImport } from './routes/_authenticated/admin-article-editor.$articleId'
 import { Route as ArticlesIndexRouteImport } from './routes/articles.index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles.$slug'
@@ -126,6 +127,11 @@ const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   path: '/admin-users',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAdminUsersUserIdRoute = AuthenticatedAdminUsersUserIdRouteImport.update({
+  id: '/admin-users/$userId',
+  path: '/admin-users/$userId',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAdminTaxonomiesRoute = AuthenticatedAdminTaxonomiesRouteImport.update({
   id: '/admin-taxonomies',
   path: '/admin-taxonomies',
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
   '/admin-users': typeof AuthenticatedAdminUsersRoute
+  '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -234,6 +241,7 @@ export interface FileRoutesById {
   '/_authenticated/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/_authenticated/admin-comments': typeof AuthenticatedAdminCommentsRoute
   '/_authenticated/admin-users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/_authenticated/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -262,6 +270,7 @@ export interface FileRouteTypes {
     | '/admin-taxonomies'
     | '/admin-comments'
     | '/admin-users'
+    | '/admin-users/$userId'
     | '/admin-article-editor/$articleId'
     | '/articles/$slug'
     | '/products/$productId'
@@ -313,6 +322,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin-taxonomies'
     | '/_authenticated/admin-comments'
     | '/_authenticated/admin-users'
+    | '/_authenticated/admin-users/$userId'
     | '/_authenticated/admin-article-editor/$articleId'
     | '/articles/$slug'
     | '/products/$productId'
@@ -464,6 +474,20 @@ declare module '@tanstack/react-router' {
       path: '/admin-comments'
       fullPath: '/admin-comments'
       preLoaderRoute: typeof AuthenticatedAdminCommentsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    },
+    '/_authenticated/admin-users': {
+      id: '/_authenticated/admin-users'
+      path: '/admin-users'
+      fullPath: '/admin-users'
+      preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    },
+    '/_authenticated/admin-users/$userId': {
+      id: '/_authenticated/admin-users/$userId'
+      path: '/admin-users/$userId'
+      fullPath: '/admin-users/$userId'
+      preLoaderRoute: typeof AuthenticatedAdminUsersUserIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     },
     '/_authenticated/admin-article-editor/$articleId': {
