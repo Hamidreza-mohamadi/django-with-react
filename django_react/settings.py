@@ -43,7 +43,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',  # برای Token Authentication
     'corsheaders',
-    'article_module',  # اپ خودتان
+    'article_module.apps.MyAppConfig',  # بارگذاری سیگنال‌های مجوزهای CMS
     'product_module',
     'django_filters', #new
     'site_module',
