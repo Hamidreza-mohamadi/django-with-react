@@ -104,16 +104,10 @@ def managed_article_or_404(user, pk):
 
 
 class ArticleCapabilitiesView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         user = request.user
-        if not user.is_authenticated:
-            return Response({"permissions": {
-                "create": False, "edit_own": False, "view_all": False,
-                "publish": False, "review": False, "delete": False,
-                "moderate_comments": False, "manage_roles": False, "is_superuser": False, "is_admin": False,
-            }, "groups": []})
         permissions = {
             "create": has_cms_perm(user, "add_article"),
             "edit_own": has_cms_perm(user, "change_article"),
@@ -362,8 +356,20 @@ class ArticleCmsUserManagementDetailView(APIView):
                 selected = list(Group.objects.filter(pk=role_id, name__in=CMS_MANAGED_ROLE_NAMES))
                 if len(selected) != 1:
                     raise ValidationError({"role": "نقش انتخاب‌شده معتبر نیست."})
+            previous_role_names = set(target.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values_list("name", flat=True))
             current = target.groups.exclude(name__in=(*CMS_MANAGED_ROLE_NAMES, *REMOVED_CMS_ROLE_NAMES))
             target.groups.set(list(current) + selected)
+            selected_manager = any(group.name == "مدیر محتوا" for group in selected)
+            if selected_manager and "مدیر محتوا" not in previous_role_names:
+                default_codes = []
+                if "manage_users" not in request.data:
+                    default_codes.append("manage_article_roles")
+                if "manage_comments" not in request.data:
+                    default_codes.append("moderate_article_comments")
+                if default_codes:
+                    target.user_permissions.add(*Permission.objects.filter(
+                        content_type__app_label="article_module", codename__in=default_codes
+                    ))
             changes.append("نقش مدیریتی کاربر تغییر کرد")
         elif "groups" in request.data:
             if request.data["groups"] and not target.is_staff:
