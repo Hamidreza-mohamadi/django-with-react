@@ -13,7 +13,7 @@ function TaxonomyManagementPage() {
   const [categorySearch, setCategorySearch] = useState("");
   const [tagSearch, setTagSearch] = useState("");
   const [message, setMessage] = useState("");
-  const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities() });
+  const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities(), staleTime: 60_000, retry: 2, refetchOnWindowFocus: false });
   const categories = useQuery({ queryKey: ["cms", "categories"], queryFn: () => getArticleCategories() });
   const tags = useQuery({ queryKey: ["cms", "tags"], queryFn: () => getArticleTags() });
   const canCreate = !!capabilities.data?.permissions.create;
