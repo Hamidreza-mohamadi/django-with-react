@@ -44,15 +44,11 @@ CMS_ROLE_PERMISSIONS = {
     },
     "ناشر": {
         "add_article", "change_article", "view_article",
-        "view_all_articles", "publish_article", "review_article", "moderate_article_comments",
+        "view_all_articles", "publish_article", "review_article",
     },
     "مدیر محتوا": {
         "add_article", "change_article", "view_article", "delete_article",
-        "view_all_articles", "publish_article", "review_article", "moderate_article_comments",
-        "manage_article_roles",
-    },
-    "ناظر کامنت‌ها": {
-        "view_article", "moderate_article_comments",
+        "view_all_articles", "publish_article", "review_article",
     },
 }
 
@@ -61,6 +57,10 @@ def has_cms_perm(user, permission):
     codename = permission.rsplit(".", 1)[-1]
     if user.is_superuser:
         return True
+    if not user.is_staff:
+        return False
+    if codename in {"manage_article_roles", "moderate_article_comments"}:
+        return user.user_permissions.filter(codename=codename, content_type__app_label="article_module").exists()
 
     inherited = set()
     for role_name in user.groups.values_list("name", flat=True):
@@ -78,19 +78,14 @@ def has_cms_perm(user, permission):
             "add_article", "change_article", "view_article",
             "view_all_articles", "publish_article", "review_article",
         })
-    if user.has_perm("article_module.manage_article_roles"):
-        inherited.update({
-            "add_article", "change_article", "view_article", "delete_article",
-            "view_all_articles", "publish_article", "review_article", "moderate_article_comments",
-            "manage_article_roles",
-        })
+    # دسترسی مدیریت کاربران و دیدگاه‌ها مستقل از نقش محتوایی است.
 
     # حذف مقاله‌های منتشرشده/بایگانی‌شده فقط برای مدیر محتواست.
     if codename == "delete_article":
         return "مدیر محتوا" in user.groups.values_list("name", flat=True) or user.has_perm("article_module.manage_article_roles")
     # مدیریت دیدگاه‌ها فقط برای ناشر، مدیر محتوا و ناظر کامنت‌هاست.
     if codename == "moderate_article_comments":
-        return user.groups.filter(name__in={"ناشر", "مدیر محتوا", "ناظر کامنت‌ها"}).exists() or user.has_perm("article_module.manage_article_roles")
+        return user.user_permissions.filter(codename="moderate_article_comments", content_type__app_label="article_module").exists()
 
     django_permission = permission if "." in permission else f"article_module.{codename}"
     return codename in inherited or user.has_perm(django_permission)
@@ -153,7 +148,10 @@ def _cms_user_payload(user):
         "first_name": user.first_name,
         "last_name": user.last_name,
         "is_active": user.is_active,
+        "is_admin": user.is_staff,
         "is_superuser": user.is_superuser,
+        "manage_users": user.user_permissions.filter(codename="manage_article_roles", content_type__app_label="article_module").exists(),
+        "manage_comments": user.user_permissions.filter(codename="moderate_article_comments", content_type__app_label="article_module").exists(),
         "date_joined": user.date_joined,
         "last_login": user.last_login,
         "groups": list(user.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values("id", "name")),
@@ -196,8 +194,10 @@ class ArticleCmsUserManagementView(APIView):
         roles = list(Group.objects.filter(name__in=CMS_MANAGED_ROLE_NAMES).order_by("id").values("id", "name"))
         if selected_role == "superuser":
             query = query.filter(is_superuser=True)
+        elif selected_role == "admin":
+            query = query.filter(is_staff=True, is_superuser=False).exclude(groups__name__in=CMS_MANAGED_ROLE_NAMES)
         elif selected_role == "ordinary":
-            query = query.filter(is_superuser=False).exclude(groups__name__in=CMS_MANAGED_ROLE_NAMES)
+            query = query.filter(is_staff=False, is_superuser=False).exclude(groups__name__in=CMS_MANAGED_ROLE_NAMES)
         else:
             role = next((item for item in roles if str(item["id"]) == selected_role), None)
             if role is None:
@@ -240,7 +240,7 @@ class ArticleCmsUserManagementDetailView(APIView):
 
         if target.is_superuser and not request.user.is_superuser:
             raise PermissionDenied("حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.")
-        if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "groups", "role", "permissions", "is_superuser", "revoke_sessions", "new_password")):
+        if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "is_admin", "groups", "role", "permissions", "is_superuser", "manage_users", "manage_comments", "revoke_sessions", "new_password")):
             raise ValidationError("برای جلوگیری از قطع دسترسی خودتان، تغییر وضعیت و مجوزهای حساب فعلی مجاز نیست.")
 
         changes = []
@@ -276,6 +276,44 @@ class ArticleCmsUserManagementDetailView(APIView):
             sessions_revoked = True
             changes.append("رمز عبور کاربر تغییر کرد و نشست‌های قبلی لغو شد")
 
+        if "is_admin" in request.data:
+            value = request.data["is_admin"]
+            if not isinstance(value, bool):
+                raise ValidationError({"is_admin": "مقدار باید true یا false باشد."})
+            if target.is_superuser and not request.user.is_superuser:
+                raise PermissionDenied("تغییر وضعیت مدیرکل فقط توسط مدیرکل سیستم مجاز است.")
+            if target.is_staff != value:
+                target.is_staff = value
+                target.save(update_fields=["is_staff"])
+                changes.append("دسترسی ادمین " + ("فعال شد" if value else "لغو شد"))
+                if not value:
+                    target.groups.remove(*Group.objects.filter(name__in=CMS_MANAGED_ROLE_NAMES))
+                    target.user_permissions.remove(*Permission.objects.filter(
+                        content_type__app_label="article_module",
+                        codename__in=["manage_article_roles", "moderate_article_comments"],
+                    ))
+
+        for field, codename, label in (
+            ("manage_users", "manage_article_roles", "مدیریت کاربران"),
+            ("manage_comments", "moderate_article_comments", "مدیریت دیدگاه‌ها"),
+        ):
+            if field in request.data:
+                value = request.data[field]
+                if not isinstance(value, bool):
+                    raise ValidationError({field: "مقدار باید true یا false باشد."})
+                if value and not target.is_staff:
+                    raise ValidationError({field: "ابتدا دسترسی ادمین را فعال کنید."})
+                permission = Permission.objects.filter(
+                    content_type__app_label="article_module", codename=codename
+                ).first()
+                if permission is None:
+                    raise ValidationError({field: "مجوز مربوطه در سیستم تعریف نشده است."})
+                if value:
+                    target.user_permissions.add(permission)
+                else:
+                    target.user_permissions.remove(permission)
+                changes.append(f"دسترسی {label} " + ("فعال شد" if value else "لغو شد"))
+
         if "is_superuser" in request.data:
             if not request.user.is_superuser:
                 raise PermissionDenied("تغییر دسترسی مدیرکل فقط توسط مدیرکل سیستم مجاز است.")
@@ -309,6 +347,8 @@ class ArticleCmsUserManagementDetailView(APIView):
                 changes.append("تمام نشست‌ها و توکن‌های کاربر لغو شد")
 
         if "role" in request.data:
+            if request.data["role"] not in (None, "") and not target.is_staff:
+                raise ValidationError({"role": "برای انتخاب نقش ابتدا دسترسی ادمین را فعال کنید."})
             role_id = request.data["role"]
             if role_id in (None, ""):
                 selected = []
@@ -324,6 +364,8 @@ class ArticleCmsUserManagementDetailView(APIView):
             target.groups.set(list(current) + selected)
             changes.append("نقش مدیریتی کاربر تغییر کرد")
         elif "groups" in request.data:
+            if request.data["groups"] and not target.is_staff:
+                raise ValidationError({"groups": "برای انتخاب نقش ابتدا دسترسی ادمین را فعال کنید."})
             role_ids = request.data["groups"]
             if not isinstance(role_ids, list) or len(role_ids) > 1 or any(not str(item).isdigit() for item in role_ids):
                 raise ValidationError({"groups": "هر کاربر فقط می‌تواند یک نقش مدیریتی داشته باشد."})
