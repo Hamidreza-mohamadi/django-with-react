@@ -111,7 +111,7 @@ function AdminUserDetailPage() {
       {capabilities.data.permissions.is_superuser && !isSelf && <section className="rounded-2xl border border-amber-500/30 bg-card p-5">
         <div className="mb-3 flex items-center gap-2"><Shield className="h-5 w-5 text-amber-600" /><h2 className="font-semibold">دسترسی مدیرکل سیستم</h2></div>
         <label className="flex cursor-pointer items-center gap-3 text-sm">
-          <input type="checkbox" checked={isSuperuser} onChange={(event) => { setIsSuperuser(event.target.checked); if (event.target.checked) setRole(null); }} disabled={!canEdit} className="h-4 w-4 accent-primary" />
+          <input type="checkbox" checked={isSuperuser} onChange={(event) => { setIsSuperuser(event.target.checked); if (event.target.checked) { setIsAdmin(true); setRole(null); } }} disabled={!canEdit} className="h-4 w-4 accent-primary" />
           تبدیل این کاربر به مدیرکل سیستم
         </label>
         <p className="mt-2 text-xs text-muted-foreground">این دسترسی فقط توسط مدیرکل فعلی قابل اعطا یا لغو است و اختیارات کامل Django را می‌دهد.</p>
