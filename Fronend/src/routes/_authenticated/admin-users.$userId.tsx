@@ -68,7 +68,7 @@ function AdminUserDetailPage() {
     {message && <div role="status" className="mb-5 rounded-xl border border-border bg-card p-3 text-sm">{message}</div>}
     {isSelf && <div className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">برای جلوگیری از تغییر دسترسی حساب فعلی، امکان ویرایش اطلاعات این حساب وجود ندارد.</div>}
     {user.is_superuser && !capabilities.data.permissions.is_superuser && <div className="mb-5 rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">حساب مدیرکل سیستم فقط توسط مدیرکل قابل ویرایش است.</div>}
-    <form onSubmit={(event) => { event.preventDefault(); if (!canEdit) return; if (newPassword !== confirmPassword) { setMessage("تکرار رمز عبور با رمز جدید مطابقت ندارد."); return; } mutation.mutate(); }} className="space-y-5">
+    <form onSubmit={(event) => { event.preventDefault(); if (!canEdit) return; if (isSuperuser && !user.is_superuser && !window.confirm("آیا مطمئن هستید؟ این کاربر به مدیرکل سیستم تبدیل می‌شود و دسترسی کامل به تمام بخش‌های Django خواهد داشت.")) { setIsSuperuser(false); return; } if (newPassword !== confirmPassword) { setMessage("تکرار رمز عبور با رمز جدید مطابقت ندارد."); return; } mutation.mutate(); }} className="space-y-5">
       <section className="rounded-2xl border border-border bg-card p-5">
         <h2 className="mb-4 font-semibold">اطلاعات پایه</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -91,7 +91,7 @@ function AdminUserDetailPage() {
             <h3 className="mb-3 text-sm font-semibold">نقش مدیریتی (اختیاری)</h3>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="role" checked={role === null} onChange={() => setRole(null)} disabled={!canEdit} className="accent-primary" />ادمین ساده، بدون نقش</label>
-              {rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => setRole(item.id)} disabled={!canEdit} className="accent-primary" />{item.name}</label>)}
+              {rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => { setRole(item.id); if (item.name === "مدیر محتوا") { setManageUsers(true); setManageComments(true); } }} disabled={!canEdit} className="accent-primary" />{item.name}</label>)}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">ادمین ساده فقط داشبورد را می‌بیند. برای دسترسی به بخش‌های دیگر، نقش یا مجوزهای جداگانه را فعال کنید.</p>
           </div>
