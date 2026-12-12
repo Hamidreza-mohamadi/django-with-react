@@ -858,37 +858,34 @@ export interface CmsManagedUser {
 }
 export interface CmsRoleOption { id: number; name: string }
 export interface CmsPermissionOption { id: number; codename: string; name: string }
-export interface CmsUsersResponse {
-  users: CmsManagedUser[];
+export interface CmsUsersPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: CmsManagedUser[];
   roles: CmsRoleOption[];
-  permissions: CmsPermissionOption[];
-  total: number;
+  role: string;
 }
 export interface CmsUserDetailResponse {
   user: CmsManagedUser;
   history: { id: number; actor: string; action: string; message: string; created_at: string }[];
 }
 export const getCmsUsers = createServerFn({ method: "GET" })
-  .validator((data: { search?: string } = {}) => data)
+  .validator((data: { search?: string; role: string; page?: number }) => data)
   .handler(async ({ data }) => {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ role: data.role });
+    if (data.page) params.set("page", String(data.page));
     if (data.search?.trim()) params.set("search", data.search.trim());
-    return djangoFetch<CmsUsersResponse>(`/articles/manage/users/?${params.toString()}`);
+    return djangoFetch<CmsUsersPage>(`/articles/manage/users/?${params.toString()}`);
   });
 export const getCmsUserDetail = createServerFn({ method: "GET" })
   .validator((data: { userId: number }) => data)
   .handler(async ({ data }) => djangoFetch<CmsUserDetailResponse>(`/articles/manage/users/${data.userId}/`));
 export const updateCmsUser = createServerFn({ method: "POST" })
-  .validator((data: { userId: number; is_active?: boolean; is_superuser?: boolean; revoke_sessions?: boolean; groups?: number[]; permissions?: number[] }) => data)
+  .validator((data: { userId: number; role: number | null }) => data)
   .handler(async ({ data }) => djangoFetch<CmsManagedUser>(`/articles/manage/users/${data.userId}/`, {
     method: "PATCH",
-    body: JSON.stringify({
-      ...(data.is_active === undefined ? {} : { is_active: data.is_active }),
-      ...(data.is_superuser === undefined ? {} : { is_superuser: data.is_superuser }),
-      ...(data.revoke_sessions === undefined ? {} : { revoke_sessions: data.revoke_sessions }),
-      ...(data.groups === undefined ? {} : { groups: data.groups }),
-      ...(data.permissions === undefined ? {} : { permissions: data.permissions }),
-    }),
+    body: JSON.stringify({ role: data.role }),
   }));
 
 export const getArticleCmsCapabilities = createServerFn({ method: "GET" }).handler(
