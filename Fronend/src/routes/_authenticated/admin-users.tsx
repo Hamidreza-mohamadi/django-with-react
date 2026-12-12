@@ -37,7 +37,7 @@ function UserGroupSection({ group, search }: { group: UserGroup; search: string 
 function AdminUsersPage() {
   const location = useLocation();
   const [search, setSearch] = useState("");
-  const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities() });
+  const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities(), staleTime: 60_000, retry: 2, refetchOnWindowFocus: false });
   const bootstrap = useQuery({ queryKey: ["cms", "users", "roles"], queryFn: () => getCmsUsers({ data: { role: "ordinary", page: 1 } }), enabled: !!capabilities.data?.permissions.manage_roles });
   const roles: CmsRoleOption[] = bootstrap.data?.roles ?? [];
   if (/^\/admin-users\/\d+\/?$/.test(location.pathname)) return <Outlet />;
