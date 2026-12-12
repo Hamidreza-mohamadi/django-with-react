@@ -4,6 +4,7 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from article_module.cms_permissions import (
     CONTENT_MANAGER_GROUP_NAME,
     grant_content_manager_access,
+    revoke_content_manager_access,
 )
 
 from .models import User
@@ -23,6 +24,4 @@ class UserAdmin(DjangoUserAdmin):
         else:
             # These two direct permissions are automatic privileges of the
             # Content Manager role; remove them when that role is no longer assigned.
-            from article_module.cms_permissions import revoke_content_manager_access
-
             revoke_content_manager_access(user)
