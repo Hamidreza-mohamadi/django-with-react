@@ -238,7 +238,7 @@ class ArticleCmsUserManagementDetailView(APIView):
 
         if target.is_superuser and not request.user.is_superuser:
             raise PermissionDenied("حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.")
-        if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "groups", "permissions", "is_superuser", "revoke_sessions")):
+        if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "groups", "role", "permissions", "is_superuser", "revoke_sessions")):
             raise ValidationError("برای جلوگیری از قطع دسترسی خودتان، تغییر وضعیت و مجوزهای حساب فعلی مجاز نیست.")
 
         changes = []
