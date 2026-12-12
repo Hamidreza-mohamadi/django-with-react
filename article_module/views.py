@@ -57,10 +57,8 @@ def has_cms_perm(user, permission):
     codename = permission.rsplit(".", 1)[-1]
     if user.is_superuser:
         return True
-    if not user.is_staff:
-        return False
     if codename in {"manage_article_roles", "moderate_article_comments"}:
-        return user.user_permissions.filter(codename=codename, content_type__app_label="article_module").exists()
+        return user.is_staff and user.user_permissions.filter(codename=codename, content_type__app_label="article_module").exists()
 
     inherited = set()
     for role_name in user.groups.values_list("name", flat=True):
@@ -124,7 +122,7 @@ class ArticleCapabilitiesView(APIView):
             "moderate_comments": has_cms_perm(user, "moderate_article_comments"),
             "manage_roles": has_cms_perm(user, "manage_article_roles"),
             "is_superuser": user.is_superuser,
-            "is_admin": user.is_staff,
+            "is_admin": user.is_staff or user.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).exists(),
         }
         return Response({"permissions": permissions, "groups": list(user.groups.values_list("name", flat=True))})
 
@@ -149,7 +147,7 @@ def _cms_user_payload(user):
         "first_name": user.first_name,
         "last_name": user.last_name,
         "is_active": user.is_active,
-        "is_admin": user.is_staff,
+        "is_admin": user.is_staff or user.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).exists(),
         "is_superuser": user.is_superuser,
         "manage_users": user.user_permissions.filter(codename="manage_article_roles", content_type__app_label="article_module").exists(),
         "manage_comments": user.user_permissions.filter(codename="moderate_article_comments", content_type__app_label="article_module").exists(),
