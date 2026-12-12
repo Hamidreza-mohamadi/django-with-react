@@ -373,23 +373,6 @@ class ArticleCmsUserManagementDetailView(APIView):
             target.groups.set(list(current) + selected)
             changes.append("نقش مدیریتی کاربر تغییر کرد")
 
-        current_role_names = set(target.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values_list("name", flat=True))
-        was_content_manager = "مدیر محتوا" in previous_role_names
-        is_content_manager = "مدیر محتوا" in current_role_names
-        role_permissions = Permission.objects.filter(
-            content_type__app_label="article_module",
-            codename__in=["manage_article_roles", "moderate_article_comments"],
-        )
-        if was_content_manager and not is_content_manager:
-            # Demotion from content manager always revokes both independent privileges.
-            target.user_permissions.remove(*role_permissions)
-        elif not was_content_manager and is_content_manager:
-            # The group signal grants both defaults; explicit false values in this request win.
-            if request.data.get("manage_users") is False:
-                target.user_permissions.remove(*role_permissions.filter(codename="manage_article_roles"))
-            if request.data.get("manage_comments") is False:
-                target.user_permissions.remove(*role_permissions.filter(codename="moderate_article_comments"))
-
         if "permissions" in request.data:
             permission_ids = request.data["permissions"]
             if not isinstance(permission_ids, list) or any(not str(item).isdigit() for item in permission_ids):
@@ -402,6 +385,24 @@ class ArticleCmsUserManagementDetailView(APIView):
             current = target.user_permissions.exclude(content_type__app_label="article_module")
             target.user_permissions.set(list(current) + selected_permissions)
             changes.append("مجوزهای اختصاصی تغییر کرد")
+
+        current_role_names = set(target.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values_list("name", flat=True))
+        was_content_manager = "مدیر محتوا" in previous_role_names
+        is_content_manager = "مدیر محتوا" in current_role_names
+        role_permissions = Permission.objects.filter(
+            content_type__app_label="article_module",
+            codename__in=["manage_article_roles", "moderate_article_comments"],
+        )
+        if was_content_manager and not is_content_manager:
+            # Demotion from content manager always revokes both independent privileges.
+            target.user_permissions.remove(*role_permissions)
+        elif not was_content_manager and is_content_manager:
+            # Newly assigned content managers receive both defaults; explicit false values win.
+            target.user_permissions.add(*role_permissions)
+            if request.data.get("manage_users") is False:
+                target.user_permissions.remove(*role_permissions.filter(codename="manage_article_roles"))
+            if request.data.get("manage_comments") is False:
+                target.user_permissions.remove(*role_permissions.filter(codename="moderate_article_comments"))
 
         if changes:
             content_type = ContentType.objects.get_for_model(target)
