@@ -236,6 +236,7 @@ class ArticleCmsUserManagementDetailView(APIView):
 
         if target.is_superuser and not request.user.is_superuser:
             raise PermissionDenied("حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.")
+        previous_role_names = set(target.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values_list("name", flat=True))
         if target.pk == request.user.pk and any(key in request.data for key in ("is_active", "is_admin", "groups", "role", "permissions", "is_superuser", "manage_users", "manage_comments", "revoke_sessions", "new_password")):
             raise ValidationError("برای جلوگیری از قطع دسترسی خودتان، تغییر وضعیت و مجوزهای حساب فعلی مجاز نیست.")
 
@@ -356,20 +357,8 @@ class ArticleCmsUserManagementDetailView(APIView):
                 selected = list(Group.objects.filter(pk=role_id, name__in=CMS_MANAGED_ROLE_NAMES))
                 if len(selected) != 1:
                     raise ValidationError({"role": "نقش انتخاب‌شده معتبر نیست."})
-            previous_role_names = set(target.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values_list("name", flat=True))
             current = target.groups.exclude(name__in=(*CMS_MANAGED_ROLE_NAMES, *REMOVED_CMS_ROLE_NAMES))
             target.groups.set(list(current) + selected)
-            selected_manager = any(group.name == "مدیر محتوا" for group in selected)
-            if selected_manager and "مدیر محتوا" not in previous_role_names:
-                default_codes = []
-                if "manage_users" not in request.data:
-                    default_codes.append("manage_article_roles")
-                if "manage_comments" not in request.data:
-                    default_codes.append("moderate_article_comments")
-                if default_codes:
-                    target.user_permissions.add(*Permission.objects.filter(
-                        content_type__app_label="article_module", codename__in=default_codes
-                    ))
             changes.append("نقش مدیریتی کاربر تغییر کرد")
         elif "groups" in request.data:
             if request.data["groups"] and not target.is_staff:
@@ -383,6 +372,23 @@ class ArticleCmsUserManagementDetailView(APIView):
             current = target.groups.exclude(name__in=(*CMS_MANAGED_ROLE_NAMES, *REMOVED_CMS_ROLE_NAMES))
             target.groups.set(list(current) + selected)
             changes.append("نقش مدیریتی کاربر تغییر کرد")
+
+        current_role_names = set(target.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values_list("name", flat=True))
+        was_content_manager = "مدیر محتوا" in previous_role_names
+        is_content_manager = "مدیر محتوا" in current_role_names
+        role_permissions = Permission.objects.filter(
+            content_type__app_label="article_module",
+            codename__in=["manage_article_roles", "moderate_article_comments"],
+        )
+        if was_content_manager and not is_content_manager:
+            # Demotion from content manager always revokes both independent privileges.
+            target.user_permissions.remove(*role_permissions)
+        elif not was_content_manager and is_content_manager:
+            # The group signal grants both defaults; explicit false values in this request win.
+            if request.data.get("manage_users") is False:
+                target.user_permissions.remove(*role_permissions.filter(codename="manage_article_roles"))
+            if request.data.get("manage_comments") is False:
+                target.user_permissions.remove(*role_permissions.filter(codename="moderate_article_comments"))
 
         if "permissions" in request.data:
             permission_ids = request.data["permissions"]
