@@ -21,7 +21,7 @@ function AuthenticatedLayout() {
   const permissions = capabilities.data?.permissions;
   const isCommentsRoute = location.pathname === "/admin-comments";
   const isTaxonomyRoute = location.pathname === "/admin-taxonomies";
-  const isUsersRoute = location.pathname === "/admin-users";
+  const isUsersRoute = location.pathname.startsWith("/admin-users");
   const isEditorRoute = location.pathname.startsWith("/admin-article-editor/");
   const isNewArticle = location.pathname.endsWith("/new");
   const canAccessAdmin = !isAdminRoute || (
