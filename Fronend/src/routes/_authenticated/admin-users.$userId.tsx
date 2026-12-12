@@ -15,6 +15,9 @@ function AdminUserDetailPage() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<number | null>(null);
+  const [isSuperuser, setIsSuperuser] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities() });
   const currentUser = useQuery({ queryKey: ["auth", "me"], queryFn: () => getCurrentUser() });
@@ -27,14 +30,19 @@ function AdminUserDetailPage() {
     setLastName(user.last_name);
     setEmail(user.email);
     setRole(user.groups[0]?.id ?? null);
+    setIsSuperuser(user.is_superuser);
+    setNewPassword("");
+    setConfirmPassword("");
     setMessage("");
   }, [user]);
   const isSelf = user?.id === currentUser.data?.id;
   const canEdit = !!user && !isSelf && (!user.is_superuser || !!capabilities.data?.permissions.is_superuser);
   const mutation = useMutation({
-    mutationFn: () => updateCmsUser({ data: { userId: id, first_name: firstName, last_name: lastName, email, role } }),
+    mutationFn: () => updateCmsUser({ data: { userId: id, first_name: firstName, last_name: lastName, email, role, ...(capabilities.data?.permissions.is_superuser ? { is_superuser: isSuperuser } : {}), ...(newPassword ? { new_password: newPassword } : {}) } }),
     onSuccess: async () => {
       setMessage("اطلاعات کاربر با موفقیت ذخیره شد.");
+      setNewPassword("");
+      setConfirmPassword("");
       await Promise.all([
         client.invalidateQueries({ queryKey: ["cms", "users"] }),
         client.invalidateQueries({ queryKey: ["cms", "users", id] }),
@@ -54,7 +62,7 @@ function AdminUserDetailPage() {
     {message && <div role="status" className="mb-5 rounded-xl border border-border bg-card p-3 text-sm">{message}</div>}
     {isSelf && <div className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">برای جلوگیری از تغییر دسترسی حساب فعلی، امکان ویرایش اطلاعات این حساب وجود ندارد.</div>}
     {user.is_superuser && !capabilities.data.permissions.is_superuser && <div className="mb-5 rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">حساب مدیرکل سیستم فقط توسط مدیرکل قابل ویرایش است.</div>}
-    <form onSubmit={(event) => { event.preventDefault(); if (canEdit) mutation.mutate(); }} className="space-y-5">
+    <form onSubmit={(event) => { event.preventDefault(); if (!canEdit) return; if (newPassword !== confirmPassword) { setMessage("تکرار رمز عبور با رمز جدید مطابقت ندارد."); return; } mutation.mutate(); }} className="space-y-5">
       <section className="rounded-2xl border border-border bg-card p-5">
         <h2 className="mb-4 font-semibold">اطلاعات پایه</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -67,12 +75,28 @@ function AdminUserDetailPage() {
       </section>
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">نقش کاربر</h2></div>
-        {user.is_superuser ? <p className="rounded-lg bg-muted p-3 text-sm">این حساب مدیرکل سیستم است و نقش مدیریتی آن از این قسمت تغییر نمی‌کند.</p> :
+        {user.is_superuser || isSuperuser ? <p className="rounded-lg bg-muted p-3 text-sm">این حساب مدیرکل سیستم است و نقش مدیریتی آن از این قسمت تغییر نمی‌کند.</p> :
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="role" checked={role === null} onChange={() => setRole(null)} disabled={!canEdit} className="accent-primary" />بدون نقش مدیریتی</label>
             {rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => setRole(item.id)} disabled={!canEdit} className="accent-primary" />{item.name}</label>)}
           </div>}
         <p className="mt-3 text-xs text-muted-foreground">هر کاربر فقط می‌تواند یک نقش مدیریتی داشته باشد.</p>
+      </section>
+      {capabilities.data.permissions.is_superuser && !isSelf && <section className="rounded-2xl border border-amber-500/30 bg-card p-5">
+        <div className="mb-3 flex items-center gap-2"><Shield className="h-5 w-5 text-amber-600" /><h2 className="font-semibold">دسترسی مدیرکل سیستم</h2></div>
+        <label className="flex cursor-pointer items-center gap-3 text-sm">
+          <input type="checkbox" checked={isSuperuser} onChange={(event) => { setIsSuperuser(event.target.checked); if (event.target.checked) setRole(null); }} disabled={!canEdit} className="h-4 w-4 accent-primary" />
+          تبدیل این کاربر به مدیرکل سیستم
+        </label>
+        <p className="mt-2 text-xs text-muted-foreground">این دسترسی فقط توسط مدیرکل فعلی قابل اعطا یا لغو است و اختیارات کامل Django را می‌دهد.</p>
+      </section>}
+      <section className="rounded-2xl border border-border bg-card p-5">
+        <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">تغییر رمز عبور</h2></div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="space-y-2 text-sm"><span>رمز عبور جدید</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={!canEdit} placeholder="برای حفظ رمز فعلی خالی بگذارید" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" dir="ltr" /></label>
+          <label className="space-y-2 text-sm"><span>تکرار رمز عبور جدید</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" dir="ltr" /></label>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">رمز عبور با قوانین امنیتی Django بررسی می‌شود؛ پس از تغییر، نشست‌ها و توکن‌های قبلی کاربر لغو می‌شوند.</p>
       </section>
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Clock3 className="h-5 w-5 text-primary" /><h2 className="font-semibold">تاریخچه تغییرات</h2></div>
