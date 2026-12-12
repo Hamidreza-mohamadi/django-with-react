@@ -57,6 +57,8 @@ def has_cms_perm(user, permission):
     codename = permission.rsplit(".", 1)[-1]
     if user.is_superuser:
         return True
+    if not (user.is_staff or user.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).exists()):
+        return False
     if codename in {"manage_article_roles", "moderate_article_comments"}:
         return user.is_staff and user.user_permissions.filter(codename=codename, content_type__app_label="article_module").exists()
 
