@@ -22,7 +22,7 @@ function AdminUserDetailPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
-  const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities() });
+  const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities(), staleTime: 60_000, retry: 2, refetchOnWindowFocus: false });
   const currentUser = useQuery({ queryKey: ["auth", "me"], queryFn: () => getCurrentUser() });
   const detail = useQuery({ queryKey: ["cms", "users", id], queryFn: () => getCmsUserDetail({ data: { userId: id } }), enabled: Number.isInteger(id) && id > 0 && !!capabilities.data?.permissions.manage_roles });
   const rolesQuery = useQuery({ queryKey: ["cms", "users", "roles"], queryFn: () => getCmsUsers({ data: { role: "ordinary", page: 1 } }), enabled: !!capabilities.data?.permissions.manage_roles });
