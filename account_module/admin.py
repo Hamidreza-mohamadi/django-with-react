@@ -20,3 +20,9 @@ class UserAdmin(DjangoUserAdmin):
         user = form.instance
         if user.groups.filter(name=CONTENT_MANAGER_GROUP_NAME).exists():
             grant_content_manager_access(user)
+        else:
+            # These two direct permissions are automatic privileges of the
+            # Content Manager role; remove them when that role is no longer assigned.
+            from article_module.cms_permissions import revoke_content_manager_access
+
+            revoke_content_manager_access(user)
