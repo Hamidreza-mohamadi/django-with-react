@@ -39,7 +39,7 @@ function QueryError({ message, retry }: { message: string; retry: () => void }) 
 
 function ArticleAdminPage() {
   const queryClient = useQueryClient();
-  const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities() });
+  const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities(), staleTime: 60_000, retry: 2, refetchOnWindowFocus: false });
   const permissions = capabilities.data?.permissions;
   const articles = useQuery({ queryKey: ["cms", "my-articles"], queryFn: () => getManagedArticles(), enabled: !!(permissions?.create || permissions?.edit_own || permissions?.view_all) });
   const comments = useQuery({ queryKey: ["cms", "pending-comments"], queryFn: () => getPendingArticleComments(), enabled: !!permissions?.moderate_comments });
