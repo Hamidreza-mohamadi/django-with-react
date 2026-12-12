@@ -405,6 +405,22 @@ class ArticleCmsUserManagementDetailView(APIView):
                     content_type__app_label="article_module", codename="moderate_article_comments"
                 ))
 
+        # Explicit checkbox values are authoritative. Reconcile them after all
+        # role/group operations, which may grant the Content Manager defaults.
+        for field, codename in (
+            ("manage_users", "manage_article_roles"),
+            ("manage_comments", "moderate_article_comments"),
+        ):
+            if field in request.data:
+                permission = Permission.objects.filter(
+                    content_type__app_label="article_module", codename=codename
+                ).first()
+                if permission is not None:
+                    if request.data[field] is True:
+                        target.user_permissions.add(permission)
+                    elif request.data[field] is False:
+                        target.user_permissions.remove(permission)
+
         if changes:
             content_type = ContentType.objects.get_for_model(target)
             LogEntry.objects.create(
