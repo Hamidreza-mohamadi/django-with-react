@@ -219,7 +219,7 @@ class ArticleCmsUserManagementDetailView(APIView):
         content_type = ContentType.objects.get_for_model(target)
         history = LogEntry.objects.filter(
             content_type=content_type, object_id=str(target.pk)
-        ).select_related("user").order_by("-action_time")[:50]
+        ).select_related("user").order_by("-action_time")[:5]
         return Response({
             "user": _cms_user_payload(target),
             "history": [{
@@ -233,7 +233,7 @@ class ArticleCmsUserManagementDetailView(APIView):
     def patch(self, request, pk):
         _require_role_management(request.user)
         User = get_user_model()
-        target = get_object_or_404(User.objects.select_for_update().prefetch_related("groups", "user_permissions"), pk=pk)
+        target = get_object_or_404(User.objects.select_for_update().prefetch_related("groups"), pk=pk)
 
         if target.is_superuser and not request.user.is_superuser:
             raise PermissionDenied("حساب مدیرکل سیستم از این صفحه قابل تغییر نیست.")
@@ -405,21 +405,27 @@ class ArticleCmsUserManagementDetailView(APIView):
                     content_type__app_label="article_module", codename="moderate_article_comments"
                 ))
 
-        # Explicit checkbox values are authoritative. Reconcile them after all
-        # role/group operations, which may grant the Content Manager defaults.
+        # The independent checkboxes are authoritative. Reconcile the through
+        # table directly after every role/group operation so role defaults cannot
+        # silently re-grant a permission that was explicitly unchecked.
         for field, codename in (
             ("manage_users", "manage_article_roles"),
             ("manage_comments", "moderate_article_comments"),
         ):
-            if field in request.data:
-                permission = Permission.objects.filter(
-                    content_type__app_label="article_module", codename=codename
-                ).first()
-                if permission is not None:
-                    if request.data[field] is True:
-                        target.user_permissions.add(permission)
-                    elif request.data[field] is False:
-                        target.user_permissions.remove(permission)
+            if field not in request.data:
+                continue
+            permission = Permission.objects.filter(
+                content_type__app_label="article_module", codename=codename
+            ).first()
+            if permission is None:
+                continue
+            through = target.user_permissions.through
+            relation = through.objects.filter(user_id=target.pk, permission_id=permission.pk)
+            if request.data[field] is True:
+                through.objects.get_or_create(user_id=target.pk, permission_id=permission.pk)
+            elif request.data[field] is False:
+                relation.delete()
+
 
         if changes:
             content_type = ContentType.objects.get_for_model(target)
@@ -428,6 +434,13 @@ class ArticleCmsUserManagementDetailView(APIView):
                 object_repr=str(target)[:200], action_flag=CHANGE,
                 change_message="؛ ".join(changes),
             )
+            # Keep only the 20 most recent admin-history entries for this user.
+            old_history_ids = list(
+                LogEntry.objects.filter(content_type=content_type, object_id=str(target.pk))
+                .order_by("-action_time", "-id").values_list("id", flat=True)[20:]
+            )
+            if old_history_ids:
+                LogEntry.objects.filter(id__in=old_history_ids).delete()
         target.refresh_from_db()
         return Response(_cms_user_payload(target))
 
