@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, CalendarDays, UserRound, Settings2 } from "lucide-react";
-import { getArticleCmsCapabilities, getPublicProfile } from "@/lib/shop/api";
+import { getArticleCmsCapabilities, getCurrentUser, getPublicProfile } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/users/$username")({
   component: PublicUserProfilePage,
@@ -16,6 +16,8 @@ function PublicUserProfilePage() {
     queryFn: () => fetchProfile({ data: { username } }),
     retry: false,
   });
+  const { data: currentUser } = useQuery({ queryKey: ["auth", "me"], queryFn: () => getCurrentUser(), staleTime: 60_000 });
+  const isOwnProfile = !!currentUser && currentUser.username.toLowerCase() === username.toLowerCase();
   const { data: capabilities } = useQuery({
     queryKey: ["cms", "capabilities"],
     queryFn: () => getArticleCmsCapabilities(),
@@ -76,6 +78,8 @@ function PublicUserProfilePage() {
                   )}
                 </div>
               </div>
+
+              {isOwnProfile && currentUser?.is_blocked && <section role="status" className="mt-6 rounded-2xl border border-destructive/30 bg-destructive/5 p-4"><h2 className="font-bold text-destructive">حساب شما مسدود شده است</h2><p className="mt-2 text-sm leading-7 text-foreground">در حال حاضر امکان انجام فعالیت در سایت را ندارید. می‌توانید سایت را مشاهده کنید و اطلاعات شخصی و تنظیمات حساب خود را تغییر دهید.</p>{currentUser.blocked_until && <p className="mt-2 text-sm text-muted-foreground">پایان مسدودیت: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "full", timeStyle: "short" }).format(new Date(currentUser.blocked_until))}</p>}{currentUser.block_reason && <p className="mt-2 text-sm text-muted-foreground">دلیل: {currentUser.block_reason}</p>}</section>}
 
               <section className="mt-8 border-t border-border pt-6">
                 <h2 className="text-sm font-bold text-foreground">درباره من</h2>
