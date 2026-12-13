@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Save, Shield, UserRound, Clock3 } from "lucide-react";
 import { getArticleCmsCapabilities, getCmsUserDetail, getCmsUsers, getCurrentUser, updateCmsUser } from "@/lib/shop/api";
 
@@ -28,7 +28,14 @@ function AdminUserDetailPage() {
   const [message, setMessage] = useState("");
   const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities(), staleTime: 60_000, retry: 2, refetchOnWindowFocus: false });
   const currentUser = useQuery({ queryKey: ["auth", "me"], queryFn: () => getCurrentUser() });
-  const detail = useQuery({ queryKey: ["cms", "users", id], queryFn: () => getCmsUserDetail({ data: { userId: id } }), enabled: Number.isInteger(id) && id > 0 && !!capabilities.data?.permissions.manage_roles });
+  const detail = useQuery({ queryKey: ["cms", "users", id], queryFn: () => getCmsUserDetail({ data: { userId: id, historyPage: 1 } }), enabled: Number.isInteger(id) && id > 0 && !!capabilities.data?.permissions.manage_roles });
+  const historyQuery = useInfiniteQuery({
+    queryKey: ["cms", "users", id, "history"],
+    initialPageParam: 2,
+    queryFn: ({ pageParam }) => getCmsUserDetail({ data: { userId: id, historyPage: pageParam } }),
+    getNextPageParam: (lastPage, pages) => lastPage.history.next ? pages.length + 2 : undefined,
+    enabled: false,
+  });
   const rolesQuery = useQuery({ queryKey: ["cms", "users", "roles"], queryFn: () => getCmsUsers({ data: { role: "ordinary", page: 1 } }), enabled: !!capabilities.data?.permissions.manage_roles });
   const user = detail.data?.user;
   useEffect(() => {
@@ -51,7 +58,7 @@ function AdminUserDetailPage() {
   const isSelf = user?.id === currentUser.data?.id;
   const isCurrentContentManager = !!capabilities.data?.permissions.manage_roles && !capabilities.data?.permissions.is_superuser;
   const isTargetContentManager = !!user?.groups.some((group) => group.name === "مدیر محتوا");
-  const canEditTarget = !!user && (!isSelf || !!capabilities.data?.permissions.is_superuser) && (!user.is_superuser || !!capabilities.data?.permissions.is_superuser) && !(isCurrentContentManager && isTargetContentManager && !isSelf);
+  const canEditTarget = !!user && !isSelf && (!user.is_superuser || !!capabilities.data?.permissions.is_superuser) && !(isCurrentContentManager && isTargetContentManager);
   const canEditBasics = canEditTarget || isSelf;
   const mutation = useMutation({
     mutationFn: () => updateCmsUser({ data: isSelf && !capabilities.data?.permissions.is_superuser
@@ -92,14 +99,14 @@ function AdminUserDetailPage() {
         </div>
         <div className="mt-4 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><p>تاریخ عضویت: {formatDate(user.date_joined)}</p><p>آخرین ورود: {formatDate(user.last_login)}</p></div>
       </section>
-      {!isSelf && <section className="rounded-2xl border border-border bg-card p-5">
+      <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">دسترسی‌های ادمین</h2></div>
         {(user.is_superuser || isSuperuser) ? <p className="mb-3 rounded-lg bg-muted p-3 text-sm">این حساب مدیرکل سیستم است و دسترسی کامل دارد.</p> : null}
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
           <input type="checkbox" checked={isAdmin} onChange={(event) => { setIsAdmin(event.target.checked); if (!event.target.checked) { setRole(null); setManageUsers(false); setManageComments(false); } }} disabled={!canEditTarget || user.is_superuser} className="h-4 w-4 accent-primary" />
           این کاربر ادمین باشد
         </label>
-        {isAdmin && <>
+        {(isAdmin || isSelf) && <>
           <div className="mt-4 border-t border-border pt-4">
             <h3 className="mb-3 text-sm font-semibold">نقش مدیریتی (اختیاری)</h3>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -107,7 +114,7 @@ function AdminUserDetailPage() {
               {!user.is_superuser && rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => { const wasManager = rolesQuery.data?.roles.some((current) => current.id === role && current.name === "مدیر محتوا"); setRole(item.id); if (item.name === "مدیر محتوا") { setManageUsers(true); setManageComments(true); } else if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEditTarget} className="accent-primary" />{item.name}</label>)}
               {capabilities.data.permissions.is_superuser && !isSelf && <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm font-semibold"><input type="checkbox" checked={isSuperuser} onChange={(event) => { setIsSuperuser(event.target.checked); if (event.target.checked) { setIsAdmin(true); setRole(null); } }} disabled={!canEditTarget} className="h-4 w-4 accent-amber-600" />مدیرکل سیستم</label>}
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">ادمین ساده فقط داشبورد را می‌بیند. گزینه مدیرکل سیستم فقط برای مدیرکل فعلی نمایش داده می‌شود و دسترسی کامل Django را اعطا می‌کند.</p>
+
           </div>
           {!user.is_superuser && <div className="mt-4 space-y-3 border-t border-border pt-4">
             <h3 className="text-sm font-semibold">دسترسی‌های تکمیلی</h3>
@@ -121,8 +128,8 @@ function AdminUserDetailPage() {
             </label>
           </div>}
         </>}
-      </section>}
-      {(!isSelf || capabilities.data.permissions.is_superuser) && <section className="rounded-2xl border border-destructive/30 bg-card p-5">
+      </section>
+      <section className="rounded-2xl border border-destructive/30 bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-destructive" /><h2 className="font-semibold">محدودیت فعالیت کاربر</h2></div>
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
           <input type="checkbox" checked={isBlocked} onChange={(event) => { setIsBlocked(event.target.checked); if (!event.target.checked) { setBlockUntil(""); setBlockReason(""); } }} disabled={!canEditTarget} className="h-4 w-4 accent-destructive" />
@@ -136,7 +143,7 @@ function AdminUserDetailPage() {
           <label className="mt-4 block space-y-2 text-sm"><span>دلیل مسدودیت (برای نمایش به کاربر)</span><textarea value={blockReason} onChange={(event) => setBlockReason(event.target.value)} maxLength={500} disabled={!canEditTarget} className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2.5" placeholder="مثلاً نقض قوانین گفتگو" /></label>
         </>}
         <p className="mt-3 text-xs text-muted-foreground">کاربر همچنان می‌تواند سایت را مشاهده کند و پروفایل، بایو و تنظیمات حسابش را تغییر دهد؛ سایر درخواست‌های تغییردهنده از سمت سرور رد می‌شوند.</p>
-      </section>}
+      </section>
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">تغییر رمز عبور</h2></div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -147,7 +154,10 @@ function AdminUserDetailPage() {
       </section>
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Clock3 className="h-5 w-5 text-primary" /><h2 className="font-semibold">تاریخچه تغییرات</h2></div>
-        {detail.data.history.length ? <div className="max-h-28 space-y-2 overflow-y-auto pl-2">{detail.data.history.map((item) => <div key={item.id} className="border-r-2 border-border pr-2"><p className="text-xs leading-5">{item.message}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{item.actor} · {formatDate(item.created_at)}</p></div>)}</div> : <p className="text-sm text-muted-foreground">تاریخچه‌ای ثبت نشده است.</p>}
+        {(detail.data.history.results.length || historyQuery.data?.pages.some((page) => page.history.results.length)) ? <div className="max-h-36 space-y-2 overflow-y-auto pl-2">
+          {[...detail.data.history.results, ...(historyQuery.data?.pages.flatMap((page) => page.history.results) ?? [])].map((item) => <div key={item.id} className="border-r-2 border-border pr-2"><p className="text-xs leading-5">{item.message}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{item.actor} · {formatDate(item.created_at)}</p></div>)}
+          {(detail.data.history.next || historyQuery.hasNextPage) && <button type="button" onClick={() => historyQuery.fetchNextPage()} disabled={historyQuery.isFetchingNextPage} className="flex w-full items-center justify-center gap-1 rounded-lg border border-border py-2 text-xs font-medium text-primary hover:bg-muted disabled:opacity-50">{historyQuery.isFetchingNextPage ? "در حال دریافت…" : "نمایش تغییرات بیشتر"}</button>}
+        </div> : <p className="text-sm text-muted-foreground">تاریخچه‌ای ثبت نشده است.</p>}
       </section>
       <div className="flex justify-end"><button type="submit" disabled={!canEditBasics || mutation.isPending} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button></div>
     </form>
