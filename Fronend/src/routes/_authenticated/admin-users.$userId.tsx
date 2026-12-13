@@ -93,16 +93,17 @@ function AdminUserDetailPage() {
           <input type="checkbox" checked={isAdmin} onChange={(event) => { setIsAdmin(event.target.checked); if (!event.target.checked) { setRole(null); setManageUsers(false); setManageComments(false); } }} disabled={!canEdit || user.is_superuser} className="h-4 w-4 accent-primary" />
           این کاربر ادمین باشد
         </label>
-        {isAdmin && !user.is_superuser && <>
+        {isAdmin && <>
           <div className="mt-4 border-t border-border pt-4">
             <h3 className="mb-3 text-sm font-semibold">نقش مدیریتی (اختیاری)</h3>
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="role" checked={role === null} onChange={() => { const wasManager = rolesQuery.data?.roles.some((item) => item.id === role && item.name === "مدیر محتوا"); setRole(null); if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEdit} className="accent-primary" />ادمین ساده، بدون نقش</label>
-              {rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => { const wasManager = rolesQuery.data?.roles.some((current) => current.id === role && current.name === "مدیر محتوا"); setRole(item.id); if (item.name === "مدیر محتوا") { setManageUsers(true); setManageComments(true); } else if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEdit} className="accent-primary" />{item.name}</label>)}
+              {!user.is_superuser && <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="role" checked={role === null} onChange={() => { const wasManager = rolesQuery.data?.roles.some((item) => item.id === role && item.name === "مدیر محتوا"); setRole(null); if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEdit} className="accent-primary" />ادمین ساده، بدون نقش</label>}
+              {!user.is_superuser && rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => { const wasManager = rolesQuery.data?.roles.some((current) => current.id === role && current.name === "مدیر محتوا"); setRole(item.id); if (item.name === "مدیر محتوا") { setManageUsers(true); setManageComments(true); } else if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEdit} className="accent-primary" />{item.name}</label>)}
+              {capabilities.data.permissions.is_superuser && !isSelf && <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm font-semibold"><input type="checkbox" checked={isSuperuser} onChange={(event) => { setIsSuperuser(event.target.checked); if (event.target.checked) { setIsAdmin(true); setRole(null); } }} disabled={!canEdit} className="h-4 w-4 accent-amber-600" />مدیرکل سیستم</label>}
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">ادمین ساده فقط داشبورد را می‌بیند. برای دسترسی به بخش‌های دیگر، نقش یا مجوزهای جداگانه را فعال کنید.</p>
+            <p className="mt-2 text-xs text-muted-foreground">ادمین ساده فقط داشبورد را می‌بیند. گزینه مدیرکل سیستم فقط برای مدیرکل فعلی نمایش داده می‌شود و دسترسی کامل Django را اعطا می‌کند.</p>
           </div>
-          <div className="mt-4 space-y-3 border-t border-border pt-4">
+          {!user.is_superuser && <div className="mt-4 space-y-3 border-t border-border pt-4">
             <h3 className="text-sm font-semibold">دسترسی‌های تکمیلی</h3>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm">
               <input type="checkbox" checked={manageUsers} onChange={(event) => setManageUsers(event.target.checked)} disabled={!canEdit} className="mt-0.5 h-4 w-4 accent-primary" />
@@ -112,17 +113,9 @@ function AdminUserDetailPage() {
               <input type="checkbox" checked={manageComments} onChange={(event) => setManageComments(event.target.checked)} disabled={!canEdit} className="mt-0.5 h-4 w-4 accent-primary" />
               <span><span className="block font-medium">مدیریت دیدگاه‌ها</span><span className="mt-1 block text-xs text-muted-foreground">اجازه بررسی، تأیید و رد دیدگاه‌ها</span></span>
             </label>
-          </div>
+          </div>}
         </>}
       </section>
-      {capabilities.data.permissions.is_superuser && !isSelf && <section className="rounded-2xl border border-amber-500/30 bg-card p-5">
-        <div className="mb-3 flex items-center gap-2"><Shield className="h-5 w-5 text-amber-600" /><h2 className="font-semibold">دسترسی مدیرکل سیستم</h2></div>
-        <label className="flex cursor-pointer items-center gap-3 text-sm">
-          <input type="checkbox" checked={isSuperuser} onChange={(event) => { setIsSuperuser(event.target.checked); if (event.target.checked) { setIsAdmin(true); setRole(null); } }} disabled={!canEdit} className="h-4 w-4 accent-primary" />
-          تبدیل این کاربر به مدیرکل سیستم
-        </label>
-        <p className="mt-2 text-xs text-muted-foreground">این دسترسی فقط توسط مدیرکل فعلی قابل اعطا یا لغو است و اختیارات کامل Django را می‌دهد.</p>
-      </section>}
       <section className="rounded-2xl border border-destructive/30 bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-destructive" /><h2 className="font-semibold">محدودیت فعالیت کاربر</h2></div>
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
@@ -148,7 +141,7 @@ function AdminUserDetailPage() {
       </section>
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Clock3 className="h-5 w-5 text-primary" /><h2 className="font-semibold">تاریخچه تغییرات</h2></div>
-        {detail.data.history.length ? <div className="max-h-64 space-y-3 overflow-y-auto pl-2">{detail.data.history.slice(0, 5).map((item) => <div key={item.id} className="border-r-2 border-border pr-3"><p className="text-sm">{item.message}</p><p className="mt-1 text-xs text-muted-foreground">{item.actor} · {formatDate(item.created_at)}</p></div>)}</div> : <p className="text-sm text-muted-foreground">تاریخچه‌ای ثبت نشده است.</p>}
+        {detail.data.history.length ? <div className="max-h-28 space-y-2 overflow-y-auto pl-2">{detail.data.history.slice(0, 2).map((item) => <div key={item.id} className="border-r-2 border-border pr-2"><p className="text-xs leading-5">{item.message}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{item.actor} · {formatDate(item.created_at)}</p></div>)}</div> : <p className="text-sm text-muted-foreground">تاریخچه‌ای ثبت نشده است.</p>}
       </section>
       <div className="flex justify-end"><button type="submit" disabled={!canEdit || mutation.isPending} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button></div>
     </form>
