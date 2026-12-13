@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -12,6 +13,11 @@ export const Route = createFileRoute("/users/$username")({
 
 function PublicUserProfilePage() {
   const { username } = Route.useParams();
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const fetchProfile = useServerFn(getPublicProfile);
   const fetchOrders = useServerFn(getOrders);
   const { favorites, isLoading: favoritesLoading } = useFavorites();
@@ -85,7 +91,7 @@ function PublicUserProfilePage() {
                 </div>
               </div>
 
-              {isOwnProfile && currentUser?.is_blocked && <section role="status" className="mt-6 rounded-2xl border border-destructive/30 bg-destructive/5 p-4"><h2 className="font-bold text-destructive">حساب شما مسدود شده است</h2><p className="mt-2 text-sm leading-7 text-foreground">در حال حاضر امکان انجام فعالیت در سایت را ندارید. می‌توانید سایت را مشاهده کنید و اطلاعات شخصی و تنظیمات حساب خود را تغییر دهید.</p>{currentUser.blocked_until && <p className="mt-2 text-sm text-muted-foreground">پایان مسدودیت: {new Intl.DateTimeFormat("fa-IR", { dateStyle: "full", timeStyle: "short" }).format(new Date(currentUser.blocked_until))}</p>}{currentUser.block_reason && <p className="mt-2 text-sm text-muted-foreground">دلیل: {currentUser.block_reason}</p>}</section>}
+              {isOwnProfile && currentUser?.is_blocked && <section role="status" className="mt-6 rounded-2xl border border-destructive/30 bg-destructive/5 p-4"><h2 className="font-bold text-destructive">حساب شما مسدود شده است</h2><p className="mt-2 text-sm text-foreground">در حال حاضر امکان انجام فعالیت در سایت را ندارید.</p>{currentUser.blocked_until && (() => { const end = new Date(currentUser.blocked_until); const remaining = Math.max(0, end.getTime() - clockNow); const days = Math.floor(remaining / 86_400_000); const hours = Math.floor((remaining % 86_400_000) / 3_600_000); const minutes = Math.floor((remaining % 3_600_000) / 60_000); const number = (value: number) => new Intl.NumberFormat("fa-IR").format(value); const duration = [days ? `${number(days)} روز` : "", hours ? `${number(hours)} ساعت` : "", `${number(minutes)} دقیقه`].filter(Boolean).join(" و "); return <p className="mt-2 text-sm text-muted-foreground">پایان مسدودیت: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "full", timeStyle: "short" }).format(end)}{remaining > 0 ? ` · ${duration} مانده` : " · زمان مسدودیت به پایان رسیده است"}</p>; })()}{currentUser.block_reason && <p className="mt-2 text-sm text-muted-foreground">دلیل: {currentUser.block_reason}</p>}</section>}
 
               <section className="mt-8 border-t border-border pt-6">
                 <h2 className="text-sm font-bold text-foreground">درباره من</h2>
@@ -107,30 +113,16 @@ function PublicUserProfilePage() {
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><PencilLine className="h-5 w-5" /></span>
                   <span><span className="block text-sm font-bold">ویرایش اطلاعات کاربری</span><span className="mt-1 block text-xs text-muted-foreground">نام، تصویر و بایو</span></span>
                 </Link>
-                <a href="#my-orders" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 hover:bg-primary/5">
+                <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 hover:bg-primary/5">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-sky-500/10 text-sky-600"><Package className="h-5 w-5" /></span>
                   <span><span className="block text-sm font-bold">سفارش‌های من</span><span className="mt-1 block text-xs text-muted-foreground">{ordersQuery.data?.length ?? 0} سفارش</span></span>
-                </a>
-                <a href="#my-favorites" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 hover:bg-primary/5">
+                </div>
+                <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 hover:bg-primary/5">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-rose-500/10 text-rose-500"><Heart className="h-5 w-5" /></span>
                   <span><span className="block text-sm font-bold">علاقه‌مندی‌های من</span><span className="mt-1 block text-xs text-muted-foreground">{favorites.length} محصول</span></span>
-                </a>
+                </div>
               </div>
 
-              <section id="my-orders" className="scroll-mt-24 rounded-3xl border border-border bg-card p-5 sm:p-6">
-                <h2 className="flex items-center gap-2 text-lg font-bold"><Package className="h-5 w-5 text-primary" />سفارش‌های من</h2>
-                {ordersQuery.isPending ? <p className="mt-4 text-sm text-muted-foreground">در حال دریافت سفارش‌ها…</p> : ordersQuery.isError ? <p className="mt-4 text-sm text-destructive">دریافت سفارش‌ها ناموفق بود.</p> : ordersQuery.data?.length ? <div className="mt-4 space-y-3">
-                  {ordersQuery.data.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4">
-                    <div><p className="text-sm font-semibold">سفارش شماره {order.id}</p><p className="mt-1 text-xs text-muted-foreground">{order.created_at ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(order.created_at)) : "تاریخ ثبت نشده"} · {order.items?.length ?? 0} کالا</p></div>
-                    <div className="text-left"><p className="text-sm font-bold">{new Intl.NumberFormat("fa-IR").format(order.total)} تومان</p><p className="mt-1 text-xs text-muted-foreground">{({pending:"در انتظار پرداخت",confirmed:"تأیید شده",processing:"در حال پردازش",shipped:"ارسال شده",delivered:"تحویل شده",cancelled:"لغو شده"} as Record<string,string>)[order.status || "pending"] || order.status}</p></div>
-                  </div>)}
-                </div> : <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">هنوز سفارشی ثبت نکرده‌اید.</p>}
-              </section>
-
-              <section id="my-favorites" className="scroll-mt-24 rounded-3xl border border-border bg-card p-5 sm:p-6">
-                <h2 className="flex items-center gap-2 text-lg font-bold"><Heart className="h-5 w-5 text-rose-500" />علاقه‌مندی‌های من</h2>
-                {favoritesLoading ? <p className="mt-4 text-sm text-muted-foreground">در حال دریافت علاقه‌مندی‌ها…</p> : favorites.length ? <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">{favorites.map((product) => <ProductCard key={product.id} product={product} compact />)}</div> : <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌اید.</p>}
-              </section>
             </section>
           )}
           </>
