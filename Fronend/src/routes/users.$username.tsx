@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, CalendarDays, UserRound, Settings2 } from "lucide-react";
-import { getArticleCmsCapabilities, getCurrentUser, getPublicProfile } from "@/lib/shop/api";
+import { ArrowRight, CalendarDays, UserRound, Settings2, Heart, Package, PencilLine } from "lucide-react";
+import { getArticleCmsCapabilities, getCurrentUser, getOrders, getPublicProfile } from "@/lib/shop/api";
+import { useFavorites } from "@/hooks/use-favorites";
+import { ProductCard } from "@/components/shop/ProductCard";
 
 export const Route = createFileRoute("/users/$username")({
   component: PublicUserProfilePage,
@@ -11,6 +13,8 @@ export const Route = createFileRoute("/users/$username")({
 function PublicUserProfilePage() {
   const { username } = Route.useParams();
   const fetchProfile = useServerFn(getPublicProfile);
+  const fetchOrders = useServerFn(getOrders);
+  const { favorites, isLoading: favoritesLoading } = useFavorites();
   const { data: profile, isPending, isError } = useQuery({
     queryKey: ["public-profile", username],
     queryFn: () => fetchProfile({ data: { username } }),
@@ -18,6 +22,7 @@ function PublicUserProfilePage() {
   });
   const { data: currentUser } = useQuery({ queryKey: ["auth", "me"], queryFn: () => getCurrentUser(), staleTime: 60_000 });
   const isOwnProfile = !!currentUser && currentUser.username.toLowerCase() === username.toLowerCase();
+  const ordersQuery = useQuery({ queryKey: ["orders"], queryFn: () => fetchOrders(), enabled: isOwnProfile, staleTime: 30_000 });
   const { data: capabilities } = useQuery({
     queryKey: ["cms", "capabilities"],
     queryFn: () => getArticleCmsCapabilities(),
@@ -94,6 +99,39 @@ function PublicUserProfilePage() {
               </div>
             </div>
           </article>
+          {isOwnProfile && (
+            <section className="mt-6 space-y-6">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Link to="/edit-profile" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 hover:bg-primary/5">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><PencilLine className="h-5 w-5" /></span>
+                  <span><span className="block text-sm font-bold">ویرایش اطلاعات کاربری</span><span className="mt-1 block text-xs text-muted-foreground">نام، تصویر و بایو</span></span>
+                </Link>
+                <a href="#my-orders" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 hover:bg-primary/5">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-sky-500/10 text-sky-600"><Package className="h-5 w-5" /></span>
+                  <span><span className="block text-sm font-bold">سفارش‌های من</span><span className="mt-1 block text-xs text-muted-foreground">{ordersQuery.data?.length ?? 0} سفارش</span></span>
+                </a>
+                <a href="#my-favorites" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 hover:bg-primary/5">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-rose-500/10 text-rose-500"><Heart className="h-5 w-5" /></span>
+                  <span><span className="block text-sm font-bold">علاقه‌مندی‌های من</span><span className="mt-1 block text-xs text-muted-foreground">{favorites.length} محصول</span></span>
+                </a>
+              </div>
+
+              <section id="my-orders" className="scroll-mt-24 rounded-3xl border border-border bg-card p-5 sm:p-6">
+                <h2 className="flex items-center gap-2 text-lg font-bold"><Package className="h-5 w-5 text-primary" />سفارش‌های من</h2>
+                {ordersQuery.isPending ? <p className="mt-4 text-sm text-muted-foreground">در حال دریافت سفارش‌ها…</p> : ordersQuery.isError ? <p className="mt-4 text-sm text-destructive">دریافت سفارش‌ها ناموفق بود.</p> : ordersQuery.data?.length ? <div className="mt-4 space-y-3">
+                  {ordersQuery.data.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4">
+                    <div><p className="text-sm font-semibold">سفارش شماره {order.id}</p><p className="mt-1 text-xs text-muted-foreground">{order.created_at ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(order.created_at)) : "تاریخ ثبت نشده"} · {order.items?.length ?? 0} کالا</p></div>
+                    <div className="text-left"><p className="text-sm font-bold">{new Intl.NumberFormat("fa-IR").format(order.total)} تومان</p><p className="mt-1 text-xs text-muted-foreground">{({pending:"در انتظار پرداخت",confirmed:"تأیید شده",processing:"در حال پردازش",shipped:"ارسال شده",delivered:"تحویل شده",cancelled:"لغو شده"} as Record<string,string>)[order.status || "pending"] || order.status}</p></div>
+                  </div>)}
+                </div> : <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">هنوز سفارشی ثبت نکرده‌اید.</p>}
+              </section>
+
+              <section id="my-favorites" className="scroll-mt-24 rounded-3xl border border-border bg-card p-5 sm:p-6">
+                <h2 className="flex items-center gap-2 text-lg font-bold"><Heart className="h-5 w-5 text-rose-500" />علاقه‌مندی‌های من</h2>
+                {favoritesLoading ? <p className="mt-4 text-sm text-muted-foreground">در حال دریافت علاقه‌مندی‌ها…</p> : favorites.length ? <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">{favorites.map((product) => <ProductCard key={product.id} product={product} compact />)}</div> : <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌اید.</p>}
+              </section>
+            </section>
+          )}
         )}
       </div>
     </div>
