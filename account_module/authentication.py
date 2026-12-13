@@ -13,6 +13,7 @@ class VersionedJWTAuthentication(JWTAuthentication):
             "/api/v1/auth/change-pass/",
             "/api/v1/auth/logout/",
             "/api/v1/auth/token/refresh/",
+            "/api/v1/products/favorites/",
             "/api/token/refresh/",
         }
         if (
