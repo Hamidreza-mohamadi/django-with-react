@@ -173,9 +173,15 @@ def _revoke_user_refresh_tokens(user):
 
 
 class CmsUserPagination(PageNumberPagination):
-    page_size = 10
+    page_size = 5
     page_size_query_param = "page_size"
-    max_page_size = 10
+    max_page_size = 5
+
+
+class CmsUserHistoryPagination(PageNumberPagination):
+    page_size = 5
+    page_size_query_param = "page_size"
+    max_page_size = 5
 
 
 class ArticleCmsUserManagementView(APIView):
@@ -199,6 +205,10 @@ class ArticleCmsUserManagementView(APIView):
             query = query.filter(is_staff=True, is_superuser=False).exclude(groups__name__in=CMS_MANAGED_ROLE_NAMES)
         elif selected_role == "ordinary":
             query = query.filter(is_staff=False, is_superuser=False).exclude(groups__name__in=CMS_MANAGED_ROLE_NAMES)
+        elif selected_role == "blocked":
+            query = query.filter(is_blocked=True).filter(Q(blocked_until__isnull=True) | Q(blocked_until__gt=timezone.now()))
+        elif selected_role == "inactive":
+            query = query.filter(is_active=False)
         else:
             role = next((item for item in roles if str(item["id"]) == selected_role), None)
             if role is None:
@@ -223,14 +233,17 @@ class ArticleCmsUserManagementDetailView(APIView):
         content_type = ContentType.objects.get_for_model(target)
         history = LogEntry.objects.filter(
             content_type=content_type, object_id=str(target.pk)
-        ).select_related("user").order_by("-action_time")[:5]
+        ).select_related("user").order_by("-action_time", "-id")
+        history_paginator = CmsUserHistoryPagination()
+        history_page = history_paginator.paginate_queryset(history, request, view=self)
+        history_response = history_paginator.get_paginated_response([{
+            "id": item.pk, "actor": item.user.get_username(),
+            "action": item.get_action_flag_display(),
+            "message": item.get_change_message(), "created_at": item.action_time,
+        } for item in history_page])
         return Response({
             "user": _cms_user_payload(target),
-            "history": [{
-                "id": item.pk, "actor": item.user.get_username(),
-                "action": item.get_action_flag_display(),
-                "message": item.get_change_message(), "created_at": item.action_time,
-            } for item in history],
+            "history": history_response.data,
         })
 
     @transaction.atomic
