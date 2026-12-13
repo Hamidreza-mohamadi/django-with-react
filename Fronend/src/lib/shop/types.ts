@@ -157,6 +157,9 @@ export interface User {
   last_name?: string;
   avatar?: string | null;
   about_user?: string | null;
+  is_blocked?: boolean;
+  blocked_until?: string | null;
+  block_reason?: string;
 }
 
 export interface LoginCredentials {
