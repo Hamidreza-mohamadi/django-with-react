@@ -872,9 +872,15 @@ export interface CmsUsersPage {
   roles: CmsRoleOption[];
   role: string;
 }
+export interface CmsUserHistoryPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: { id: number; actor: string; action: string; message: string; created_at: string }[];
+}
 export interface CmsUserDetailResponse {
   user: CmsManagedUser;
-  history: { id: number; actor: string; action: string; message: string; created_at: string }[];
+  history: CmsUserHistoryPage;
 }
 export const getCmsUsers = createServerFn({ method: "GET" })
   .validator((data: { search?: string; role: string; page?: number }) => data)
@@ -885,8 +891,13 @@ export const getCmsUsers = createServerFn({ method: "GET" })
     return djangoFetch<CmsUsersPage>(`/articles/manage/users/?${params.toString()}`);
   });
 export const getCmsUserDetail = createServerFn({ method: "GET" })
-  .validator((data: { userId: number }) => data)
-  .handler(async ({ data }) => djangoFetch<CmsUserDetailResponse>(`/articles/manage/users/${data.userId}/`));
+  .validator((data: { userId: number; historyPage?: number }) => data)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams();
+    if (data.historyPage) params.set("page", String(data.historyPage));
+    const query = params.toString();
+    return djangoFetch<CmsUserDetailResponse>(`/articles/manage/users/${data.userId}/${query ? `?${query}` : ""}`);
+  });
 export const updateCmsUser = createServerFn({ method: "POST" })
   .validator((data: { userId: number; role: number | null; first_name: string; last_name: string; email: string; is_superuser?: boolean; is_admin?: boolean; manage_users?: boolean; manage_comments?: boolean; new_password?: string; is_blocked?: boolean; blocked_until?: string | null; block_reason?: string }) => data)
   .handler(async ({ data }) => djangoFetch<CmsManagedUser>(`/articles/manage/users/${data.userId}/`, {
