@@ -358,9 +358,7 @@ class ArticleCmsUserManagementDetailView(APIView):
             if changed:
                 target.save(update_fields=["is_blocked", "blocked_until", "block_reason"])
                 changes.append("مسدودیت فعالیت " + ("فعال شد" if blocked else "لغو شد"))
-                if blocked:
-                    _revoke_user_refresh_tokens(target)
-                    sessions_revoked = True
+                # Keep the user signed in: blocked accounts retain read-only access.
 
         if "is_active" in request.data:
             value = request.data["is_active"]
