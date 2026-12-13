@@ -6,6 +6,7 @@ import { getArticleCmsCapabilities, getCmsUsers, type CmsRoleOption } from "@/li
 
 export const Route = createFileRoute("/_authenticated/admin-users")({ component: AdminUsersPage });
 type UserGroup = { key: string; title: string; description: string };
+const userCardGridClass = "grid w-full min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(4,minmax(0,1fr))]";
 
 function UserGroupSection({ group, search }: { group: UserGroup; search: string }) {
   const query = useInfiniteQuery({
@@ -63,11 +64,11 @@ function AdminUsersPage() {
     {bootstrap.isError && <div role="alert" className="mb-4 rounded-xl border border-destructive/30 p-3 text-xs">{bootstrap.error.message}</div>}
     <section className="rounded-2xl border border-primary/20 bg-card p-3 shadow-sm sm:p-4">
       <div className="mb-3 flex items-center gap-2 border-b border-border pb-3"><Shield className="h-4 w-4 text-primary" /><div><h2 className="text-sm font-bold">مدیران و اعضای تیم مدیریت</h2><p className="mt-1 text-[11px] text-muted-foreground">حساب‌های مدیرکل و کاربران دارای نقش مدیریتی</p></div></div>
-      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4">{groups.map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
+      <div className={userCardGridClass}>{groups.map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
     </section>
-    <section className="mt-4 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+    <section data-section="other-users" className="mt-4 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
       <div className="mb-3 flex items-center gap-2 border-b border-border pb-3"><UserRound className="h-4 w-4 text-muted-foreground" /><div><h2 className="text-sm font-bold">سایر کاربران</h2><p className="mt-1 text-[11px] text-muted-foreground">کاربران عادی، حساب‌های مسدودشده و حساب‌های غیرفعال</p></div></div>
-      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4">
+      <div className={userCardGridClass}>
         <UserGroupSection group={{ key: "ordinary", title: "کاربران عادی", description: "کاربران بدون نقش مدیریتی و دسترسی ادمین" }} search={search} />
         <UserGroupSection group={{ key: "blocked", title: "کاربران مسدودشده", description: "حساب‌هایی که محدودیت فعالیت فعال دارند" }} search={search} />
         <UserGroupSection group={{ key: "inactive", title: "کاربران غیرفعال", description: "حساب‌هایی که وضعیت فعال ندارند" }} search={search} />
