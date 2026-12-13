@@ -12,6 +12,8 @@ class VersionedJWTAuthentication(JWTAuthentication):
             "/api/v1/auth/edit-profile/",
             "/api/v1/auth/change-pass/",
             "/api/v1/auth/logout/",
+            "/api/v1/auth/token/refresh/",
+            "/api/token/refresh/",
         }
         if (
             request.method not in ("GET", "HEAD", "OPTIONS")
