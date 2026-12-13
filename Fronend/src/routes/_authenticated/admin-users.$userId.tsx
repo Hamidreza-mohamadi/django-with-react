@@ -54,7 +54,7 @@ function AdminUserDetailPage() {
   const canEditTarget = !!user && (!isSelf || !!capabilities.data?.permissions.is_superuser) && (!user.is_superuser || !!capabilities.data?.permissions.is_superuser) && !(isCurrentContentManager && isTargetContentManager && !isSelf);
   const canEditBasics = canEditTarget || isSelf;
   const mutation = useMutation({
-    mutationFn: () => updateCmsUser({ data: isSelf
+    mutationFn: () => updateCmsUser({ data: isSelf && !capabilities.data?.permissions.is_superuser
       ? { userId: id, first_name: firstName, last_name: lastName, ...(newPassword ? { new_password: newPassword } : {}) }
       : { userId: id, first_name: firstName, last_name: lastName, email, role: isAdmin ? role : null, is_admin: isAdmin, manage_users: isAdmin && manageUsers, manage_comments: isAdmin && manageComments, ...(capabilities.data?.permissions.is_superuser ? { is_superuser: isSuperuser } : {}), ...(newPassword ? { new_password: newPassword } : {}), is_blocked: isBlocked, blocked_until: isBlocked && blockUntil ? new Date(blockUntil).toISOString() : null, block_reason: isBlocked ? blockReason : "" } }),
     onSuccess: async () => {
@@ -122,7 +122,7 @@ function AdminUserDetailPage() {
           </div>}
         </>}
       </section>}
-      {!isSelf && <section className="rounded-2xl border border-destructive/30 bg-card p-5">
+      {(!isSelf || capabilities.data.permissions.is_superuser) && <section className="rounded-2xl border border-destructive/30 bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-destructive" /><h2 className="font-semibold">محدودیت فعالیت کاربر</h2></div>
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
           <input type="checkbox" checked={isBlocked} onChange={(event) => { setIsBlocked(event.target.checked); if (!event.target.checked) { setBlockUntil(""); setBlockReason(""); } }} disabled={!canEditTarget} className="h-4 w-4 accent-destructive" />
