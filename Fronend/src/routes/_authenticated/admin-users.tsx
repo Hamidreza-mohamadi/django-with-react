@@ -21,16 +21,16 @@ function UserGroupSection({ group, search }: { group: UserGroup; search: string 
       <div className="min-w-0"><h2 className="truncate text-sm font-bold">{group.title}</h2><p className="mt-1 truncate text-[11px] text-muted-foreground">{group.description}</p></div>
       <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[11px] tabular-nums">{total.toLocaleString("fa-IR")}</span>
     </div>
-    <div className="min-h-[360px]">
+    <div>
       {query.isLoading ? <div className="p-5 text-center text-xs text-muted-foreground">در حال دریافت فهرست…</div> :
         query.isError ? <div className="flex items-center justify-between p-4 text-xs text-destructive"><span>{query.error.message}</span><button onClick={() => query.refetch()} aria-label="تلاش دوباره"><RefreshCw className="h-4 w-4" /></button></div> :
-        users.length ? <div className="divide-y divide-border">{users.map((user) => <Link key={user.id} to="/admin-users/$userId" params={{ userId: String(user.id) }} className="flex min-h-9 items-center gap-1.5 px-2 py-1.5 transition hover:bg-muted/50">
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><UserRound className="h-3 w-3" /></span>
-          <span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-semibold">{[user.first_name, user.last_name].filter(Boolean).join(" ") || user.username}</span><span className="block truncate text-[9px] text-muted-foreground" dir="ltr">{user.email || user.username}</span></span>
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 rotate-180 text-muted-foreground" />
+        users.length ? <div className="max-h-52 overflow-y-auto divide-y divide-border">{users.map((user) => <Link key={user.id} to="/admin-users/$userId" params={{ userId: String(user.id) }} className="flex min-h-8 items-center gap-1.5 px-2 py-1 transition hover:bg-muted/50">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><UserRound className="h-2.5 w-2.5" /></span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold">{[user.first_name, user.last_name].filter(Boolean).join(" ") || user.username}</span><span className="block truncate text-[8px] text-muted-foreground" dir="ltr">{user.email || user.username}</span></span>
+          <ArrowRight className="h-3 w-3 shrink-0 rotate-180 text-muted-foreground" />
         </Link>)}</div> : <p className="p-5 text-center text-xs text-muted-foreground">کاربری در این بخش پیدا نشد.</p>}
     </div>
-    {query.hasNextPage && <div className="mt-auto border-t border-border p-2 text-center"><button onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 disabled:opacity-50"><ChevronDown className="h-3.5 w-3.5" />{query.isFetchingNextPage ? "در حال دریافت…" : "نمایش ۱۰ کاربر بیشتر"}</button></div>}
+    {query.hasNextPage && <div className="mt-auto border-t border-border p-1.5 text-center"><button onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-primary/5 disabled:opacity-50"><ChevronDown className="h-3.5 w-3.5" />{query.isFetchingNextPage ? "در حال دریافت…" : "نمایش ۵ کاربر بیشتر"}</button></div>}
   </section>;
 }
 
@@ -50,8 +50,7 @@ function AdminUsersPage() {
   const groups: UserGroup[] = [
     { key: "superuser", title: "مدیرکل‌های سیستم", description: "حساب‌های دارای دسترسی کامل Django" },
     ...orderedRoles.map((role) => ({ key: String(role.id), title: role.name, description: "کاربران دارای این نقش مدیریتی" })),
-    { key: "admin", title: "ادمین‌های ساده", description: "ادمین‌های بدون نقش و دسترسی تکمیلی" },
-    { key: "ordinary", title: "کاربران عادی", description: "کاربران بدون نقش مدیریتی" },
+    { key: "admin", title: "ادمین‌های ساده", description: "ادمین‌های بدون نقش مدیریتی" },
   ];
   if (capabilities.isLoading || (capabilities.data?.permissions.manage_roles && bootstrap.isLoading)) return <main dir="rtl" className="mx-auto max-w-7xl p-8 text-sm text-muted-foreground">در حال دریافت اطلاعات کاربران…</main>;
   if (!capabilities.data?.permissions.manage_roles) return <main dir="rtl" className="mx-auto max-w-3xl p-8"><div className="rounded-2xl border border-destructive/30 bg-card p-6 text-sm">شما اجازه مدیریت کاربران را ندارید.</div></main>;
@@ -65,9 +64,9 @@ function AdminUsersPage() {
       <div className="mb-3 flex items-center gap-2 border-b border-border pb-3"><Shield className="h-4 w-4 text-primary" /><div><h2 className="text-sm font-bold">مدیران و اعضای تیم مدیریت</h2><p className="mt-1 text-[11px] text-muted-foreground">حساب‌های مدیرکل و کاربران دارای نقش مدیریتی</p></div></div>
       <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4">{groups.filter((group) => group.key !== "ordinary").map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
     </section>
-    <section className="mt-5 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
-      <div className="mb-3 flex items-center gap-2 border-b border-border pb-3"><UserRound className="h-4 w-4 text-muted-foreground" /><div><h2 className="text-sm font-bold">کاربران عادی</h2><p className="mt-1 text-[11px] text-muted-foreground">حساب‌هایی که نقش مدیریتی ندارند</p></div></div>
-      <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{groups.filter((group) => group.key === "ordinary").map((group) => <UserGroupSection key={group.key} group={group} search={search} />)}</div>
+    <section className="mt-4 grid grid-cols-1 items-start gap-2 sm:grid-cols-2">
+      <UserGroupSection group={{ key: "blocked", title: "کاربران مسدودشده", description: "حساب‌هایی که محدودیت فعالیت فعال دارند" }} search={search} />
+      <UserGroupSection group={{ key: "inactive", title: "کاربران غیرفعال", description: "حساب‌هایی که وضعیت فعال ندارند" }} search={search} />
     </section>
   </div></main>;
 }
