@@ -21,6 +21,9 @@ function AdminUserDetailPage() {
   const [isSuperuser, setIsSuperuser] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [blockUntil, setBlockUntil] = useState("");
+  const [blockReason, setBlockReason] = useState("");
   const [message, setMessage] = useState("");
   const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities(), staleTime: 60_000, retry: 2, refetchOnWindowFocus: false });
   const currentUser = useQuery({ queryKey: ["auth", "me"], queryFn: () => getCurrentUser() });
@@ -37,6 +40,9 @@ function AdminUserDetailPage() {
     setManageUsers(user.manage_users);
     setManageComments(user.manage_comments);
     setIsSuperuser(user.is_superuser);
+    setIsBlocked(user.is_blocked);
+    setBlockUntil(user.blocked_until ? new Date(new Date(user.blocked_until).getTime() - new Date(user.blocked_until).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+    setBlockReason(user.block_reason || "");
     setNewPassword("");
     setConfirmPassword("");
     setMessage("");
@@ -44,7 +50,7 @@ function AdminUserDetailPage() {
   const isSelf = user?.id === currentUser.data?.id;
   const canEdit = !!user && !isSelf && (!user.is_superuser || !!capabilities.data?.permissions.is_superuser);
   const mutation = useMutation({
-    mutationFn: () => updateCmsUser({ data: { userId: id, first_name: firstName, last_name: lastName, email, role: isAdmin ? role : null, is_admin: isAdmin, manage_users: isAdmin && manageUsers, manage_comments: isAdmin && manageComments, ...(capabilities.data?.permissions.is_superuser ? { is_superuser: isSuperuser } : {}), ...(newPassword ? { new_password: newPassword } : {}) } }),
+    mutationFn: () => updateCmsUser({ data: { userId: id, first_name: firstName, last_name: lastName, email, role: isAdmin ? role : null, is_admin: isAdmin, manage_users: isAdmin && manageUsers, manage_comments: isAdmin && manageComments, ...(capabilities.data?.permissions.is_superuser ? { is_superuser: isSuperuser } : {}), ...(newPassword ? { new_password: newPassword } : {}), is_blocked: isBlocked, blocked_until: isBlocked && blockUntil ? new Date(blockUntil).toISOString() : null, block_reason: isBlocked ? blockReason : "" } }),
     onSuccess: async () => {
       setMessage("اطلاعات کاربر با موفقیت ذخیره شد.");
       setNewPassword("");
@@ -116,6 +122,21 @@ function AdminUserDetailPage() {
         </label>
         <p className="mt-2 text-xs text-muted-foreground">این دسترسی فقط توسط مدیرکل فعلی قابل اعطا یا لغو است و اختیارات کامل Django را می‌دهد.</p>
       </section>}
+      <section className="rounded-2xl border border-destructive/30 bg-card p-5">
+        <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-destructive" /><h2 className="font-semibold">محدودیت فعالیت کاربر</h2></div>
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
+          <input type="checkbox" checked={isBlocked} onChange={(event) => { setIsBlocked(event.target.checked); if (!event.target.checked) { setBlockUntil(""); setBlockReason(""); } }} disabled={!canEdit} className="h-4 w-4 accent-destructive" />
+          مسدودکردن فعالیت این کاربر
+        </label>
+        {isBlocked && <>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="space-y-2 text-sm"><span>نوع مسدودیت</span><select value={blockUntil ? "temporary" : "permanent"} onChange={(event) => setBlockUntil(event.target.value === "permanent" ? "" : new Date(Date.now() + 86400000).toISOString().slice(0, 16))} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="permanent">دائم تا لغو دستی</option><option value="temporary">موقت تا تاریخ مشخص</option></select></label>
+            {blockUntil && <label className="space-y-2 text-sm"><span>پایان مسدودیت</span><input type="datetime-local" value={blockUntil} onChange={(event) => setBlockUntil(event.target.value)} min={new Date().toISOString().slice(0, 16)} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>}
+          </div>
+          <label className="mt-4 block space-y-2 text-sm"><span>دلیل مسدودیت (برای نمایش به کاربر)</span><textarea value={blockReason} onChange={(event) => setBlockReason(event.target.value)} maxLength={500} disabled={!canEdit} className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2.5" placeholder="مثلاً نقض قوانین گفتگو" /></label>
+        </>}
+        <p className="mt-3 text-xs text-muted-foreground">کاربر همچنان می‌تواند سایت را مشاهده کند و پروفایل، بایو و تنظیمات حسابش را تغییر دهد؛ سایر درخواست‌های تغییردهنده از سمت سرور رد می‌شوند.</p>
+      </section>
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">تغییر رمز عبور</h2></div>
         <div className="grid gap-4 sm:grid-cols-2">
