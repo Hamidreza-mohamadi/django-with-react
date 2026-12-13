@@ -52,6 +52,7 @@ function AdminUsersPage() {
     { key: "superuser", title: "مدیرکل‌های سیستم", description: "حساب‌های دارای دسترسی کامل Django" },
     ...orderedRoles.map((role) => ({ key: String(role.id), title: role.name, description: "کاربران دارای این نقش مدیریتی" })),
     { key: "admin", title: "ادمین‌های ساده", description: "ادمین‌های بدون نقش مدیریتی" },
+    { key: "ordinary", title: "کاربران عادی", description: "کاربران بدون نقش مدیریتی و دسترسی ادمین" },
   ];
   if (capabilities.isLoading || (capabilities.data?.permissions.manage_roles && bootstrap.isLoading)) return <main dir="rtl" className="mx-auto max-w-7xl p-8 text-sm text-muted-foreground">در حال دریافت اطلاعات کاربران…</main>;
   if (!capabilities.data?.permissions.manage_roles) return <main dir="rtl" className="mx-auto max-w-3xl p-8"><div className="rounded-2xl border border-destructive/30 bg-card p-6 text-sm">شما اجازه مدیریت کاربران را ندارید.</div></main>;
