@@ -243,7 +243,7 @@ class ArticleCmsUserManagementDetailView(APIView):
         target_is_content_manager = target.groups.filter(name=CONTENT_MANAGER_GROUP_NAME).exists()
         if target.is_superuser and not request.user.is_superuser:
             raise PermissionDenied("حساب مدیرکل سیستم فقط توسط مدیرکل قابل تغییر است.")
-        if requester_is_content_manager and target_is_content_manager and not request.user.is_superuser:
+        if requester_is_content_manager and target_is_content_manager and target.pk != request.user.pk and not request.user.is_superuser:
             raise PermissionDenied("مدیر محتوا اجازه ویرایش حساب مدیر محتوای دیگر را ندارد.")
         previous_role_names = set(target.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).values_list("name", flat=True))
         protected_self_fields = (
@@ -251,7 +251,7 @@ class ArticleCmsUserManagementDetailView(APIView):
             "is_superuser", "manage_users", "manage_comments", "revoke_sessions",
             "is_blocked", "blocked_until", "block_reason",
         )
-        if target.pk == request.user.pk and any(key in request.data for key in protected_self_fields):
+        if target.pk == request.user.pk and not request.user.is_superuser and any(key in request.data for key in protected_self_fields):
             raise ValidationError("در حساب خودتان فقط تغییر نام، نام خانوادگی و رمز عبور مجاز است.")
 
         changes = []
