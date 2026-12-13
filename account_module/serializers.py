@@ -4,6 +4,7 @@ from account_module.models import User
 
 class UserSerializer(serializers.ModelSerializer):
     avatar = serializers.ImageField(required=False, allow_null=True)
+    is_blocked = serializers.BooleanField(source="is_currently_blocked", read_only=True)
     class Meta:
         model = User
         fields = ("id", "username", "email", "first_name", "last_name", "avatar", "about_user", "is_blocked", "blocked_until", "block_reason")
