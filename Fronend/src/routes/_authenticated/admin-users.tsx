@@ -28,9 +28,10 @@ function UserGroupSection({ group, search }: { group: UserGroup; search: string 
           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><UserRound className="h-2.5 w-2.5" /></span>
           <span className="min-w-0 flex-1"><span className="block truncate text-[10px] font-semibold">{[user.first_name, user.last_name].filter(Boolean).join(" ") || user.username}</span><span className="block truncate text-[8px] text-muted-foreground" dir="ltr">{user.email || user.username}</span></span>
           <ArrowRight className="h-3 w-3 shrink-0 rotate-180 text-muted-foreground" />
-        </Link>)}</div> : <p className="p-5 text-center text-xs text-muted-foreground">کاربری در این بخش پیدا نشد.</p>}
+        </Link>)}
+          {query.hasNextPage && <div className="border-t border-border p-1.5 text-center"><button onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-primary/5 disabled:opacity-50"><ChevronDown className="h-3.5 w-3.5" />{query.isFetchingNextPage ? "در حال دریافت…" : "نمایش ۵ کاربر بیشتر"}</button></div>}
+        </div> : <p className="p-5 text-center text-xs text-muted-foreground">کاربری در این بخش پیدا نشد.</p>}
     </div>
-    {query.hasNextPage && <div className="mt-auto border-t border-border p-1.5 text-center"><button onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-primary/5 disabled:opacity-50"><ChevronDown className="h-3.5 w-3.5" />{query.isFetchingNextPage ? "در حال دریافت…" : "نمایش ۵ کاربر بیشتر"}</button></div>}
   </section>;
 }
 
