@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import generics, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -145,6 +146,9 @@ def _cms_user_payload(user):
         "first_name": user.first_name,
         "last_name": user.last_name,
         "is_active": user.is_active,
+        "is_blocked": user.is_currently_blocked,
+        "blocked_until": user.blocked_until,
+        "block_reason": user.block_reason,
         "is_admin": user.is_staff or user.groups.filter(name__in=CMS_MANAGED_ROLE_NAMES).exists(),
         "is_superuser": user.is_superuser,
         "manage_users": user.user_permissions.filter(codename="manage_article_roles", content_type__app_label="article_module").exists(),
@@ -322,6 +326,41 @@ class ArticleCmsUserManagementDetailView(APIView):
                 target.is_superuser = value
                 target.save(update_fields=["is_superuser"])
                 changes.append("دسترسی مدیرکل سیستم " + ("فعال شد" if value else "لغو شد"))
+
+        if any(field in request.data for field in ("is_blocked", "blocked_until", "block_reason")):
+            if target.pk == request.user.pk:
+                raise ValidationError("نمی‌توانید حساب خودتان را مسدود کنید.")
+            blocked = request.data.get("is_blocked", target.is_blocked)
+            if not isinstance(blocked, bool):
+                raise ValidationError({"is_blocked": "مقدار باید true یا false باشد."})
+            until_value = request.data.get("blocked_until", target.blocked_until)
+            if isinstance(until_value, str):
+                until_value = parse_datetime(until_value)
+                if until_value is None:
+                    raise ValidationError({"blocked_until": "تاریخ و ساعت پایان معتبر نیست."})
+                if timezone.is_naive(until_value):
+                    until_value = timezone.make_aware(until_value, timezone.get_current_timezone())
+            if until_value == "":
+                until_value = None
+            if blocked and until_value is not None and until_value <= timezone.now():
+                raise ValidationError({"blocked_until": "زمان پایان مسدودیت باید در آینده باشد."})
+            reason = request.data.get("block_reason", target.block_reason)
+            if not isinstance(reason, str) or len(reason) > 500:
+                raise ValidationError({"block_reason": "دلیل مسدودیت حداکثر ۵۰۰ نویسه است."})
+            changed = (
+                target.is_blocked != blocked
+                or target.blocked_until != (until_value if blocked else None)
+                or target.block_reason != (reason.strip() if blocked else "")
+            )
+            target.is_blocked = blocked
+            target.blocked_until = until_value if blocked else None
+            target.block_reason = reason.strip() if blocked else ""
+            if changed:
+                target.save(update_fields=["is_blocked", "blocked_until", "block_reason"])
+                changes.append("مسدودیت فعالیت " + ("فعال شد" if blocked else "لغو شد"))
+                if blocked:
+                    _revoke_user_refresh_tokens(target)
+                    sessions_revoked = True
 
         if "is_active" in request.data:
             value = request.data["is_active"]
