@@ -849,6 +849,9 @@ export interface CmsManagedUser {
   first_name: string;
   last_name: string;
   is_active: boolean;
+  is_blocked: boolean;
+  blocked_until: string | null;
+  block_reason: string;
   is_admin: boolean;
   is_superuser: boolean;
   manage_users: boolean;
@@ -885,7 +888,7 @@ export const getCmsUserDetail = createServerFn({ method: "GET" })
   .validator((data: { userId: number }) => data)
   .handler(async ({ data }) => djangoFetch<CmsUserDetailResponse>(`/articles/manage/users/${data.userId}/`));
 export const updateCmsUser = createServerFn({ method: "POST" })
-  .validator((data: { userId: number; role: number | null; first_name: string; last_name: string; email: string; is_superuser?: boolean; is_admin?: boolean; manage_users?: boolean; manage_comments?: boolean; new_password?: string }) => data)
+  .validator((data: { userId: number; role: number | null; first_name: string; last_name: string; email: string; is_superuser?: boolean; is_admin?: boolean; manage_users?: boolean; manage_comments?: boolean; new_password?: string; is_blocked?: boolean; blocked_until?: string | null; block_reason?: string }) => data)
   .handler(async ({ data }) => djangoFetch<CmsManagedUser>(`/articles/manage/users/${data.userId}/`, {
     method: "PATCH",
     body: JSON.stringify({
@@ -895,6 +898,9 @@ export const updateCmsUser = createServerFn({ method: "POST" })
       ...(data.manage_users === undefined ? {} : { manage_users: data.manage_users }),
       ...(data.manage_comments === undefined ? {} : { manage_comments: data.manage_comments }),
       ...(data.new_password ? { new_password: data.new_password } : {}),
+      ...(data.is_blocked === undefined ? {} : { is_blocked: data.is_blocked }),
+      ...(data.blocked_until === undefined ? {} : { blocked_until: data.blocked_until }),
+      ...(data.block_reason === undefined ? {} : { block_reason: data.block_reason }),
     }),
   }));
 
