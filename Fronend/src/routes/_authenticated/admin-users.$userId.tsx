@@ -86,8 +86,8 @@ function AdminUserDetailPage() {
         <h2 className="mb-4 font-semibold">اطلاعات پایه</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-2 text-sm"><span>نام</span><input value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!canEditBasics} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" /></label>
-          <label className="space-y-2 text-sm"><span>نام خانوادگی</span><input value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" /></label>
-          <label className="space-y-2 text-sm"><span>ایمیل</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" /></label>
+          <label className="space-y-2 text-sm"><span>نام خانوادگی</span><input value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!canEditBasics} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" /></label>
+          <label className="space-y-2 text-sm"><span>ایمیل</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={!canEditTarget} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" /></label>
           <label className="space-y-2 text-sm"><span>نام کاربری</span><input value={user.username} readOnly className="w-full rounded-lg border border-border bg-muted px-3 py-2.5 text-muted-foreground" dir="ltr" /></label>
         </div>
         <div className="mt-4 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><p>تاریخ عضویت: {formatDate(user.date_joined)}</p><p>آخرین ورود: {formatDate(user.last_login)}</p></div>
@@ -103,20 +103,20 @@ function AdminUserDetailPage() {
           <div className="mt-4 border-t border-border pt-4">
             <h3 className="mb-3 text-sm font-semibold">نقش مدیریتی (اختیاری)</h3>
             <div className="grid gap-2 sm:grid-cols-2">
-              {!user.is_superuser && <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="role" checked={role === null} onChange={() => { const wasManager = rolesQuery.data?.roles.some((item) => item.id === role && item.name === "مدیر محتوا"); setRole(null); if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEdit} className="accent-primary" />ادمین ساده، بدون نقش</label>}
-              {!user.is_superuser && rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => { const wasManager = rolesQuery.data?.roles.some((current) => current.id === role && current.name === "مدیر محتوا"); setRole(item.id); if (item.name === "مدیر محتوا") { setManageUsers(true); setManageComments(true); } else if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEdit} className="accent-primary" />{item.name}</label>)}
-              {capabilities.data.permissions.is_superuser && !isSelf && <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm font-semibold"><input type="checkbox" checked={isSuperuser} onChange={(event) => { setIsSuperuser(event.target.checked); if (event.target.checked) { setIsAdmin(true); setRole(null); } }} disabled={!canEdit} className="h-4 w-4 accent-amber-600" />مدیرکل سیستم</label>}
+              {!user.is_superuser && <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="role" checked={role === null} onChange={() => { const wasManager = rolesQuery.data?.roles.some((item) => item.id === role && item.name === "مدیر محتوا"); setRole(null); if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEditTarget} className="accent-primary" />ادمین ساده، بدون نقش</label>}
+              {!user.is_superuser && rolesQuery.data.roles.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm hover:bg-muted/50"><input type="radio" name="role" checked={role === item.id} onChange={() => { const wasManager = rolesQuery.data?.roles.some((current) => current.id === role && current.name === "مدیر محتوا"); setRole(item.id); if (item.name === "مدیر محتوا") { setManageUsers(true); setManageComments(true); } else if (wasManager) { setManageUsers(false); setManageComments(false); } }} disabled={!canEditTarget} className="accent-primary" />{item.name}</label>)}
+              {capabilities.data.permissions.is_superuser && !isSelf && <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm font-semibold"><input type="checkbox" checked={isSuperuser} onChange={(event) => { setIsSuperuser(event.target.checked); if (event.target.checked) { setIsAdmin(true); setRole(null); } }} disabled={!canEditTarget} className="h-4 w-4 accent-amber-600" />مدیرکل سیستم</label>}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">ادمین ساده فقط داشبورد را می‌بیند. گزینه مدیرکل سیستم فقط برای مدیرکل فعلی نمایش داده می‌شود و دسترسی کامل Django را اعطا می‌کند.</p>
           </div>
           {!user.is_superuser && <div className="mt-4 space-y-3 border-t border-border pt-4">
             <h3 className="text-sm font-semibold">دسترسی‌های تکمیلی</h3>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm">
-              <input type="checkbox" checked={manageUsers} onChange={(event) => setManageUsers(event.target.checked)} disabled={!canEdit} className="mt-0.5 h-4 w-4 accent-primary" />
+              <input type="checkbox" checked={manageUsers} onChange={(event) => setManageUsers(event.target.checked)} disabled={!canEditTarget} className="mt-0.5 h-4 w-4 accent-primary" />
               <span><span className="block font-medium">مدیریت کاربران</span><span className="mt-1 block text-xs text-muted-foreground">اجازه مشاهده فهرست کاربران و تغییر تنظیمات آن‌ها</span></span>
             </label>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 text-sm">
-              <input type="checkbox" checked={manageComments} onChange={(event) => setManageComments(event.target.checked)} disabled={!canEdit} className="mt-0.5 h-4 w-4 accent-primary" />
+              <input type="checkbox" checked={manageComments} onChange={(event) => setManageComments(event.target.checked)} disabled={!canEditTarget} className="mt-0.5 h-4 w-4 accent-primary" />
               <span><span className="block font-medium">مدیریت دیدگاه‌ها</span><span className="mt-1 block text-xs text-muted-foreground">اجازه بررسی، تأیید و رد دیدگاه‌ها</span></span>
             </label>
           </div>}
@@ -125,23 +125,23 @@ function AdminUserDetailPage() {
       {!isSelf && <section className="rounded-2xl border border-destructive/30 bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-destructive" /><h2 className="font-semibold">محدودیت فعالیت کاربر</h2></div>
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
-          <input type="checkbox" checked={isBlocked} onChange={(event) => { setIsBlocked(event.target.checked); if (!event.target.checked) { setBlockUntil(""); setBlockReason(""); } }} disabled={!canEdit} className="h-4 w-4 accent-destructive" />
+          <input type="checkbox" checked={isBlocked} onChange={(event) => { setIsBlocked(event.target.checked); if (!event.target.checked) { setBlockUntil(""); setBlockReason(""); } }} disabled={!canEditTarget} className="h-4 w-4 accent-destructive" />
           مسدودکردن فعالیت این کاربر
         </label>
         {isBlocked && <>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="space-y-2 text-sm"><span>نوع مسدودیت</span><select value={blockUntil ? "temporary" : "permanent"} onChange={(event) => setBlockUntil(event.target.value === "permanent" ? "" : toLocalDateTimeInput(new Date(Date.now() + 86400000)))} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="permanent">دائم تا لغو دستی</option><option value="temporary">موقت تا تاریخ مشخص</option></select></label>
-            {blockUntil && <label className="space-y-2 text-sm"><span>پایان مسدودیت</span><input type="datetime-local" value={blockUntil} onChange={(event) => setBlockUntil(event.target.value)} min={toLocalDateTimeInput(new Date())} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>}
+            <label className="space-y-2 text-sm"><span>نوع مسدودیت</span><select value={blockUntil ? "temporary" : "permanent"} onChange={(event) => setBlockUntil(event.target.value === "permanent" ? "" : toLocalDateTimeInput(new Date(Date.now() + 86400000)))} disabled={!canEditTarget} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="permanent">دائم تا لغو دستی</option><option value="temporary">موقت تا تاریخ مشخص</option></select></label>
+            {blockUntil && <label className="space-y-2 text-sm"><span>پایان مسدودیت</span><input type="datetime-local" value={blockUntil} onChange={(event) => setBlockUntil(event.target.value)} min={toLocalDateTimeInput(new Date())} disabled={!canEditTarget} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>}
           </div>
-          <label className="mt-4 block space-y-2 text-sm"><span>دلیل مسدودیت (برای نمایش به کاربر)</span><textarea value={blockReason} onChange={(event) => setBlockReason(event.target.value)} maxLength={500} disabled={!canEdit} className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2.5" placeholder="مثلاً نقض قوانین گفتگو" /></label>
+          <label className="mt-4 block space-y-2 text-sm"><span>دلیل مسدودیت (برای نمایش به کاربر)</span><textarea value={blockReason} onChange={(event) => setBlockReason(event.target.value)} maxLength={500} disabled={!canEditTarget} className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2.5" placeholder="مثلاً نقض قوانین گفتگو" /></label>
         </>}
         <p className="mt-3 text-xs text-muted-foreground">کاربر همچنان می‌تواند سایت را مشاهده کند و پروفایل، بایو و تنظیمات حسابش را تغییر دهد؛ سایر درخواست‌های تغییردهنده از سمت سرور رد می‌شوند.</p>
       </section>}
       <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">تغییر رمز عبور</h2></div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="space-y-2 text-sm"><span>رمز عبور جدید</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={!canEdit} placeholder="برای حفظ رمز فعلی خالی بگذارید" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" dir="ltr" /></label>
-          <label className="space-y-2 text-sm"><span>تکرار رمز عبور جدید</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" dir="ltr" /></label>
+          <label className="space-y-2 text-sm"><span>رمز عبور جدید</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={!canEditBasics} placeholder="برای حفظ رمز فعلی خالی بگذارید" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" dir="ltr" /></label>
+          <label className="space-y-2 text-sm"><span>تکرار رمز عبور جدید</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={!canEditBasics} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 outline-none focus:border-primary disabled:opacity-60" dir="ltr" /></label>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">رمز عبور با قوانین امنیتی Django بررسی می‌شود؛ پس از تغییر، نشست‌ها و توکن‌های قبلی کاربر لغو می‌شوند.</p>
       </section>
@@ -149,7 +149,7 @@ function AdminUserDetailPage() {
         <div className="mb-4 flex items-center gap-2"><Clock3 className="h-5 w-5 text-primary" /><h2 className="font-semibold">تاریخچه تغییرات</h2></div>
         {detail.data.history.length ? <div className="max-h-28 space-y-2 overflow-y-auto pl-2">{detail.data.history.map((item) => <div key={item.id} className="border-r-2 border-border pr-2"><p className="text-xs leading-5">{item.message}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{item.actor} · {formatDate(item.created_at)}</p></div>)}</div> : <p className="text-sm text-muted-foreground">تاریخچه‌ای ثبت نشده است.</p>}
       </section>
-      <div className="flex justify-end"><button type="submit" disabled={!canEdit || mutation.isPending} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button></div>
+      <div className="flex justify-end"><button type="submit" disabled={!canEditBasics || mutation.isPending} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button></div>
     </form>
   </div></main>;
 }
