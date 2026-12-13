@@ -6,6 +6,7 @@ import { getArticleCmsCapabilities, getCmsUserDetail, getCmsUsers, getCurrentUse
 
 export const Route = createFileRoute("/_authenticated/admin-users/$userId")({ component: AdminUserDetailPage });
 const formatDate = (value: string | null) => value ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "ثبت نشده";
+const toLocalDateTimeInput = (value: Date) => new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 function AdminUserDetailPage() {
   const { userId } = useParams({ from: "/_authenticated/admin-users/$userId" });
@@ -41,7 +42,7 @@ function AdminUserDetailPage() {
     setManageComments(user.manage_comments);
     setIsSuperuser(user.is_superuser);
     setIsBlocked(user.is_blocked);
-    setBlockUntil(user.blocked_until ? new Date(new Date(user.blocked_until).getTime() - new Date(user.blocked_until).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+    setBlockUntil(user.blocked_until ? toLocalDateTimeInput(new Date(user.blocked_until)) : "");
     setBlockReason(user.block_reason || "");
     setNewPassword("");
     setConfirmPassword("");
@@ -130,8 +131,8 @@ function AdminUserDetailPage() {
         </label>
         {isBlocked && <>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="space-y-2 text-sm"><span>نوع مسدودیت</span><select value={blockUntil ? "temporary" : "permanent"} onChange={(event) => setBlockUntil(event.target.value === "permanent" ? "" : new Date(Date.now() + 86400000).toISOString().slice(0, 16))} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="permanent">دائم تا لغو دستی</option><option value="temporary">موقت تا تاریخ مشخص</option></select></label>
-            {blockUntil && <label className="space-y-2 text-sm"><span>پایان مسدودیت</span><input type="datetime-local" value={blockUntil} onChange={(event) => setBlockUntil(event.target.value)} min={new Date().toISOString().slice(0, 16)} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>}
+            <label className="space-y-2 text-sm"><span>نوع مسدودیت</span><select value={blockUntil ? "temporary" : "permanent"} onChange={(event) => setBlockUntil(event.target.value === "permanent" ? "" : toLocalDateTimeInput(new Date(Date.now() + 86400000)))} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="permanent">دائم تا لغو دستی</option><option value="temporary">موقت تا تاریخ مشخص</option></select></label>
+            {blockUntil && <label className="space-y-2 text-sm"><span>پایان مسدودیت</span><input type="datetime-local" value={blockUntil} onChange={(event) => setBlockUntil(event.target.value)} min={toLocalDateTimeInput(new Date())} disabled={!canEdit} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>}
           </div>
           <label className="mt-4 block space-y-2 text-sm"><span>دلیل مسدودیت (برای نمایش به کاربر)</span><textarea value={blockReason} onChange={(event) => setBlockReason(event.target.value)} maxLength={500} disabled={!canEdit} className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2.5" placeholder="مثلاً نقض قوانین گفتگو" /></label>
         </>}
