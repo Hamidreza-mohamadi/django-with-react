@@ -80,6 +80,7 @@ function AdminUserDetailPage() {
   if (!capabilities.data?.permissions.manage_roles) return <main dir="rtl" className="mx-auto max-w-3xl p-8 text-sm">شما اجازه مدیریت کاربران را ندارید.</main>;
   if (detail.isError || rolesQuery.isError || !user) return <main dir="rtl" className="mx-auto max-w-4xl p-8"><p className="rounded-xl border border-destructive/30 p-5 text-sm">{detail.error?.message ?? rolesQuery.error?.message ?? "کاربر پیدا نشد."}</p></main>;
   const roleName = user.is_superuser ? "مدیرکل سیستم" : user.groups[0]?.name ?? "بدون نقش مدیریتی";
+  const hasMoreHistory = historyQuery.data ? historyQuery.hasNextPage : !!detail.data.history.next;
 
   return <main dir="rtl" className="min-h-screen bg-muted/30"><div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
     <Link to="/admin-users" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowRight className="h-4 w-4" />بازگشت به فهرست کاربران</Link>
@@ -156,7 +157,7 @@ function AdminUserDetailPage() {
         <div className="mb-4 flex items-center gap-2"><Clock3 className="h-5 w-5 text-primary" /><h2 className="font-semibold">تاریخچه تغییرات</h2></div>
         {(detail.data.history.results.length || historyQuery.data?.pages.some((page) => page.history.results.length)) ? <div className="max-h-36 space-y-2 overflow-y-auto pl-2">
           {[...detail.data.history.results, ...(historyQuery.data?.pages.flatMap((page) => page.history.results) ?? [])].map((item) => <div key={item.id} className="border-r-2 border-border pr-2"><p className="text-xs leading-5">{item.message}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{item.actor} · {formatDate(item.created_at)}</p></div>)}
-          {(detail.data.history.next || historyQuery.hasNextPage) && <button type="button" onClick={() => historyQuery.fetchNextPage()} disabled={historyQuery.isFetchingNextPage} className="flex w-full items-center justify-center gap-1 rounded-lg border border-border py-2 text-xs font-medium text-primary hover:bg-muted disabled:opacity-50">{historyQuery.isFetchingNextPage ? "در حال دریافت…" : "نمایش تغییرات بیشتر"}</button>}
+          {hasMoreHistory && <button type="button" onClick={() => historyQuery.fetchNextPage()} disabled={historyQuery.isFetchingNextPage} className="flex w-full items-center justify-center gap-1 rounded-lg border border-border py-2 text-xs font-medium text-primary hover:bg-muted disabled:opacity-50">{historyQuery.isFetchingNextPage ? "در حال دریافت…" : "نمایش تغییرات بیشتر"}</button>}
         </div> : <p className="text-sm text-muted-foreground">تاریخچه‌ای ثبت نشده است.</p>}
       </section>
       <div className="flex justify-end"><button type="submit" disabled={!canEditBasics || mutation.isPending} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button></div>
