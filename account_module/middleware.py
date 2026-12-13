@@ -8,6 +8,7 @@ class BlockedUserActivityMiddleware:
         "/api/v1/auth/edit-profile/",
         "/api/v1/auth/change-pass/",
         "/api/v1/auth/logout/",
+        "/api/v1/products/favorites/",
         "/admin/logout/",
     }
     SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
