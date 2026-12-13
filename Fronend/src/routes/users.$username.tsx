@@ -57,6 +57,7 @@ function PublicUserProfilePage() {
             <Link to="/" className="mt-6 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90">رفتن به فروشگاه</Link>
           </div>
         ) : (
+          <>
           <article className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
             <div className="h-36 bg-gradient-to-l from-primary/90 via-primary/60 to-sky-500/60 sm:h-48" />
             <div className="px-6 pb-8 sm:px-10">
@@ -132,6 +133,7 @@ function PublicUserProfilePage() {
               </section>
             </section>
           )}
+          </>
         )}
       </div>
     </div>
