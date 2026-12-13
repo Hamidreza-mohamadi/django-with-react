@@ -51,7 +51,7 @@ function AdminUserDetailPage() {
   const isSelf = user?.id === currentUser.data?.id;
   const isCurrentContentManager = !!capabilities.data?.permissions.manage_roles && !capabilities.data?.permissions.is_superuser;
   const isTargetContentManager = !!user?.groups.some((group) => group.name === "مدیر محتوا");
-  const canEditTarget = !!user && (!user.is_superuser || !!capabilities.data?.permissions.is_superuser) && !(isCurrentContentManager && isTargetContentManager);
+  const canEditTarget = !!user && (!isSelf || !!capabilities.data?.permissions.is_superuser) && (!user.is_superuser || !!capabilities.data?.permissions.is_superuser) && !(isCurrentContentManager && isTargetContentManager && !isSelf);
   const canEditBasics = canEditTarget || isSelf;
   const mutation = useMutation({
     mutationFn: () => updateCmsUser({ data: isSelf
@@ -94,9 +94,9 @@ function AdminUserDetailPage() {
       </section>
       {!isSelf && <section className="rounded-2xl border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /><h2 className="font-semibold">دسترسی‌های ادمین</h2></div>
-        {!isSelf && (user.is_superuser || isSuperuser) ? <p className="mb-3 rounded-lg bg-muted p-3 text-sm">این حساب مدیرکل سیستم است و دسترسی کامل دارد.</p> : null}
+        {(user.is_superuser || isSuperuser) ? <p className="mb-3 rounded-lg bg-muted p-3 text-sm">این حساب مدیرکل سیستم است و دسترسی کامل دارد.</p> : null}
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
-          <input type="checkbox" checked={isAdmin} onChange={(event) => { setIsAdmin(event.target.checked); if (!event.target.checked) { setRole(null); setManageUsers(false); setManageComments(false); } }} disabled={!canEdit || user.is_superuser} className="h-4 w-4 accent-primary" />
+          <input type="checkbox" checked={isAdmin} onChange={(event) => { setIsAdmin(event.target.checked); if (!event.target.checked) { setRole(null); setManageUsers(false); setManageComments(false); } }} disabled={!canEditTarget || user.is_superuser} className="h-4 w-4 accent-primary" />
           این کاربر ادمین باشد
         </label>
         {isAdmin && <>
