@@ -6,8 +6,8 @@ class UserSerializer(serializers.ModelSerializer):
     avatar = serializers.ImageField(required=False, allow_null=True)
     class Meta:
         model = User
-        fields = ("id", "username", "email", "first_name", "last_name", "avatar", "about_user")
-        read_only_fields = ("id", "email")
+        fields = ("id", "username", "email", "first_name", "last_name", "avatar", "about_user", "is_blocked", "blocked_until", "block_reason")
+        read_only_fields = ("id", "email", "is_blocked", "blocked_until", "block_reason")
 
     def validate_username(self, value):
         query = User.objects.filter(username__iexact=value).exclude(pk=self.instance.pk if self.instance else None)
