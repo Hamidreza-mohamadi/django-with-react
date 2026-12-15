@@ -69,12 +69,12 @@ function AuthenticatedLayout() {
 
   return (
     <div dir="rtl" className="flex min-h-screen bg-background">
-      <aside className="fixed right-0 top-[116px] z-40 hidden h-[calc(100dvh-116px)] w-64 shrink-0 flex-col overflow-y-auto overscroll-contain border-l border-border bg-card px-4 py-6 lg:flex">
+      <aside className="fixed right-0 top-[120px] z-40 hidden h-[calc(100dvh-120px)] w-64 shrink-0 flex-col overflow-y-auto overscroll-contain border-l border-border bg-card px-4 py-6 lg:flex">
         <Link to="/admin-articles" className="mb-8 flex items-center gap-3 px-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><LayoutDashboard className="h-5 w-5" /></span>
           <span className="text-lg font-extrabold tracking-tight">پنل مدیریت</span>
         </Link>
-        <nav className="flex flex-col gap-1.5">
+        <nav className="flex flex-1 flex-col justify-center gap-1.5">
           {canManageArticles && <Link to="/admin-articles" className={navClass(isActive("/admin-articles") || isActive("/admin-article-editor"))}><FileText className="h-4 w-4 shrink-0" /> فهرست مقاله‌ها</Link>}
           {!!permissions?.create && <Link to="/admin-article-editor/$articleId" params={{ articleId: "new" }} className={navClass(location.pathname === "/admin-article-editor/new")}><Plus className="h-4 w-4 shrink-0" /> ایجاد مقاله جدید</Link>}
           {!!permissions?.moderate_comments && <Link to="/admin-comments" className={navClass(isActive("/admin-comments"))}><MessageSquare className="h-4 w-4 shrink-0" /> مدیریت دیدگاه‌ها</Link>}
