@@ -7,6 +7,8 @@ import {
   getManagedArticleComments,
   moderateArticleComment,
   deleteArticleComment,
+  getArticleCommentReports,
+  updateArticleCommentReport,
 } from "@/lib/shop/api";
 import type { ManagedArticleComment } from "@/lib/shop/api";
 
