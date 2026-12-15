@@ -79,7 +79,7 @@ function AuthenticatedLayout() {
           {canManageArticles && <Link to="/admin-articles" className={navClass(isActive("/admin-articles") || isActive("/admin-article-editor"))}><FileText className="h-4 w-4 shrink-0" /> فهرست مقاله‌ها</Link>}
           {!!permissions?.create && <Link to="/admin-article-editor/$articleId" params={{ articleId: "new" }} className={navClass(location.pathname === "/admin-article-editor/new")}><Plus className="h-4 w-4 shrink-0" /> ایجاد مقاله جدید</Link>}
           {!!permissions?.moderate_comments && <Link to="/admin-comments" className={navClass(isActive("/admin-comments"))}><MessageSquare className="h-4 w-4 shrink-0" /> مدیریت دیدگاه‌ها</Link>}
-          {!!permissions?.view_all && <Link to="/admin-taxonomies" className={navClass(isActive("/admin-taxonomies"))}><Tags className="h-4 w-4 shrink-0" /> مدیریت برچسب‌ها</Link>}
+          {!!permissions?.view_all && <Link to="/admin-taxonomies" className={navClass(isActive("/admin-taxonomies"))}><Tags className="h-4 w-4 shrink-0" /> مدیریت برچسب‌ها و دسته‌بندی‌ها</Link>}
           {!!permissions?.manage_roles && <Link to="/admin-users" className={navClass(isActive("/admin-users"))}><Users className="h-4 w-4 shrink-0" /> مدیریت کاربران</Link>}
         </nav>
         <div className="mt-auto rounded-xl bg-muted/60 p-4 text-xs leading-6 text-muted-foreground">
@@ -94,7 +94,7 @@ function AuthenticatedLayout() {
             {canManageArticles && <Link to="/admin-articles" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-articles") || isActive("/admin-article-editor") ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>فهرست مقاله‌ها</Link>}
             {!!permissions?.create && <Link to="/admin-article-editor/$articleId" params={{ articleId: "new" }} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${location.pathname === "/admin-article-editor/new" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>مقاله جدید</Link>}
             {!!permissions?.moderate_comments && <Link to="/admin-comments" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-comments") ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>دیدگاه‌ها</Link>}
-            {!!permissions?.view_all && <Link to="/admin-taxonomies" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-taxonomies") ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>برچسب‌ها</Link>}
+            {!!permissions?.view_all && <Link to="/admin-taxonomies" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-taxonomies") ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>برچسب‌ها و دسته‌بندی‌ها</Link>}
             {!!permissions?.manage_roles && <Link to="/admin-users" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-users") ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>کاربران</Link>}
           </nav>
         </div>
