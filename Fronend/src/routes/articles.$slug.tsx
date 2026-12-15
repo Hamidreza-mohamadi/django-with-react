@@ -647,7 +647,7 @@ function CommentThread({ comment, onReply, onReport }: { comment: ArticleComment
 
   return (
     <div className="space-y-3">
-      <CommentItem c={comment} onReply={() => onReply(comment.id)} />
+      <CommentItem c={comment} onReply={() => onReply(comment.id)} onReport={() => onReport(comment.id)} />
       {approvedReplyCount > 0 && (
         <div className="mr-8">
           {!expanded ? (
