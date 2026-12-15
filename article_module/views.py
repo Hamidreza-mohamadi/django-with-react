@@ -5,7 +5,7 @@ from django.contrib.auth.models import Group, Permission
 from .cms_permissions import CONTENT_MANAGER_GROUP_NAME, grant_content_manager_access, revoke_content_manager_access
 from django.contrib.admin.models import LogEntry, CHANGE
 from django.contrib.contenttypes.models import ContentType
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -919,7 +919,11 @@ class ArticleCommentReportCreateView(APIView):
             raise ValidationError("این دیدگاه را قبلاً گزارش کرده‌اید.")
         serializer = ArticleCommentReportCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        report = serializer.save(comment=comment, reporter=request.user)
+        try:
+            with transaction.atomic():
+                report = serializer.save(comment=comment, reporter=request.user)
+        except IntegrityError:
+            raise ValidationError("این دیدگاه را قبلاً گزارش کرده‌اید.")
         return Response({"id": report.id, "detail": "گزارش شما ثبت شد و برای بررسی ارسال شد."}, status=status.HTTP_201_CREATED)
 
 
