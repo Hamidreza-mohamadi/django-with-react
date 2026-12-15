@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Clock3, MessageSquare, RotateCcw, Search, Trash2, X, Flag } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock3, MessageSquare, RotateCcw, Search, Trash2, X, Flag, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getManagedArticleComments,
@@ -37,6 +37,7 @@ function AdminCommentsPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [reportStatus, setReportStatus] = useState<"pending" | "reviewed" | "dismissed" | "all">("pending");
+  const [expandedReplies, setExpandedReplies] = useState<Set<number>>(() => new Set());
 
   const commentsQuery = useQuery({
     queryKey: ["cms", "comments", { article, statusFilter, search, page }],
@@ -267,12 +268,41 @@ function AdminCommentsPage() {
                   <a href={`/articles/${comment.article_slug}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">مشاهده مقاله</a>
                 </div>
                 {renderComment(comment)}
-                {flattenReplies(comment).length > 0 && (
-                  <div className="mr-3 space-y-3 border-r-2 border-border pr-4">
-                    <p className="text-xs font-semibold text-muted-foreground">پاسخ‌ها ({flattenReplies(comment).length})</p>
-                    {flattenReplies(comment).map((reply) => renderComment(reply, true))}
-                  </div>
-                )}
+                {flattenReplies(comment).length > 0 && (() => {
+                  const replies = flattenReplies(comment);
+                  const pendingReplies = replies.filter((reply) => reply.status === "pending");
+                  const otherReplies = replies.filter((reply) => reply.status !== "pending");
+                  const isExpanded = expandedReplies.has(comment.id);
+                  return (
+                    <div className="mr-3 space-y-3 border-r-2 border-border pr-4">
+                      {pendingReplies.length > 0 && (
+                        <div className="space-y-3">
+                          <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">پاسخ‌های در انتظار تأیید ({pendingReplies.length})</p>
+                          {pendingReplies.map((reply) => renderComment(reply, true))}
+                        </div>
+                      )}
+                      {otherReplies.length > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedReplies((current) => {
+                              const next = new Set(current);
+                              if (next.has(comment.id)) next.delete(comment.id);
+                              else next.add(comment.id);
+                              return next;
+                            })}
+                            aria-expanded={isExpanded}
+                            className="inline-flex items-center gap-2 py-2 text-sm font-medium text-primary hover:underline"
+                          >
+                            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" /> }
+                            {isExpanded ? "بستن پاسخ‌ها" : "مشاهده پاسخ‌های دیگر (" + otherReplies.length + ")"}
+                          </button>
+                          {isExpanded && <div className="space-y-3">{otherReplies.map((reply) => renderComment(reply, true))}</div>}
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             ))
           ) : (
