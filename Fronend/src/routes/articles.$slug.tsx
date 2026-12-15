@@ -566,25 +566,30 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
       </form>
 
       {reportTarget !== null && (
-        <form onSubmit={submitReport} className="mt-5 rounded-xl border border-border bg-card p-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold">گزارش دیدگاه</h3>
-            <button type="button" onClick={() => { setReportTarget(null); setReportReason(""); }} className="text-xs text-muted-foreground hover:text-foreground">انصراف</button>
-          </div>
-          <textarea
-            value={reportReason}
-            onChange={(event) => setReportReason(event.target.value)}
-            maxLength={1000}
-            rows={3}
-            placeholder="دلیل گزارش را بنویسید (اختیاری)"
-            className="w-full rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          />
-          <div className="mt-3 flex justify-end">
-            <Button type="submit" size="sm" disabled={reporting}>
-              {reporting ? "در حال ارسال..." : "ارسال گزارش"}
-            </Button>
-          </div>
-        </form>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !reporting) { setReportTarget(null); setReportReason(""); } }}>
+          <form onSubmit={submitReport} role="dialog" aria-modal="true" aria-labelledby="report-comment-title" className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 id="report-comment-title" className="text-base font-semibold">گزارش دیدگاه</h3>
+              <button type="button" onClick={() => { setReportTarget(null); setReportReason(""); }} disabled={reporting} className="text-xs text-muted-foreground hover:text-foreground">انصراف</button>
+            </div>
+            <p className="mb-3 text-xs text-muted-foreground">گزارش شما برای بررسی به مدیران ارسال می‌شود.</p>
+            <textarea
+              value={reportReason}
+              onChange={(event) => setReportReason(event.target.value)}
+              maxLength={1000}
+              rows={4}
+              placeholder="دلیل گزارش را بنویسید (اختیاری)"
+              className="w-full rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+            {feedback?.kind === "error" && <p role="alert" className="mt-2 text-sm text-destructive">{feedback.message}</p>}
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={reporting} onClick={() => { setReportTarget(null); setReportReason(""); }}>انصراف</Button>
+              <Button type="submit" size="sm" disabled={reporting}>
+                {reporting ? "در حال ارسال..." : "ارسال گزارش"}
+              </Button>
+            </div>
+          </form>
+        </div>
       )}
 
       <div className="mt-8 space-y-6">
