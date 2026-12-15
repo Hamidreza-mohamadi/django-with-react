@@ -1,4 +1,4 @@
-import { Link, useLocation, useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import {
   ShoppingBag,
   Search,
@@ -27,7 +27,6 @@ export function Header() {
   const { favoriteCount } = useFavorites();
   const { user, logout } = useAuth();
   const router = useRouter();
-  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [navHidden, setNavHidden] = useState(false);
@@ -294,7 +293,7 @@ export function Header() {
       </div>
 
       {/* Second row: main navigation, hides on scroll */}
-      {!location.pathname.startsWith("/admin-") && <div
+      <div
         className={`hidden overflow-hidden transition-all duration-300 md:block ${
           navHidden ? "max-h-0 opacity-0" : "max-h-12 opacity-100"
         }`}
@@ -312,7 +311,7 @@ export function Header() {
             </Link>
           ))}
         </nav>
-      </div>}
+      </div>
     </header>
   );
 }
