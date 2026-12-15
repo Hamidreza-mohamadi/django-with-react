@@ -65,7 +65,7 @@ function AuthenticatedLayout() {
   const canManageArticles = !!(permissions?.create || permissions?.edit_own || permissions?.view_all);
   const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + "/");
   const navClass = (active: boolean) =>
-    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
+    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${active ? "text-primary" : "text-muted-foreground hover:text-primary"}`;
 
   return (
     <div dir="rtl" className="flex min-h-screen bg-background">
