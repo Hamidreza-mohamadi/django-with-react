@@ -14,11 +14,13 @@ class VersionedJWTAuthentication(JWTAuthentication):
             "/api/v1/auth/logout/",
             "/api/v1/auth/token/refresh/",
             "/api/v1/products/favorites/",
+            "/api/v1/articles/comments/",
             "/api/token/refresh/",
         }
         if (
             request.method not in ("GET", "HEAD", "OPTIONS")
             and request.path not in allowed_blocked_writes
+            and not request.path.startswith("/api/v1/articles/comments/")
             and user.is_currently_blocked
         ):
             message = "حساب شما امکان انجام فعالیت را ندارد."
