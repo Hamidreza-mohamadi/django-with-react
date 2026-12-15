@@ -176,3 +176,27 @@ class ArticleComment(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.article}"
+
+
+class ArticleCommentReport(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "در انتظار بررسی"
+        REVIEWED = "reviewed", "بررسی‌شده"
+        DISMISSED = "dismissed", "رد گزارش"
+
+    comment = models.ForeignKey(ArticleComment, on_delete=models.CASCADE, related_name="reports", verbose_name="دیدگاه")
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="article_comment_reports", verbose_name="گزارش‌دهنده")
+    reason = models.CharField(max_length=1000, blank=True, verbose_name="توضیحات گزارش")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True, verbose_name="وضعیت گزارش")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="زمان گزارش")
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="reviewed_article_comment_reports")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [models.UniqueConstraint(fields=("comment", "reporter"), name="unique_article_comment_reporter")]
+        verbose_name = "گزارش دیدگاه"
+        verbose_name_plural = "گزارش‌های دیدگاه"
+
+    def __str__(self):
+        return f"گزارش دیدگاه #{self.comment_id} توسط {self.reporter}"
