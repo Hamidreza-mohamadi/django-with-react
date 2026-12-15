@@ -9,6 +9,7 @@ class BlockedUserActivityMiddleware:
         "/api/v1/auth/change-pass/",
         "/api/v1/auth/logout/",
         "/api/v1/products/favorites/",
+        "/api/v1/articles/comments/",
         "/admin/logout/",
     }
     SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -24,6 +25,7 @@ class BlockedUserActivityMiddleware:
             and user.is_currently_blocked
             and request.method not in self.SAFE_METHODS
             and request.path not in self.ALLOWED_WRITES
+            and not request.path.startswith("/api/v1/articles/comments/")
         ):
             message = "حساب شما امکان انجام فعالیت را ندارد."
             if user.blocked_until:
