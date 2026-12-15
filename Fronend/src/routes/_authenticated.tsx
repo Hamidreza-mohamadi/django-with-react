@@ -69,7 +69,7 @@ function AuthenticatedLayout() {
 
   return (
     <div dir="rtl" className="flex min-h-screen bg-background">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-l border-border bg-card px-4 py-6 lg:flex">
+      <aside className="fixed right-0 top-0 z-40 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto overscroll-contain border-l border-border bg-card px-4 py-6 lg:flex">
         <Link to="/admin-articles" className="mb-8 flex items-center gap-3 px-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><LayoutDashboard className="h-5 w-5" /></span>
           <span className="text-lg font-extrabold tracking-tight">پنل مدیریت</span>
@@ -83,7 +83,7 @@ function AuthenticatedLayout() {
         </nav>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:mr-64">
         <div className="sticky top-0 z-30 border-b border-border bg-card/95 px-3 py-2 backdrop-blur lg:hidden">
           <div className="mb-2 flex items-center gap-2 px-1 text-sm font-bold"><LayoutDashboard className="h-4 w-4 text-primary" /> پنل مدیریت</div>
           <nav className="flex gap-1 overflow-x-auto pb-1">
