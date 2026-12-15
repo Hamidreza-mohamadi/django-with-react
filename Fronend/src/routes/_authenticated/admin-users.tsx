@@ -6,7 +6,7 @@ import { getArticleCmsCapabilities, getCmsUsers, type CmsRoleOption } from "@/li
 
 export const Route = createFileRoute("/_authenticated/admin-users")({ component: AdminUsersPage });
 type UserGroup = { key: string; title: string; description: string };
-const userCardGridClass = "grid w-full min-w-0 grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(4,minmax(0,1fr))]";
+const userCardGridClass = "grid w-full min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))] xl:grid-cols-[repeat(3,minmax(0,1fr))]";
 
 function UserGroupSection({ group, search }: { group: UserGroup; search: string }) {
   const query = useInfiniteQuery({
