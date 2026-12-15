@@ -6,7 +6,7 @@ from rest_framework import serializers
 from django.db.models import Q
 
 from account_module.serializers import PublicUserSerializer
-from .models import Article, ArticleCategory, ArticleComment, ArticleImage, ArticleTag
+from .models import Article, ArticleCategory, ArticleComment, ArticleCommentReport, ArticleImage, ArticleTag
 
 
 ALLOWED_NODES = {"doc", "paragraph", "heading", "text", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock", "horizontalRule", "image", "table", "tableRow", "tableHeader", "tableCell", "hardBreak"}
@@ -313,3 +313,30 @@ class ArticleCommentAdminSerializer(serializers.ModelSerializer):
     def get_replies(self, obj):
         replies = obj.children.select_related("user", "article", "parent__user").order_by("create_date", "id")
         return ArticleCommentAdminSerializer(replies, many=True, context=self.context).data
+
+
+class ArticleCommentReportCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ArticleCommentReport
+        fields = ("reason",)
+
+    def validate_reason(self, value):
+        return value.strip()
+
+
+class ArticleCommentReportAdminSerializer(serializers.ModelSerializer):
+    reporter = serializers.SerializerMethodField()
+    comment_text = serializers.CharField(source="comment.text", read_only=True)
+    article_title = serializers.CharField(source="comment.article.title", read_only=True)
+    article_slug = serializers.CharField(source="comment.article.slug", read_only=True)
+    comment_status = serializers.CharField(source="comment.status", read_only=True)
+    comment_is_deleted = serializers.BooleanField(source="comment.is_deleted", read_only=True)
+    comment_user = serializers.CharField(source="comment.user.username", read_only=True)
+
+    class Meta:
+        model = ArticleCommentReport
+        fields = ("id", "comment", "comment_text", "comment_status", "comment_is_deleted", "comment_user", "article_title", "article_slug", "reporter", "reason", "status", "created_at", "reviewed_at")
+        read_only_fields = fields
+
+    def get_reporter(self, obj):
+        return {"id": obj.reporter_id, "username": obj.reporter.get_username(), "first_name": obj.reporter.first_name, "last_name": obj.reporter.last_name}
