@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: fetchUser,
     staleTime: 5 * 60 * 1000,
     retry: 2,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   });
 
   const login = async (credentials: LoginCredentials) => {

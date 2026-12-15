@@ -43,7 +43,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',  # برای Token Authentication
     'corsheaders',
-    'article_module',  # اپ خودتان
+    'article_module.apps.MyAppConfig',  # بارگذاری سیگنال‌های مجوزهای CMS
     'product_module',
     'django_filters', #new
     'site_module',
@@ -61,6 +61,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'account_module.middleware.BlockedUserActivityMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -75,7 +76,7 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         # 'rest_framework.authentication.TokenAuthentication',
         # 'rest_framework.authentication.SessionAuthentication',  # برای مدیریت پنل admin
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'account_module.authentication.VersionedJWTAuthentication',
 
     ],
 }

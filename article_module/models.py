@@ -102,7 +102,7 @@ class Article(models.Model):
         verbose_name = "مقاله"
         verbose_name_plural = "مقاله‌ها"
         ordering = ["-published_at", "-id"]
-        permissions = [("publish_article", "Can publish or schedule article"), ("review_article", "Can review submitted articles")]
+        permissions = [("publish_article", "Can publish or schedule article"), ("review_article", "Can review submitted articles"), ("view_all_articles", "Can view and manage all authors articles"), ("moderate_article_comments", "Can moderate article comments"), ("manage_article_roles", "Can assign article CMS roles")]
 
     def clean(self):
         super().clean()
@@ -155,11 +155,13 @@ class ArticleComment(models.Model):
     article = models.ForeignKey(Article, verbose_name="مقاله", on_delete=models.CASCADE, related_name="comments")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="کاربر", on_delete=models.CASCADE)
     text = models.TextField(max_length=2000, verbose_name="متن دیدگاه")
+    is_deleted = models.BooleanField(default=False, db_index=True, verbose_name="دیدگاه حذف‌شده")
     create_date = models.DateTimeField(auto_now_add=True, verbose_name="تاریخ ارسال دیدگاه")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True, verbose_name="وضعیت")
     parent = models.ForeignKey("self", verbose_name="دیدگاه والد", null=True, blank=True, related_name="children", on_delete=models.CASCADE)
 
     class Meta:
+        permissions = [("moderate_article_comments", "Can moderate article comments")]
         verbose_name = "دیدگاه"
         verbose_name_plural = "دیدگاه‌ها"
         ordering = ["create_date", "id"]
@@ -171,8 +173,6 @@ class ArticleComment(models.Model):
                 raise ValidationError({"parent": "پاسخ باید متعلق به همان مقاله باشد."})
             if self.parent_id == self.pk:
                 raise ValidationError({"parent": "یک دیدگاه نمی‌تواند والد خودش باشد."})
-            if self.parent.parent_id:
-                raise ValidationError({"parent": "عمق پاسخ‌ها حداکثر یک سطح است."})
 
     def __str__(self):
         return f"{self.user} - {self.article}"
