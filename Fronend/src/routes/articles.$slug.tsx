@@ -565,6 +565,28 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
         </div>
       </form>
 
+      {reportTarget !== null && (
+        <form onSubmit={submitReport} className="mt-5 rounded-xl border border-border bg-card p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold">گزارش دیدگاه</h3>
+            <button type="button" onClick={() => { setReportTarget(null); setReportReason(""); }} className="text-xs text-muted-foreground hover:text-foreground">انصراف</button>
+          </div>
+          <textarea
+            value={reportReason}
+            onChange={(event) => setReportReason(event.target.value)}
+            maxLength={1000}
+            rows={3}
+            placeholder="دلیل گزارش را بنویسید (اختیاری)"
+            className="w-full rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+          <div className="mt-3 flex justify-end">
+            <Button type="submit" size="sm" disabled={reporting}>
+              {reporting ? "در حال ارسال..." : "ارسال گزارش"}
+            </Button>
+          </div>
+        </form>
+      )}
+
       <div className="mt-8 space-y-6">
         {comments.length === 0 ? (
           <p className="text-sm text-muted-foreground">هنوز دیدگاهی ثبت نشده. اولین نفر باشید.</p>
@@ -664,6 +686,26 @@ function CommentThread({ comment, onReply, onReport }: { comment: ArticleComment
 
 function CommentItem({ c, onReply, onReport, isReply = false }: { c: ArticleComment; onReply: () => void; onReport: () => void; isReply?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
+
   return (
     <div className={`rounded-lg border p-4 ${isReply ? "border-[#eeeeee] bg-[#f5f6f7] dark:border-[#383838] dark:bg-[#202020]" : "border-border bg-card"}`}>
       <div className="flex items-start justify-between gap-3">
@@ -679,7 +721,7 @@ function CommentItem({ c, onReply, onReport, isReply = false }: { c: ArticleComm
             <p className="text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
           </div>
         </div>
-        {!c.is_deleted && c.status === "approved" && <div className="relative shrink-0">
+        {!c.is_deleted && c.status === "approved" && <div ref={menuRef} className="relative shrink-0">
           <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="گزینه‌های دیدگاه" title="گزینه‌های دیدگاه" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
             <MoreVertical className="h-4 w-4" />
           </button>
