@@ -156,7 +156,7 @@ function AdminCommentsPage() {
    * );
    */
 
-  const renderComment = (comment: ManagedArticleComment, isReply = false) => (
+  const renderComment = (comment: ManagedArticleComment, isReply = false, articleInfo?: { title: string; slug: string; id: number }) => (
     <article key={comment.id} className={`rounded-xl border border-border bg-card p-4 ${isReply ? "bg-muted/30" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -167,6 +167,13 @@ function AdminCommentsPage() {
             <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
               {statusLabels[comment.status]}
             </span>
+            {articleInfo && (
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>مقاله: <strong className="text-foreground">{articleInfo.title}</strong></span>
+                <span>·</span><span>#{articleInfo.id}</span>
+                <a href={`/articles/${articleInfo.slug}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">مشاهده مقاله</a>
+              </span>
+            )}
             {isReply && <span className="text-xs text-muted-foreground">پاسخ به {comment.parent_user ? ([comment.parent_user.first_name, comment.parent_user.last_name].filter(Boolean).join(" ") || comment.parent_user.username) : "دیدگاه #" + comment.parent}</span>}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{formatDate(comment.create_date)}</p>
@@ -262,19 +269,14 @@ function AdminCommentsPage() {
           ) : data?.results.length ? (
             data.results.map((comment) => (
               <div key={comment.id} className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 px-1 text-xs text-muted-foreground">
-                  <span>مقاله: <strong className="text-foreground">{comment.article_title}</strong></span>
-                  <span>·</span><span>#{comment.article}</span>
-                  <a href={`/articles/${comment.article_slug}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">مشاهده مقاله</a>
-                </div>
-                {renderComment(comment)}
+                {renderComment(comment, false, { title: comment.article_title, slug: comment.article_slug, id: comment.article })}
                 {flattenReplies(comment).length > 0 && (() => {
                   const replies = flattenReplies(comment);
                   const pendingReplies = replies.filter((reply) => reply.status === "pending");
                   const otherReplies = replies.filter((reply) => reply.status !== "pending");
                   const isExpanded = expandedReplies.has(comment.id);
                   return (
-                    <div className="mr-3 space-y-3 border-r-2 border-border pr-4">
+                    <div className="mr-3 space-y-3 pr-4">
                       {pendingReplies.length > 0 && (
                         <div className="space-y-3">
                           <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">پاسخ‌های در انتظار تأیید ({pendingReplies.length})</p>
