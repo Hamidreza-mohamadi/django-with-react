@@ -313,7 +313,7 @@ function AdminCommentsPage() {
         </div>
 
         <div className="mt-6 flex items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">صفحه {new Intl.NumberFormat("fa-IR").format(page)} از {new Intl.NumberFormat("fa-IR").format(pageCount)} · {new Intl.NumberFormat("fa-IR").format(data?.count ?? 0)} گفت‌وگو</p>
+          <p className="text-xs text-muted-foreground">صفحه {new Intl.NumberFormat("fa-IR").format(page)} از {new Intl.NumberFormat("fa-IR").format(pageCount)}</p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={page <= 1 || commentsQuery.isFetching} onClick={() => setPage((value) => value - 1)}>
               <ChevronRight className="ml-1 h-4 w-4" /> قبلی
