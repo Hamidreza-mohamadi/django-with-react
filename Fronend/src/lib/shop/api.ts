@@ -518,7 +518,11 @@ export const getArticleComments = createServerFn({ method: "GET" })
     ),
   );
 
-export const reportArticleComment = createServerFn({ method: "POST" })\n  .validator((data: { commentId: number; reason?: string }) => data)\n  .handler(async ({ data }) => djangoFetch<{ id: number; detail: string }>(`/articles/comments/${data.commentId}/report/`, { method: "POST", body: JSON.stringify({ reason: data.reason ?? "" }) }));\n\nexport const createArticleComment = createServerFn({ method: "POST" })
+export const reportArticleComment = createServerFn({ method: "POST" })
+  .validator((data: { commentId: number; reason?: string }) => data)
+  .handler(async ({ data }) => djangoFetch<{ id: number; detail: string }>(`/articles/comments/${data.commentId}/report/`, { method: "POST", body: JSON.stringify({ reason: data.reason ?? "" }) }));
+
+export const createArticleComment = createServerFn({ method: "POST" })
   .validator((data: { slug: string; text: string; parent?: number | null }) => data)
   .handler(async ({ data }) =>
     djangoFetch<{ id: number; status: "pending"; detail: string }>(
@@ -713,7 +717,19 @@ export interface ManagedArticleComment {
   replies: ManagedArticleComment[];
 }
 
-export interface ManagedArticleCommentReport {\n  id: number; comment: number; comment_text: string; comment_status: "pending" | "approved" | "rejected"; comment_is_deleted: boolean; comment_user: string; article_title: string; article_slug: string; reporter: { id: number; username: string; first_name?: string; last_name?: string }; reason: string; status: "pending" | "reviewed" | "dismissed"; created_at: string; reviewed_at: string | null;\n}\nexport interface ManagedArticleCommentReportsPage { count: number; next: string | null; previous: string | null; results: ManagedArticleCommentReport[]; }\n\nexport const getArticleCommentReports = createServerFn({ method: "GET" })\n  .validator((data: { page?: number; status?: "pending" | "reviewed" | "dismissed" | "all"; search?: string }) => data)\n  .handler(async ({ data }) => { const params = new URLSearchParams(); if (data.page) params.set("page", String(data.page)); if (data.status) params.set("status", data.status); if (data.search) params.set("search", data.search); return djangoFetch<ManagedArticleCommentReportsPage>(`/articles/manage/comment-reports/?${params.toString()}`); });\nexport const updateArticleCommentReport = createServerFn({ method: "POST" })\n  .validator((data: { reportId: number; status: "pending" | "reviewed" | "dismissed" }) => data)\n  .handler(async ({ data }) => djangoFetch<ManagedArticleCommentReport>(`/articles/manage/comment-reports/${data.reportId}/`, { method: "PATCH", body: JSON.stringify({ status: data.status }) }));\n\nexport interface ManagedArticleCommentsPage {
+export interface ManagedArticleCommentReport {
+  id: number; comment: number; comment_text: string; comment_status: "pending" | "approved" | "rejected"; comment_is_deleted: boolean; comment_user: string; article_title: string; article_slug: string; reporter: { id: number; username: string; first_name?: string; last_name?: string }; reason: string; status: "pending" | "reviewed" | "dismissed"; created_at: string; reviewed_at: string | null;
+}
+export interface ManagedArticleCommentReportsPage { count: number; next: string | null; previous: string | null; results: ManagedArticleCommentReport[]; }
+
+export const getArticleCommentReports = createServerFn({ method: "GET" })
+  .validator((data: { page?: number; status?: "pending" | "reviewed" | "dismissed" | "all"; search?: string }) => data)
+  .handler(async ({ data }) => { const params = new URLSearchParams(); if (data.page) params.set("page", String(data.page)); if (data.status) params.set("status", data.status); if (data.search) params.set("search", data.search); return djangoFetch<ManagedArticleCommentReportsPage>(`/articles/manage/comment-reports/?${params.toString()}`); });
+export const updateArticleCommentReport = createServerFn({ method: "POST" })
+  .validator((data: { reportId: number; status: "pending" | "reviewed" | "dismissed" }) => data)
+  .handler(async ({ data }) => djangoFetch<ManagedArticleCommentReport>(`/articles/manage/comment-reports/${data.reportId}/`, { method: "PATCH", body: JSON.stringify({ status: data.status }) }));
+
+export interface ManagedArticleCommentsPage {
   count: number;
   next: string | null;
   previous: string | null;
