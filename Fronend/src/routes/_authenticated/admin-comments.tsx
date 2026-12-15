@@ -33,7 +33,8 @@ function AdminCommentsPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected" | "deleted">("all");
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);\n  const [reportStatus, setReportStatus] = useState<"pending" | "reviewed" | "dismissed" | "all">("pending");
+  const [page, setPage] = useState(1);
+  const [reportStatus, setReportStatus] = useState<"pending" | "reviewed" | "dismissed" | "all">("pending");
 
   const commentsQuery = useQuery({
     queryKey: ["cms", "comments", { article, statusFilter, search, page }],
@@ -42,13 +43,25 @@ function AdminCommentsPage() {
     }),
   });
 
-  const reportsQuery = useQuery({\n    queryKey: ["cms", "comment-reports", reportStatus],\n    queryFn: () => getArticleCommentReports({ data: { status: reportStatus, page: 1 } }),\n  });\n\n  const refresh = () => {\n    queryClient.invalidateQueries({ queryKey: ["cms", "comments"] });\n    queryClient.invalidateQueries({ queryKey: ["cms", "comment-reports"] });\n  };
+  const reportsQuery = useQuery({
+    queryKey: ["cms", "comment-reports", reportStatus],
+    queryFn: () => getArticleCommentReports({ data: { status: reportStatus, page: 1 } }),
+  });
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["cms", "comments"] });
+    queryClient.invalidateQueries({ queryKey: ["cms", "comment-reports"] });
+  };
   const statusMutation = useMutation({
     mutationFn: ({ commentId, status, is_deleted }: { commentId: number; status?: "pending" | "approved" | "rejected"; is_deleted?: boolean }) =>
       moderateArticleComment({ data: { commentId, status, is_deleted } }),
     onSuccess: refresh,
   });
-  const reportMutation = useMutation({\n    mutationFn: ({ reportId, status }: { reportId: number; status: "reviewed" | "dismissed" }) => updateArticleCommentReport({ data: { reportId, status } }),\n    onSuccess: refresh,\n  });\n  const deleteMutation = useMutation({
+  const reportMutation = useMutation({
+    mutationFn: ({ reportId, status }: { reportId: number; status: "reviewed" | "dismissed" }) => updateArticleCommentReport({ data: { reportId, status } }),
+    onSuccess: refresh,
+  });
+  const deleteMutation = useMutation({
     mutationFn: ({ commentId, cascade }: { commentId: number; cascade?: boolean }) =>
       deleteArticleComment({ data: { commentId, cascade } }),
     onSuccess: refresh,
