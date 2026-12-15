@@ -873,7 +873,10 @@ class ArticleCommentModerationListView(APIView):
             reply_queryset = reply_queryset.filter(is_deleted=False)
         roots = ArticleComment.objects.filter(
             parent__isnull=True, id__in=root_ids
-        ).select_related("article", "user").prefetch_related(
+        )
+        if selected_status in ArticleComment.Status.values:
+            roots = roots.filter(is_deleted=False)
+        roots = roots.select_related("article", "user").prefetch_related(
             Prefetch(
                 "children",
                 queryset=reply_queryset.order_by("create_date", "id"),
