@@ -443,6 +443,7 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const [reportFeedback, setReportFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const [reportTarget, setReportTarget] = useState<number | null>(null);
   const [reportReason, setReportReason] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -463,14 +464,14 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
     event.preventDefault();
     if (reportTarget === null || reporting) return;
     setReporting(true);
-    setFeedback(null);
+    setReportFeedback(null);
     try {
       const result = await reportArticleComment({ data: { commentId: reportTarget, reason: reportReason.trim() } });
       setReportTarget(null);
       setReportReason("");
-      setFeedback({ kind: "success", message: result.detail || "گزارش شما ثبت شد." });
+      setReportFeedback({ kind: "success", message: result.detail || "گزارش شما ثبت شد." });
     } catch (error) {
-      setFeedback({ kind: "error", message: error instanceof Error ? error.message : "ثبت گزارش انجام نشد." });
+      setReportFeedback({ kind: "error", message: error instanceof Error ? error.message : "ثبت گزارش انجام نشد." });
     } finally {
       setReporting(false);
     }
@@ -570,7 +571,7 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
           <form onSubmit={submitReport} role="dialog" aria-modal="true" aria-labelledby="report-comment-title" className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 id="report-comment-title" className="text-base font-semibold">گزارش دیدگاه</h3>
-              <button type="button" onClick={() => { setReportTarget(null); setReportReason(""); }} disabled={reporting} className="text-xs text-muted-foreground hover:text-foreground">انصراف</button>
+              <button type="button" onClick={() => { setReportTarget(null); setReportReason(""); setReportFeedback(null); }} disabled={reporting} className="text-xs text-muted-foreground hover:text-foreground">انصراف</button>
             </div>
             <p className="mb-3 text-xs text-muted-foreground">گزارش شما برای بررسی به مدیران ارسال می‌شود.</p>
             <textarea
@@ -581,7 +582,7 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
               placeholder="دلیل گزارش را بنویسید (اختیاری)"
               className="w-full rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
-            {feedback?.kind === "error" && <p role="alert" className="mt-2 text-sm text-destructive">{feedback.message}</p>}
+            {reportFeedback && <p role={reportFeedback.kind === "error" ? "alert" : "status"} className={`mt-2 text-sm ${reportFeedback.kind === "success" ? "text-emerald-600" : "text-destructive"}`}>{reportFeedback.message}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <Button type="button" variant="outline" size="sm" disabled={reporting} onClick={() => { setReportTarget(null); setReportReason(""); }}>انصراف</Button>
               <Button type="submit" size="sm" disabled={reporting}>
@@ -597,7 +598,7 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
           <p className="text-sm text-muted-foreground">هنوز دیدگاهی ثبت نشده. اولین نفر باشید.</p>
         ) : (
           comments.map((comment) => (
-            <CommentThread key={comment.id} comment={comment} onReply={handleReply} onReport={setReportTarget} />
+            <CommentThread key={comment.id} comment={comment} onReply={handleReply} onReport={(id) => { setReportFeedback(null); setReportReason(""); setReportTarget(id); }} />
           ))
         )}
       </div>
