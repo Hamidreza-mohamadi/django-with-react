@@ -679,7 +679,7 @@ function CommentItem({ c, onReply, onReport, isReply = false }: { c: ArticleComm
             <p className="text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
           </div>
         </div>
-        <div className="relative shrink-0">
+        {!c.is_deleted && c.status === "approved" && <div className="relative shrink-0">
           <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="گزینه‌های دیدگاه" title="گزینه‌های دیدگاه" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
             <MoreVertical className="h-4 w-4" />
           </button>
@@ -688,7 +688,7 @@ function CommentItem({ c, onReply, onReport, isReply = false }: { c: ArticleComm
               <Flag className="h-3.5 w-3.5" /> گزارش دیدگاه
             </button>
           </div>}
-        </div>
+        </div>}
       </div>
       <p className="mt-3 text-sm leading-relaxed">{c.text}</p>
       <div className="mt-3 flex justify-start" dir="ltr">
