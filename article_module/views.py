@@ -20,10 +20,10 @@ from rest_framework.views import APIView
 
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
-from .models import Article, ArticleCategory, ArticleComment, ArticleImage, ArticleTag
+from .models import Article, ArticleCategory, ArticleComment, ArticleCommentReport, ArticleImage, ArticleTag
 from .serializers import (
     ArticleCategorySerializer, ArticleCommentCreateSerializer, ArticleCommentModerationSerializer,
-    ArticleCommentAdminSerializer, ArticleCommentSerializer, ArticleImageSerializer, ArticleManagementSerializer,
+    ArticleCommentAdminSerializer, ArticleCommentSerializer, ArticleCommentReportCreateSerializer, ArticleCommentReportAdminSerializer, ArticleImageSerializer, ArticleManagementSerializer,
     ArticleImageUploadSerializer, ArticleSerializer, ArticleTagSerializer,
 )
 
@@ -906,3 +906,53 @@ class ArticleCommentModerationDetailView(APIView):
             comment.save(update_fields=["is_deleted"])
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ArticleCommentReportCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        comment = get_object_or_404(ArticleComment, pk=pk, status=ArticleComment.Status.APPROVED, is_deleted=False)
+        if comment.user_id == request.user.id:
+            raise ValidationError("نمی‌توانید دیدگاه خودتان را گزارش کنید.")
+        if ArticleCommentReport.objects.filter(comment=comment, reporter=request.user).exists():
+            raise ValidationError("این دیدگاه را قبلاً گزارش کرده‌اید.")
+        serializer = ArticleCommentReportCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        report = serializer.save(comment=comment, reporter=request.user)
+        return Response({"id": report.id, "detail": "گزارش شما ثبت شد و برای بررسی ارسال شد."}, status=status.HTTP_201_CREATED)
+
+
+class ArticleCommentReportListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        require_perm(request.user, "article_module.moderate_article_comments")
+        reports = ArticleCommentReport.objects.select_related("comment__article", "comment__user", "reporter").order_by("-created_at", "-id")
+        selected_status = request.query_params.get("status", "pending")
+        if selected_status in ArticleCommentReport.Status.values:
+            reports = reports.filter(status=selected_status)
+        elif selected_status != "all":
+            raise ValidationError({"status": "وضعیت گزارش معتبر نیست."})
+        search = request.query_params.get("search", "").strip()
+        if search:
+            reports = reports.filter(Q(reason__icontains=search) | Q(comment__text__icontains=search) | Q(reporter__username__icontains=search) | Q(comment__article__title__icontains=search))
+        paginator = ArticleCommentModerationPagination()
+        page = paginator.paginate_queryset(reports, request, view=self)
+        return paginator.get_paginated_response(ArticleCommentReportAdminSerializer(page, many=True).data)
+
+
+class ArticleCommentReportDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        require_perm(request.user, "article_module.moderate_article_comments")
+        report = get_object_or_404(ArticleCommentReport, pk=pk)
+        selected_status = request.data.get("status")
+        if selected_status not in (ArticleCommentReport.Status.REVIEWED, ArticleCommentReport.Status.DISMISSED, ArticleCommentReport.Status.PENDING):
+            raise ValidationError({"status": "وضعیت گزارش معتبر نیست."})
+        report.status = selected_status
+        report.reviewed_by = request.user if selected_status != ArticleCommentReport.Status.PENDING else None
+        report.reviewed_at = timezone.now() if selected_status != ArticleCommentReport.Status.PENDING else None
+        report.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+        return Response(ArticleCommentReportAdminSerializer(report).data)
