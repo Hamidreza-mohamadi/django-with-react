@@ -691,7 +691,7 @@ function CommentItem({ c, onReply, onReport, isReply = false }: { c: ArticleComm
         </div>
       </div>
       <p className="mt-3 text-sm leading-relaxed">{c.text}</p>
-      <div className="mt-3 flex justify-end" dir="ltr">
+      <div className="mt-3 flex justify-start" dir="ltr">
         <button type="button" onClick={onReply} className="flex items-center gap-1 text-xs text-primary hover:underline" dir="rtl">
           <CornerDownLeft className="h-3 w-3" /> پاسخ
         </button>
