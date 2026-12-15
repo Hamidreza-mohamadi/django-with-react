@@ -2,7 +2,7 @@ from django.urls import path
 
 from .views import (
     ArticleCapabilitiesView, ArticleCmsUserManagementView, ArticleCmsUserManagementDetailView, ArticleCategoryDetailManagementView, ArticleCategoryManagementView,
-    ArticleCommentModerationDetailView, ArticleCommentModerationListView,
+    ArticleCommentModerationDetailView, ArticleCommentModerationListView, ArticleCommentReportCreateView, ArticleCommentReportListView, ArticleCommentReportDetailView,
     ArticleDetailGeneric, ArticleImageUploadView, ArticleManagementDetailView,
     ArticleManagementListCreateView, ArticleManagementDeleteView, ArticleUnpublishView, ArticlePublicationView, ArticleWorkflowView,
     ArticleTagDetailManagementView, ArticleTagManagementView, LatestArticlesView,
@@ -23,6 +23,9 @@ urlpatterns = [
     path("manage/tags/<int:pk>/", ArticleTagDetailManagementView.as_view(), name="article-tag-detail-manage"),
     path("manage/comments/", ArticleCommentModerationListView.as_view(), name="article-comment-moderation-list"),
     path("manage/comments/<int:pk>/", ArticleCommentModerationDetailView.as_view(), name="article-comment-moderation-detail"),
+    path("manage/comment-reports/", ArticleCommentReportListView.as_view(), name="article-comment-report-list"),
+    path("manage/comment-reports/<int:pk>/", ArticleCommentReportDetailView.as_view(), name="article-comment-report-detail"),
+    path("comments/<int:pk>/report/", ArticleCommentReportCreateView.as_view(), name="article-comment-report-create"),
     path("manage/<int:pk>/workflow/", ArticleWorkflowView.as_view(), name="article-workflow"),
     path("publish/<int:pk>/", ArticlePublicationView.as_view(), name="article-publish"),
     path("publish/<int:pk>/unpublish/", ArticleUnpublishView.as_view(), name="article-unpublish"),
