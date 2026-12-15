@@ -831,7 +831,7 @@ class ArticleCommentModerationListView(APIView):
                 raise ValidationError({"article": "شناسه مقاله معتبر نیست."})
             comments = comments.filter(article_id=int(article_id))
 
-        stats = comments.values("status").annotate(total=Count("id"))
+        stats = comments.filter(is_deleted=False).values("status").annotate(total=Count("id"))
         counts = {"pending": 0, "approved": 0, "rejected": 0, "deleted": comments.filter(is_deleted=True).count(), "total": 0}
         for item in stats:
             counts[item["status"]] = item["total"]
@@ -842,7 +842,7 @@ class ArticleCommentModerationListView(APIView):
         if selected_status == "deleted":
             matching = matching.filter(is_deleted=True)
         elif selected_status in ArticleComment.Status.values:
-            matching = matching.filter(Q(status=selected_status) | Q(is_deleted=True))
+            matching = matching.filter(status=selected_status, is_deleted=False)
 
         search = request.query_params.get("search", "").strip()
         if search:
@@ -868,12 +868,15 @@ class ArticleCommentModerationListView(APIView):
                     break
                 current_id = parent_id
 
+        reply_queryset = ArticleComment.objects.select_related("user", "article")
+        if selected_status in ArticleComment.Status.values:
+            reply_queryset = reply_queryset.filter(is_deleted=False)
         roots = ArticleComment.objects.filter(
             parent__isnull=True, id__in=root_ids
         ).select_related("article", "user").prefetch_related(
             Prefetch(
                 "children",
-                queryset=ArticleComment.objects.select_related("user", "article").order_by("create_date", "id"),
+                queryset=reply_queryset.order_by("create_date", "id"),
             )
         ).order_by("-create_date", "-id")
 
