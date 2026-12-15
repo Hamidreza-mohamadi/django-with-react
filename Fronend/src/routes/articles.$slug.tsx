@@ -11,6 +11,8 @@ import {
   Link2,
   BookOpen,
   Tag,
+  MoreVertical,
+  Flag,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -19,7 +21,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
 import { TableKit } from "@tiptap/extension-table";
-import { getArticle, getArticles, getArticleComments, createArticleComment, getManagedArticle, getArticleCmsCapabilities } from "@/lib/shop/api";
+import { getArticle, getArticles, getArticleComments, createArticleComment, getManagedArticle, getArticleCmsCapabilities, reportArticleComment } from "@/lib/shop/api";
 import type { Article } from "@/lib/shop/types";
 import { Button } from "@/components/ui/button";
 import type { ArticleComment } from "@/lib/shop/types";
@@ -441,6 +443,9 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const [reportTarget, setReportTarget] = useState<number | null>(null);
+  const [reportReason, setReportReason] = useState("");
+  const [reporting, setReporting] = useState(false);
   const commentInputRef = useRef<HTMLTextAreaElement>(null);
 
   const totalComments = countArticleComments(comments);
@@ -453,6 +458,23 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
     return undefined;
   };
   const replyTarget = replyTo === null ? undefined : findComment(comments, replyTo);
+
+  const submitReport = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (reportTarget === null || reporting) return;
+    setReporting(true);
+    setFeedback(null);
+    try {
+      const result = await reportArticleComment({ data: { commentId: reportTarget, reason: reportReason.trim() } });
+      setReportTarget(null);
+      setReportReason("");
+      setFeedback({ kind: "success", message: result.detail || "گزارش شما ثبت شد." });
+    } catch (error) {
+      setFeedback({ kind: "error", message: error instanceof Error ? error.message : "ثبت گزارش انجام نشد." });
+    } finally {
+      setReporting(false);
+    }
+  };
 
   const handleReply = (commentId: number) => {
     setReplyTo(commentId);
@@ -548,7 +570,7 @@ function CommentsSection({ slug, articleId, comments, canManageComments }: { slu
           <p className="text-sm text-muted-foreground">هنوز دیدگاهی ثبت نشده. اولین نفر باشید.</p>
         ) : (
           comments.map((comment) => (
-            <CommentThread key={comment.id} comment={comment} onReply={handleReply} />
+            <CommentThread key={comment.id} comment={comment} onReply={handleReply} onReport={setReportTarget} />
           ))
         )}
       </div>
@@ -576,7 +598,7 @@ function flattenCommentReplies(comment: ArticleComment): ArticleComment[] {
  * function CommentThread({ comment, onReply, isNested = false }: { comment: ArticleComment; onReply: (id: number) => void; isNested?: boolean }) {
  *   return (
  *     <div className="space-y-3">
- *       <CommentItem c={comment} onReply={() => onReply(comment.id)} />
+ *       <CommentItem c={comment} onReply={() => onReply(comment.id)} onReport={() => onReport(comment.id)} />
  *       {comment.replies?.length > 0 && (
  *         <div className={isNested ? "space-y-3" : "mr-8 space-y-3 border-r-2 border-border pr-4"}>
  *           {comment.replies.map((reply) => (
@@ -589,7 +611,7 @@ function flattenCommentReplies(comment: ArticleComment): ArticleComment[] {
  * }
  */
 
-function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply: (id: number) => void }) {
+function CommentThread({ comment, onReply, onReport }: { comment: ArticleComment; onReply: (id: number) => void; onReport: (id: number) => void }) {
   const replies = flattenCommentReplies(comment).filter((reply) => reply.status === "approved");
   const approvedReplyCount = replies.length;
   const [expanded, setExpanded] = useState(false);
@@ -612,7 +634,7 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
           ) : (
             <div className="space-y-3">
               {visibleReplies.map((reply) => (
-                <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} isReply />
+                <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} onReport={() => onReport(reply.id)} isReply />
               ))}
               <div className="flex flex-wrap items-center gap-4">
                 {visibleCount < replies.length && (
@@ -640,10 +662,11 @@ function CommentThread({ comment, onReply }: { comment: ArticleComment; onReply:
   );
 }
 
-function CommentItem({ c, onReply, isReply = false }: { c: ArticleComment; onReply: () => void; isReply?: boolean }) {
+function CommentItem({ c, onReply, onReport, isReply = false }: { c: ArticleComment; onReply: () => void; onReport: () => void; isReply?: boolean }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className={`rounded-lg border p-4 ${isReply ? "border-[#eeeeee] bg-[#f5f6f7] dark:border-[#383838] dark:bg-[#202020]" : "border-border bg-card"}`}>
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
             {(c.is_deleted || c.status !== "approved" ? "د" : (c.user.first_name || c.user.username || "ک")).charAt(0).toUpperCase()}
@@ -651,25 +674,28 @@ function CommentItem({ c, onReply, isReply = false }: { c: ArticleComment; onRep
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p className="text-sm font-medium">{c.is_deleted || c.status !== "approved" ? "کاربر حذف‌شده" : ([c.user.first_name, c.user.last_name].filter(Boolean).join(" ") || c.user.username)}</p>
-              {c.parent_is_reply && c.parent_user && (
-                <span className="text-xs text-muted-foreground">
-                  در پاسخ به {[c.parent_user.first_name, c.parent_user.last_name].filter(Boolean).join(" ") || c.parent_user.username}
-                </span>
-              )}
+              {c.parent_is_reply && c.parent_user && <span className="text-xs text-muted-foreground">در پاسخ به {[c.parent_user.first_name, c.parent_user.last_name].filter(Boolean).join(" ") || c.parent_user.username}</span>}
             </div>
             <p className="text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onReply}
-          className="flex items-center gap-1 text-xs text-primary hover:underline"
-        >
-          <CornerDownLeft className="h-3 w-3" />
-          پاسخ
-        </button>
+        <div className="relative shrink-0">
+          <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="گزینه‌های دیدگاه" title="گزینه‌های دیدگاه" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <MoreVertical className="h-4 w-4" />
+          </button>
+          {menuOpen && <div className="absolute left-0 top-full z-20 mt-1 min-w-36 rounded-md border border-border bg-popover p-1 shadow-lg">
+            <button type="button" onClick={() => { setMenuOpen(false); onReport(); }} className="flex w-full items-center gap-2 rounded px-3 py-2 text-right text-xs hover:bg-muted">
+              <Flag className="h-3.5 w-3.5" /> گزارش دیدگاه
+            </button>
+          </div>}
+        </div>
       </div>
       <p className="mt-3 text-sm leading-relaxed">{c.text}</p>
+      <div className="mt-3 flex justify-end" dir="ltr">
+        <button type="button" onClick={onReply} className="flex items-center gap-1 text-xs text-primary hover:underline" dir="rtl">
+          <CornerDownLeft className="h-3 w-3" /> پاسخ
+        </button>
+      </div>
     </div>
   );
 }
