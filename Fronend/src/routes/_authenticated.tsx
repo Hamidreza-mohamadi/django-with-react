@@ -70,7 +70,7 @@ function AuthenticatedLayout() {
   return (
     <div dir="rtl" className="flex min-h-screen bg-background">
       <aside className="fixed right-0 top-[120px] z-40 hidden h-[calc(100dvh-120px)] w-64 shrink-0 flex-col overflow-y-auto overscroll-contain border-l border-border bg-card px-4 py-6 lg:flex">
-        <Link to="/admin-articles" className="mb-8 flex items-center gap-3 px-3">
+        <Link to="/admin-articles" className="mb-3 flex items-center gap-3 px-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary"><LayoutDashboard className="h-5 w-5" /></span>
           <span className="text-lg font-extrabold tracking-tight">پنل مدیریت</span>
         </Link>
