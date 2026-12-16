@@ -396,7 +396,6 @@ class ProductAdminTaxonomyView(APIView):
             attribute, created = Attribute.objects.get_or_create(title=title)
             category_ids = request.data.get("category_ids", [])
             if category_ids:
-                Category.objects.filter(id__in=category_ids).update()
                 for category in Category.objects.filter(id__in=category_ids):
                     category.attributes.add(attribute)
             return Response({"id": attribute.id, "title": attribute.title}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
