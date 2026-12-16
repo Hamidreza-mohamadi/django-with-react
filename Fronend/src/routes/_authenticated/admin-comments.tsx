@@ -104,8 +104,7 @@ function AdminCommentsPage() {
    *       <div className="min-w-0">
    *         <div className="flex flex-wrap items-center gap-2">
    *           <strong className="text-sm">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</strong>
-   *           <span className="text-xs text-muted-foreground">@{comment.user.username}</span>
-   *           <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
+   *              *           <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
    *             {statusLabels[comment.status]}
    *           </span>
    *           {isReply && <span className="text-xs text-muted-foreground">پاسخ به {comment.parent_user ? ([comment.parent_user.first_name, comment.parent_user.last_name].filter(Boolean).join(" ") || comment.parent_user.username) : "دیدگاه #" + comment.parent}</span>}
@@ -162,7 +161,6 @@ function AdminCommentsPage() {
             {articleInfo && (
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span>مقاله: <strong className="text-foreground">{articleInfo.title}</strong></span>
-                <span>·</span><span>#{articleInfo.id}</span>
                 <a href={`/articles/${articleInfo.slug}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">مشاهده مقاله</a>
               </span>
             )}
