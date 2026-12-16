@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { FileText, MessageSquare, Tags, Users, Plus, LayoutDashboard } from "lucide-react";
+import { FileText, MessageSquare, Tags, Users, Plus, LayoutDashboard, Flag } from "lucide-react";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getArticleCmsCapabilities } from "@/lib/shop/api";
@@ -24,12 +24,13 @@ function AuthenticatedLayout() {
   });
   const permissions = capabilities.data?.permissions;
   const isCommentsRoute = location.pathname === "/admin-comments";
+  const isCommentReportsRoute = location.pathname === "/admin-comment-reports";
   const isTaxonomyRoute = location.pathname === "/admin-taxonomies";
   const isUsersRoute = location.pathname.startsWith("/admin-users");
   const isEditorRoute = location.pathname.startsWith("/admin-article-editor/");
   const isNewArticle = location.pathname.endsWith("/new");
   const canAccessAdmin = !isAdminRoute || (
-    isCommentsRoute ? !!permissions?.moderate_comments :
+    (isCommentsRoute || isCommentReportsRoute) ? !!permissions?.moderate_comments :
     isUsersRoute ? !!permissions?.manage_roles :
     isTaxonomyRoute ? !!permissions?.view_all :
     isEditorRoute ? (isNewArticle ? !!permissions?.create : !!permissions?.edit_own) :
@@ -77,7 +78,10 @@ function AuthenticatedLayout() {
         <nav className="flex flex-col gap-1.5">
           {canManageArticles && <Link to="/admin-articles" className={navClass(isActive("/admin-articles") || isActive("/admin-article-editor"))}><FileText className="h-4 w-4 shrink-0" /> فهرست مقاله‌ها</Link>}
           {!!permissions?.create && <Link to="/admin-article-editor/$articleId" params={{ articleId: "new" }} className={navClass(location.pathname === "/admin-article-editor/new")}><Plus className="h-4 w-4 shrink-0" /> ایجاد مقاله جدید</Link>}
-          {!!permissions?.moderate_comments && <Link to="/admin-comments" className={navClass(isActive("/admin-comments"))}><MessageSquare className="h-4 w-4 shrink-0" /> مدیریت دیدگاه‌ها</Link>}
+          {!!permissions?.moderate_comments && <>
+            <Link to="/admin-comments" className={navClass(isActive("/admin-comments"))}><MessageSquare className="h-4 w-4 shrink-0" /> مدیریت دیدگاه‌ها</Link>
+            <Link to="/admin-comment-reports" className={navClass(isActive("/admin-comment-reports"))}><Flag className="h-4 w-4 shrink-0" /> گزارش‌های دیدگاه</Link>
+          </>}
           {!!permissions?.view_all && <Link to="/admin-taxonomies" className={navClass(isActive("/admin-taxonomies"))}><Tags className="h-4 w-4 shrink-0" /> مدیریت برچسب‌ها و دسته‌بندی‌ها</Link>}
           {!!permissions?.manage_roles && <Link to="/admin-users" className={navClass(isActive("/admin-users"))}><Users className="h-4 w-4 shrink-0" /> مدیریت کاربران</Link>}
         </nav>
@@ -89,7 +93,10 @@ function AuthenticatedLayout() {
           <nav className="flex gap-1 overflow-x-auto pb-1">
             {canManageArticles && <Link to="/admin-articles" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-articles") || isActive("/admin-article-editor") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>فهرست مقاله‌ها</Link>}
             {!!permissions?.create && <Link to="/admin-article-editor/$articleId" params={{ articleId: "new" }} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${location.pathname === "/admin-article-editor/new" ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>مقاله جدید</Link>}
-            {!!permissions?.moderate_comments && <Link to="/admin-comments" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-comments") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>دیدگاه‌ها</Link>}
+            {!!permissions?.moderate_comments && <>
+              <Link to="/admin-comments" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-comments") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>دیدگاه‌ها</Link>
+              <Link to="/admin-comment-reports" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-comment-reports") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>گزارش‌ها</Link>
+            </>}
             {!!permissions?.view_all && <Link to="/admin-taxonomies" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-taxonomies") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>برچسب‌ها و دسته‌بندی‌ها</Link>}
             {!!permissions?.manage_roles && <Link to="/admin-users" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-users") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>کاربران</Link>}
           </nav>
