@@ -1016,6 +1016,10 @@ export interface ManagedProductDetail {
   category_ids: number[];
   image_url: string | null;
   variants: ManagedProductVariant[];
+  views_count?: number;
+  favorites_count?: number;
+  purchases_count?: number;
+  average_rating?: number | null;
 }
 export const getManagedProduct = createServerFn({ method: "GET" })
   .validator((data: { productId: number }) => data)
@@ -1026,3 +1030,34 @@ export const saveManagedProduct = createServerFn({ method: "POST" })
     data.id ? `/products/manage/${data.id}/` : "/products/manage/",
     { method: data.id ? "PATCH" : "POST", body: JSON.stringify(data) },
   ));
+
+export interface ProductAdminOptions {
+  brands: { id: number; title: string }[];
+  categories: { id: number; title: string; parent: number | null }[];
+  attributes: { id: number; title: string }[];
+  attribute_values: { id: number; attribute_id: number; attribute__title: string; value: string }[];
+}
+export const getProductAdminOptions = createServerFn({ method: "GET" }).handler(
+  async () => djangoFetch<ProductAdminOptions>("/products/manage/options/"),
+);
+export const createProductAdminOption = createServerFn({ method: "POST" })
+  .validator((data: { kind: "brand" | "category" | "attribute" | "attribute_value"; title?: string; value?: string; attribute_id?: number; category_ids?: number[] }) => data)
+  .handler(async ({ data }) => djangoFetch<Record<string, unknown>>("/products/manage/options/", {
+    method: "POST", body: JSON.stringify(data),
+  }));
+export const uploadManagedProductImage = createServerFn({ method: "POST" })
+  .validator((data: { productId: number; fileName: string; mimeType: string; base64: string }) => data)
+  .handler(async ({ data }) => {
+    const bytes = Uint8Array.from(atob(data.base64), (char) => char.charCodeAt(0));
+    const form = new FormData();
+    form.set("image", new Blob([bytes], { type: data.mimeType }), data.fileName);
+    const access = getCookie(ACCESS_COOKIE);
+    const response = await fetch(`${API_BASE_URL()}/products/manage/${data.productId}/image/`, {
+      method: "POST", headers: access ? { Authorization: `Bearer ${access}` } : {}, body: form,
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({})) as Record<string, unknown>;
+      throw new Error(formatApiError(error));
+    }
+    return response.json() as Promise<{ image_url: string }>;
+  });
