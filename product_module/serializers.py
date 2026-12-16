@@ -89,6 +89,10 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
     )
     variants = ProductAdminVariantSerializer(many=True, required=False)
     image_url = serializers.SerializerMethodField()
+    views_count = serializers.SerializerMethodField()
+    favorites_count = serializers.SerializerMethodField()
+    purchases_count = serializers.SerializerMethodField()
+    average_rating = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
