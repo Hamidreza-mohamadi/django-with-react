@@ -25,6 +25,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
 import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
 import { Route as AuthenticatedAdminArticlesRouteImport } from './routes/_authenticated/admin-articles'
+import { Route as AuthenticatedAdminProductEditorProductIdRouteImport } from './routes/_authenticated/admin-product-editor.$productId'
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin-products'
 import { Route as AuthenticatedAdminTaxonomiesRouteImport } from './routes/_authenticated/admin-taxonomies'
 import { Route as AuthenticatedAdminCommentsRouteImport } from './routes/_authenticated/admin-comments'
@@ -119,6 +120,11 @@ const AuthenticatedAdminArticlesRoute = AuthenticatedAdminArticlesRouteImport.up
   path: '/admin-articles',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAdminProductEditorProductIdRoute = AuthenticatedAdminProductEditorProductIdRouteImport.update({
+  id: '/admin-product-editor/$productId',
+  path: '/admin-product-editor/$productId',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAdminProductsRoute = AuthenticatedAdminProductsRouteImport.update({
   id: '/admin-products',
   path: '/admin-products',
@@ -197,7 +203,8 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof AuthenticatedCheckoutRoute
   '/orders': typeof AuthenticatedOrdersRoute
   '/admin-articles': typeof AuthenticatedAdminArticlesRoute
-  '/admin-products': typeof AuthenticatedAdminProductsRoute
+  '/admin-product-editor/$productId': typeof AuthenticatedAdminProductEditorProductIdRoute
+  '/admin-products': typeof AuthenticatedAdminProductsRoute  '/admin-products': typeof AuthenticatedAdminProductsRoute
   '/admin-products': typeof AuthenticatedAdminProductsRoute
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
@@ -255,7 +262,8 @@ export interface FileRoutesById {
   '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
   '/_authenticated/orders': typeof AuthenticatedOrdersRoute
   '/_authenticated/admin-articles': typeof AuthenticatedAdminArticlesRoute
-  '/_authenticated/admin-products': typeof AuthenticatedAdminProductsRoute
+  '/_authenticated/admin-product-editor/$productId': typeof AuthenticatedAdminProductEditorProductIdRoute
+  '/_authenticated/admin-products': typeof AuthenticatedAdminProductsRoute  '/_authenticated/admin-products': typeof AuthenticatedAdminProductsRoute
   '/_authenticated/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/_authenticated/admin-comments': typeof AuthenticatedAdminCommentsRoute
   '/_authenticated/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
@@ -286,7 +294,8 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/orders'
     | '/admin-articles'
-    | '/admin-products'
+    | '/admin-product-editor/$productId'
+    | '/admin-products'    | '/admin-products'
     | '/admin-taxonomies'
     | '/admin-comments'
     | '/admin-comment-reports'
@@ -342,7 +351,8 @@ export interface FileRouteTypes {
     | '/_authenticated/checkout'
     | '/_authenticated/orders'
     | '/_authenticated/admin-articles'
-    | '/_authenticated/admin-products'
+    | '/_authenticated/admin-product-editor/$productId'
+    | '/_authenticated/admin-products'    | '/_authenticated/admin-products'
     | '/_authenticated/admin-taxonomies'
     | '/_authenticated/admin-comments'
     | '/_authenticated/admin-comment-reports'
@@ -480,6 +490,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrdersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/admin-product-editor/$productId': {
+      id: '/_authenticated/admin-product-editor/$productId'
+      path: '/admin-product-editor/$productId'
+      fullPath: '/admin-product-editor/$productId'
+      preLoaderRoute: typeof AuthenticatedAdminProductEditorProductIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/admin-products': {
       id: '/_authenticated/admin-products'
       path: '/admin-products'
@@ -571,7 +588,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCheckoutRoute: typeof AuthenticatedCheckoutRoute
   AuthenticatedOrdersRoute: typeof AuthenticatedOrdersRoute
   AuthenticatedAdminArticlesRoute: typeof AuthenticatedAdminArticlesRoute
-  AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
+  AuthenticatedAdminProductEditorProductIdRoute: typeof AuthenticatedAdminProductEditorProductIdRoute
+  AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute  AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
   AuthenticatedAdminTaxonomiesRoute: typeof AuthenticatedAdminTaxonomiesRoute
   AuthenticatedAdminCommentsRoute: typeof AuthenticatedAdminCommentsRoute
   AuthenticatedAdminCommentReportsRoute: typeof AuthenticatedAdminCommentReportsRoute
@@ -584,7 +602,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCheckoutRoute: AuthenticatedCheckoutRoute,
   AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
   AuthenticatedAdminArticlesRoute: AuthenticatedAdminArticlesRoute,
-  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
+  AuthenticatedAdminProductEditorProductIdRoute: AuthenticatedAdminProductEditorProductIdRoute,
+  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
   AuthenticatedAdminTaxonomiesRoute: AuthenticatedAdminTaxonomiesRoute,
   AuthenticatedAdminCommentsRoute: AuthenticatedAdminCommentsRoute,
   AuthenticatedAdminCommentReportsRoute: AuthenticatedAdminCommentReportsRoute,
