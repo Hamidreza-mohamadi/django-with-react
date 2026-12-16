@@ -267,7 +267,7 @@ class ProductAdminListView(APIView):
             ).values("pk").annotate(
                 total_stock=Sum("variants__inventory")
             ).filter(total_stock__gt=0, total_stock__lte=5).values_list("pk", flat=True)
-            products = Product.objects.filter(pk__in=products).select_related("brand").prefetch_related("category", "variants__discounted").order_by("-created_date", "-id")
+            products = products.model.objects.filter(pk__in=products).select_related("brand").prefetch_related("category", "variants__discounted").order_by("-created_date", "-id")
         elif selected_status == "out_of_stock":
             products = products.annotate(
                 total_stock=Coalesce(Sum("variants__inventory", filter=Q(variants__is_active=True)), Value(0), output_field=IntegerField())
