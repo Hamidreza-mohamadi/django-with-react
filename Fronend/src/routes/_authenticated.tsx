@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { FileText, MessageSquare, Tags, Users, Plus, LayoutDashboard, Flag } from "lucide-react";
+import { FileText, MessageSquare, Tags, Users, Plus, LayoutDashboard, Flag, Package } from "lucide-react";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getArticleCmsCapabilities } from "@/lib/shop/api";
@@ -27,11 +27,13 @@ function AuthenticatedLayout() {
   const isCommentReportsRoute = location.pathname === "/admin-comment-reports";
   const isTaxonomyRoute = location.pathname === "/admin-taxonomies";
   const isUsersRoute = location.pathname.startsWith("/admin-users");
+  const isProductsRoute = location.pathname === "/admin-products";
   const isEditorRoute = location.pathname.startsWith("/admin-article-editor/");
   const isNewArticle = location.pathname.endsWith("/new");
   const canAccessAdmin = !isAdminRoute || (
     (isCommentsRoute || isCommentReportsRoute) ? !!permissions?.moderate_comments :
     isUsersRoute ? !!permissions?.manage_roles :
+    isProductsRoute ? !!permissions?.is_admin :
     isTaxonomyRoute ? !!permissions?.view_all :
     isEditorRoute ? (isNewArticle ? !!permissions?.create : !!permissions?.edit_own) :
     !!(permissions?.is_admin || permissions?.create || permissions?.edit_own || permissions?.view_all || permissions?.manage_roles)
@@ -84,6 +86,7 @@ function AuthenticatedLayout() {
           </>}
           {!!permissions?.view_all && <Link to="/admin-taxonomies" className={navClass(isActive("/admin-taxonomies"))}><Tags className="h-4 w-4 shrink-0" /> مدیریت برچسب‌ها و دسته‌بندی‌ها</Link>}
           {!!permissions?.manage_roles && <Link to="/admin-users" className={navClass(isActive("/admin-users"))}><Users className="h-4 w-4 shrink-0" /> مدیریت کاربران</Link>}
+          {!!permissions?.is_admin && <Link to="/admin-products" className={navClass(isActive("/admin-products"))}><Package className="h-4 w-4 shrink-0" /> مدیریت محصولات</Link>}
         </nav>
       </aside>
 
@@ -99,6 +102,7 @@ function AuthenticatedLayout() {
             </>}
             {!!permissions?.view_all && <Link to="/admin-taxonomies" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-taxonomies") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>برچسب‌ها و دسته‌بندی‌ها</Link>}
             {!!permissions?.manage_roles && <Link to="/admin-users" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-users") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>کاربران</Link>}
+            {!!permissions?.is_admin && <Link to="/admin-products" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-products") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>محصولات</Link>}
           </nav>
         </div>
         <Outlet />
