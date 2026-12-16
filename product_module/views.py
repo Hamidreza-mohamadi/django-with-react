@@ -364,3 +364,63 @@ class ProductAdminDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         product = serializer.save()
         return Response(ProductAdminDetailSerializer(product, context={"request": request}).data)
+
+
+class ProductAdminTaxonomyView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_product_admin(request.user)
+        from product_module.models import Brand
+        return Response({
+            "brands": list(Brand.objects.filter(is_active=True).order_by("title").values("id", "title")),
+            "categories": list(Category.objects.filter(is_active=True).order_by("title").values("id", "title", "parent_id")),
+            "attributes": list(Attribute.objects.order_by("title").values("id", "title")),
+            "attribute_values": list(AttributeValue.objects.select_related("attribute").order_by("attribute__title", "value").values("id", "attribute_id", "attribute__title", "value")),
+        })
+
+    def post(self, request):
+        _require_product_admin(request.user)
+        kind = request.data.get("kind")
+        title = str(request.data.get("title", "")).strip()
+        if not title:
+            return Response({"detail": "عنوان الزامی است."}, status=status.HTTP_400_BAD_REQUEST)
+        from product_module.models import Brand
+        if kind == "brand":
+            brand, created = Brand.objects.get_or_create(title=title, defaults={"url": title.lower().replace(" ", "-")})
+            return Response({"id": brand.id, "title": brand.title}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        if kind == "category":
+            category, created = Category.objects.get_or_create(title=title, defaults={"slug": title.lower().replace(" ", "-")})
+            return Response({"id": category.id, "title": category.title, "parent": category.parent_id}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        if kind == "attribute":
+            attribute, created = Attribute.objects.get_or_create(title=title)
+            category_ids = request.data.get("category_ids", [])
+            if category_ids:
+                Category.objects.filter(id__in=category_ids).update()
+                for category in Category.objects.filter(id__in=category_ids):
+                    category.attributes.add(attribute)
+            return Response({"id": attribute.id, "title": attribute.title}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        if kind == "attribute_value":
+            attribute_id = request.data.get("attribute_id")
+            value = str(request.data.get("value", "")).strip()
+            if not attribute_id or not value:
+                return Response({"detail": "ویژگی و مقدار الزامی هستند."}, status=status.HTTP_400_BAD_REQUEST)
+            item, created = AttributeValue.objects.get_or_create(attribute_id=attribute_id, value=value)
+            return Response({"id": item.id, "attribute_id": item.attribute_id, "value": item.value}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        return Response({"detail": "نوع داده نامعتبر است."}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProductAdminImageView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        _require_product_admin(request.user)
+        product = Product.objects.filter(pk=pk).first()
+        if product is None:
+            return Response({"detail": "محصول پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        image = request.FILES.get("image")
+        if not image or not image.content_type.startswith("image/") or image.size > 8 * 1024 * 1024:
+            return Response({"detail": "تصویر معتبر با حجم حداکثر ۸ مگابایت انتخاب کنید."}, status=status.HTTP_400_BAD_REQUEST)
+        product.image = image
+        product.save(update_fields=["image"])
+        return Response({"image_url": request.build_absolute_uri(product.image.url)})
