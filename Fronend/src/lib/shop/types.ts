@@ -202,7 +202,7 @@ export interface Article {
 export interface ArticleComment {
   id: number;
   article: number;
-  user: { id: number; username: string; first_name?: string; last_name?: string };
+  user: { id: number; username: string; first_name?: string; last_name?: string; avatar?: string | null };
   text: string;
   create_date: string;
   status: "pending" | "approved" | "rejected";
