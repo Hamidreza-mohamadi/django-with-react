@@ -71,3 +71,71 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_is_available(self, obj):
         return bool(obj.is_active and self.get_stock(obj) > 0)
+
+
+class ProductAdminVariantSerializer(serializers.ModelSerializer):
+    attribute_values = serializers.PrimaryKeyRelatedField(
+        source="attributes", many=True, queryset=AttributeValue.objects.all(), required=False
+    )
+
+    class Meta:
+        model = ProductVariant
+        fields = ["id", "sku", "price", "inventory", "is_active", "attribute_values"]
+
+
+class ProductAdminDetailSerializer(serializers.ModelSerializer):
+    category_ids = serializers.PrimaryKeyRelatedField(
+        source="category", many=True, queryset=Category.objects.all(), required=False
+    )
+    variants = ProductAdminVariantSerializer(many=True, required=False)
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = [
+            "id", "title", "description", "slug", "is_active", "brand",
+            "category_ids", "image_url", "variants",
+        ]
+        read_only_fields = ["id", "image_url"]
+
+    def get_image_url(self, obj):
+        request = self.context.get("request")
+        if not obj.image:
+            return None
+        return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+
+    def create(self, validated_data):
+        categories = validated_data.pop("category", [])
+        variants = validated_data.pop("variants", [])
+        product = Product.objects.create(admin=self.context["request"].user, **validated_data)
+        product.category.set(categories)
+        for variant_data in variants:
+            attributes = variant_data.pop("attributes", [])
+            variant = ProductVariant.objects.create(product=product, **variant_data)
+            variant.attributes.set(attributes)
+        return product
+
+    def update(self, instance, validated_data):
+        categories = validated_data.pop("category", None)
+        variants = validated_data.pop("variants", None)
+        for key, value in validated_data.items():
+            setattr(instance, key, value)
+        instance.save()
+        if categories is not None:
+            instance.category.set(categories)
+        if variants is not None:
+            submitted_ids = []
+            for variant_data in variants:
+                attributes = variant_data.pop("attributes", [])
+                variant_id = variant_data.pop("id", None)
+                if variant_id:
+                    variant = instance.variants.get(pk=variant_id)
+                    for key, value in variant_data.items():
+                        setattr(variant, key, value)
+                    variant.save()
+                else:
+                    variant = ProductVariant.objects.create(product=instance, **variant_data)
+                variant.attributes.set(attributes)
+                submitted_ids.append(variant.pk)
+            instance.variants.exclude(pk__in=submitted_ids).delete()
+        return instance
