@@ -4,6 +4,7 @@ from product_module import views
 
 urlpatterns = [
     path("manage/", views.ProductAdminListView.as_view(), name="product-admin-list"),
+    path("manage/<int:pk>/", views.ProductAdminDetailView.as_view(), name="product-admin-detail"),
     path("favorites/", views.FavoritesView.as_view(), name="product-favorites"),
     path("filters/", views.ProductFilterOptionsView.as_view(), name="product-filter-options"),
     path("categories/", views.CategoryListView.as_view(), name="product-categories"),
