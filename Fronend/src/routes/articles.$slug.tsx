@@ -252,12 +252,19 @@ function ArticleDetailPage() {
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1.5 font-medium text-foreground">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <UserIcon className="h-4 w-4" />
+                {typeof article.author === "string" ? (
+                  <span className="flex items-center gap-1.5 font-medium text-foreground">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary"><UserIcon className="h-4 w-4" /></span>
+                    {authorName}
                   </span>
-                  {authorName}
-                </span>
+                ) : (
+                  <Link to="/users/$username" params={{ username: article.author.username }} className="flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary">
+                    <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
+                      {article.author.avatar ? <img src={article.author.avatar} alt={authorName} className="h-full w-full object-cover" /> : <UserIcon className="h-4 w-4" />}
+                    </span>
+                    {authorName}
+                  </Link>
+                )}
                 <span className="flex items-center gap-1.5">
                   <Calendar className="h-4 w-4" />
                   {formatDate(article.pub_date || article.published_at || article.created_at)}
@@ -716,12 +723,22 @@ function CommentItem({ c, onReply, onReport, isReply = false }: { c: ArticleComm
     <div className={`rounded-lg border p-4 ${isReply ? "border-[#eeeeee] bg-[#f5f6f7] dark:border-[#383838] dark:bg-[#202020]" : "border-border bg-card"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
-            {(c.is_deleted || c.status !== "approved" ? "د" : (c.user.first_name || c.user.username || "ک")).charAt(0).toUpperCase()}
-          </div>
+          {c.is_deleted || c.status !== "approved" || !c.user.id ? (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-medium text-primary">
+              {c.user.avatar ? <img src={c.user.avatar} alt="" className="h-full w-full object-cover" /> : (c.is_deleted || c.status !== "approved" ? "د" : (c.user.first_name || c.user.username || "ک")).charAt(0).toUpperCase()}
+            </div>
+          ) : (
+            <Link to="/users/$username" params={{ username: c.user.username }} aria-label={`مشاهده پروفایل ${c.user.username}`} className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-medium text-primary hover:ring-2 hover:ring-primary/40">
+              {c.user.avatar ? <img src={c.user.avatar} alt="" className="h-full w-full object-cover" /> : (c.user.first_name || c.user.username || "ک").charAt(0).toUpperCase()}
+            </Link>
+          )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="text-sm font-medium">{c.is_deleted || c.status !== "approved" ? "کاربر حذف‌شده" : ([c.user.first_name, c.user.last_name].filter(Boolean).join(" ") || c.user.username)}</p>
+              {c.is_deleted || c.status !== "approved" || !c.user.id ? (
+                <p className="text-sm font-medium">کاربر حذف‌شده</p>
+              ) : (
+                <Link to="/users/$username" params={{ username: c.user.username }} className="text-sm font-medium transition-colors hover:text-primary">{[c.user.first_name, c.user.last_name].filter(Boolean).join(" ") || c.user.username}</Link>
+              )}
               {c.parent_is_reply && c.parent_user && <span className="text-xs text-muted-foreground">در پاسخ به {[c.parent_user.first_name, c.parent_user.last_name].filter(Boolean).join(" ") || c.parent_user.username}</span>}
             </div>
             <p className="text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
