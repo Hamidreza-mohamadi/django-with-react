@@ -27,6 +27,7 @@ import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedAdminArticlesRouteImport } from './routes/_authenticated/admin-articles'
 import { Route as AuthenticatedAdminTaxonomiesRouteImport } from './routes/_authenticated/admin-taxonomies'
 import { Route as AuthenticatedAdminCommentsRouteImport } from './routes/_authenticated/admin-comments'
+import { Route as AuthenticatedAdminCommentReportsRouteImport } from './routes/_authenticated/admin-comment-reports'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin-users'
 import { Route as AuthenticatedAdminUsersUserIdRouteImport } from './routes/_authenticated/admin-users.$userId'
 import { Route as AuthenticatedAdminArticleEditorArticleIdRouteImport } from './routes/_authenticated/admin-article-editor.$articleId'
@@ -122,6 +123,11 @@ const AuthenticatedAdminCommentsRoute = AuthenticatedAdminCommentsRouteImport.up
   path: '/admin-comments',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAdminCommentReportsRoute = AuthenticatedAdminCommentReportsRouteImport.update({
+  id: '/admin-comment-reports',
+  path: '/admin-comment-reports',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   id: '/admin-users',
   path: '/admin-users',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/admin-articles': typeof AuthenticatedAdminArticlesRoute
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
   '/admin-users': typeof AuthenticatedAdminUsersRoute
   '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
@@ -241,6 +248,7 @@ export interface FileRoutesById {
   '/_authenticated/admin-articles': typeof AuthenticatedAdminArticlesRoute
   '/_authenticated/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/_authenticated/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/_authenticated/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
   '/_authenticated/admin-users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/_authenticated/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
@@ -270,6 +278,8 @@ export interface FileRouteTypes {
     | '/admin-articles'
     | '/admin-taxonomies'
     | '/admin-comments'
+    | '/admin-comment-reports'
+    | '/admin-comment-reports'
     | '/admin-users'
     | '/admin-users/$userId'
     | '/admin-article-editor/$articleId'
@@ -323,6 +333,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin-articles'
     | '/_authenticated/admin-taxonomies'
     | '/_authenticated/admin-comments'
+    | '/_authenticated/admin-comment-reports'
     | '/_authenticated/admin-users'
     | '/_authenticated/admin-users/$userId'
     | '/_authenticated/admin-article-editor/$articleId'
@@ -543,6 +554,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminArticlesRoute: typeof AuthenticatedAdminArticlesRoute
   AuthenticatedAdminTaxonomiesRoute: typeof AuthenticatedAdminTaxonomiesRoute
   AuthenticatedAdminCommentsRoute: typeof AuthenticatedAdminCommentsRoute
+  AuthenticatedAdminCommentReportsRoute: typeof AuthenticatedAdminCommentReportsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminUsersUserIdRoute: typeof AuthenticatedAdminUsersUserIdRoute
   AuthenticatedAdminArticleEditorArticleIdRoute: typeof AuthenticatedAdminArticleEditorArticleIdRoute
@@ -554,6 +566,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminArticlesRoute: AuthenticatedAdminArticlesRoute,
   AuthenticatedAdminTaxonomiesRoute: AuthenticatedAdminTaxonomiesRoute,
   AuthenticatedAdminCommentsRoute: AuthenticatedAdminCommentsRoute,
+  AuthenticatedAdminCommentReportsRoute: AuthenticatedAdminCommentReportsRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminUsersUserIdRoute: AuthenticatedAdminUsersUserIdRoute,
   AuthenticatedAdminArticleEditorArticleIdRoute: AuthenticatedAdminArticleEditorArticleIdRoute,
