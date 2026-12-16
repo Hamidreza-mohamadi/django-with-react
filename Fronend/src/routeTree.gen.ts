@@ -25,6 +25,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
 import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
 import { Route as AuthenticatedAdminArticlesRouteImport } from './routes/_authenticated/admin-articles'
+import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin-products'
 import { Route as AuthenticatedAdminTaxonomiesRouteImport } from './routes/_authenticated/admin-taxonomies'
 import { Route as AuthenticatedAdminCommentsRouteImport } from './routes/_authenticated/admin-comments'
 import { Route as AuthenticatedAdminCommentReportsRouteImport } from './routes/_authenticated/admin-comment-reports'
@@ -118,6 +119,11 @@ const AuthenticatedAdminArticlesRoute = AuthenticatedAdminArticlesRouteImport.up
   path: '/admin-articles',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAdminProductsRoute = AuthenticatedAdminProductsRouteImport.update({
+  id: '/admin-products',
+  path: '/admin-products',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAdminCommentsRoute = AuthenticatedAdminCommentsRouteImport.update({
   id: '/admin-comments',
   path: '/admin-comments',
@@ -191,6 +197,8 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof AuthenticatedCheckoutRoute
   '/orders': typeof AuthenticatedOrdersRoute
   '/admin-articles': typeof AuthenticatedAdminArticlesRoute
+  '/admin-products': typeof AuthenticatedAdminProductsRoute
+  '/admin-products': typeof AuthenticatedAdminProductsRoute
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
   '/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
@@ -247,6 +255,7 @@ export interface FileRoutesById {
   '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
   '/_authenticated/orders': typeof AuthenticatedOrdersRoute
   '/_authenticated/admin-articles': typeof AuthenticatedAdminArticlesRoute
+  '/_authenticated/admin-products': typeof AuthenticatedAdminProductsRoute
   '/_authenticated/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/_authenticated/admin-comments': typeof AuthenticatedAdminCommentsRoute
   '/_authenticated/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
@@ -277,6 +286,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/orders'
     | '/admin-articles'
+    | '/admin-products'
     | '/admin-taxonomies'
     | '/admin-comments'
     | '/admin-comment-reports'
@@ -332,6 +342,7 @@ export interface FileRouteTypes {
     | '/_authenticated/checkout'
     | '/_authenticated/orders'
     | '/_authenticated/admin-articles'
+    | '/_authenticated/admin-products'
     | '/_authenticated/admin-taxonomies'
     | '/_authenticated/admin-comments'
     | '/_authenticated/admin-comment-reports'
@@ -469,6 +480,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrdersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/admin-products': {
+      id: '/_authenticated/admin-products'
+      path: '/admin-products'
+      fullPath: '/admin-products'
+      preLoaderRoute: typeof AuthenticatedAdminProductsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/admin-articles': {
       id: '/_authenticated/admin-articles'
       path: '/admin-articles'
@@ -553,6 +571,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCheckoutRoute: typeof AuthenticatedCheckoutRoute
   AuthenticatedOrdersRoute: typeof AuthenticatedOrdersRoute
   AuthenticatedAdminArticlesRoute: typeof AuthenticatedAdminArticlesRoute
+  AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
   AuthenticatedAdminTaxonomiesRoute: typeof AuthenticatedAdminTaxonomiesRoute
   AuthenticatedAdminCommentsRoute: typeof AuthenticatedAdminCommentsRoute
   AuthenticatedAdminCommentReportsRoute: typeof AuthenticatedAdminCommentReportsRoute
@@ -565,6 +584,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCheckoutRoute: AuthenticatedCheckoutRoute,
   AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
   AuthenticatedAdminArticlesRoute: AuthenticatedAdminArticlesRoute,
+  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
   AuthenticatedAdminTaxonomiesRoute: AuthenticatedAdminTaxonomiesRoute,
   AuthenticatedAdminCommentsRoute: AuthenticatedAdminCommentsRoute,
   AuthenticatedAdminCommentReportsRoute: AuthenticatedAdminCommentReportsRoute,
