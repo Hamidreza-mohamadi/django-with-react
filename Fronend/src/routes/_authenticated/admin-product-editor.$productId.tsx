@@ -43,15 +43,15 @@ function ProductEditorPage() {
   }, [options, form.category_ids]);
 
   async function addOption(kind: "brand" | "category" | "attribute") {
-    const title = kind === "brand" ? newBrand.trim() : kind === "category" ? newCategory.trim() : newAttribute.trim();
+    const title = kind === "brand" ? brandSearch.trim() : kind === "category" ? categorySearch.trim() : attributeSearch.trim();
     if (!title) return;
     try {
       const result = await createProductAdminOption({ data: { kind, title, ...(kind === "attribute" ? { category_ids: form.category_ids } : {}) } });
       await catalog.refetch();
       const id = Number(result.id);
-      if (kind === "brand") { setField("brand", id); setNewBrand(""); }
-      if (kind === "category") { setField("category_ids", [...form.category_ids, id]); setNewCategory(""); }
-      if (kind === "attribute") setNewAttribute("");
+      if (kind === "brand") { setField("brand", id); setBrandSearch(""); }
+      if (kind === "category") { setField("category_ids", [...new Set([...form.category_ids, id])]); setCategorySearch(""); }
+      if (kind === "attribute") setAttributeSearch("");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "افزودن مورد ناموفق بود."); }
   }
 
