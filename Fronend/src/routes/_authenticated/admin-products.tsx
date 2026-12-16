@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Archive, Box, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Package, Plus, Search } from "lucide-react";
-import { getManagedProducts } from "@/lib/shop/api";
+import { AlertTriangle, Archive, Box, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Eye, Package, Pencil, Plus, Search } from "lucide-react";
+import { getManagedProducts } from "@/lib/shop/api";\nimport { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/admin-products")({
   component: AdminProductsPage,
@@ -148,7 +148,7 @@ function AdminProductsPage() {
                     <th className="px-4 py-3 font-medium">تنوع</th>
                     <th className="px-4 py-3 font-medium">وضعیت</th>
                     <th className="px-4 py-3 font-medium">تاریخ ثبت</th>
-                    <th className="px-4 py-3 font-medium">نمایش</th>
+                    <th className="px-4 py-3 font-medium">عملیات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -169,7 +169,7 @@ function AdminProductsPage() {
                       <td className="px-4 py-3">{new Intl.NumberFormat("fa-IR").format(product.variants_count)}</td>
                       <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${product.is_active ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>{product.is_active ? "فعال" : "غیرفعال"}</span></td>
                       <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatDate(product.created_date)}</td>
-                      <td className="px-4 py-3"><a href={`/products/${product.slug}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">مشاهده</a></td>
+                      <td className="px-4 py-3"><div className="flex items-center gap-1.5"><a href={`/products/${product.slug}`} target="_blank" rel="noreferrer" title="مشاهده محصول در فروشگاه" aria-label="مشاهده محصول" className="rounded-lg p-2 text-muted-foreground hover:bg-primary/10 hover:text-primary"><Eye className="h-4 w-4" /></a><Link to="/admin-product-editor/$productId" params={{ productId: String(product.id) }} title="ویرایش محصول" aria-label="ویرایش محصول" className="rounded-lg p-2 text-muted-foreground hover:bg-primary/10 hover:text-primary"><Pencil className="h-4 w-4" /></Link></div></td>
                     </tr>
                   ))}
                 </tbody>
