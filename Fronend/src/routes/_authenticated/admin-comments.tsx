@@ -147,9 +147,13 @@ function AdminCommentsPage() {
   const renderComment = (comment: ManagedArticleComment, isReply = false, articleInfo?: { title: string; slug: string; id: number }) => (
     <article key={comment.id} className={`rounded-xl border border-border bg-card p-4 ${isReply ? "bg-muted/30" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3">
+          <Link to="/users/$username" params={{ username: comment.user.username }} aria-label={`مشاهده پروفایل ${comment.user.username}`} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-semibold text-primary hover:ring-2 hover:ring-primary/40">
+            {comment.user.avatar ? <img src={comment.user.avatar} alt="" className="h-full w-full object-cover" /> : (comment.user.first_name || comment.user.username || "ک").charAt(0).toUpperCase()}
+          </Link>
+          <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <strong className="text-sm">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</strong>
+            <Link to="/users/$username" params={{ username: comment.user.username }} className="text-sm font-semibold hover:text-primary">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</Link>
             <span className="text-xs text-muted-foreground">@{comment.user.username}</span>
             {comment.is_deleted && <span className="rounded-full bg-destructive/10 px-2 py-1 text-[11px] font-medium text-destructive">این کامنت حذف شده است</span>}
             <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
@@ -165,6 +169,7 @@ function AdminCommentsPage() {
             {isReply && <span className="text-xs text-muted-foreground">پاسخ به {comment.parent_user ? ([comment.parent_user.first_name, comment.parent_user.last_name].filter(Boolean).join(" ") || comment.parent_user.username) : "دیدگاه #" + comment.parent}</span>}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{formatDate(comment.create_date)}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!comment.is_deleted && comment.status !== "approved" && (
