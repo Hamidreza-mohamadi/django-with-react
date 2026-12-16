@@ -984,6 +984,8 @@ export interface ManagedProductsPage {
   previous: string | null;
   results: ManagedProductRow[];
   stats: { total: number; active: number; inactive: number; low_stock: number; out_of_stock: number };
+  categories: { id: number; title: string }[];
+  brands: { id: number; title: string }[];
 }
 export const getManagedProducts = createServerFn({ method: "GET" })
   .validator((data: { page?: number; page_size?: number; search?: string; status?: string; category?: string; brand?: string; ordering?: string }) => data)
