@@ -287,17 +287,7 @@ class ArticleCommentAdminSerializer(serializers.ModelSerializer):
     def get_parent_user(self, obj):
         if not obj.parent_id:
             return None
-        parent_user = obj.parent.user
-        display_name = " ".join(
-            part for part in (parent_user.first_name, parent_user.last_name) if part
-        ) or parent_user.username
-        return {
-            "id": parent_user.id,
-            "username": parent_user.username,
-            "first_name": parent_user.first_name,
-            "last_name": parent_user.last_name,
-            "display_name": display_name,
-        }
+        return PublicUserSerializer(obj.parent.user).data
 
     @staticmethod
     def _deleted_user():
