@@ -153,7 +153,6 @@ function AdminCommentsPage() {
           <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/users/$username" params={{ username: comment.user.username }} className="text-sm font-semibold hover:text-primary">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</Link>
-            <span className="text-xs text-muted-foreground">@{comment.user.username}</span>
             {comment.is_deleted && <span className="rounded-full bg-destructive/10 px-2 py-1 text-[11px] font-medium text-destructive">این کامنت حذف شده است</span>}
             <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
               {statusLabels[comment.status]}
