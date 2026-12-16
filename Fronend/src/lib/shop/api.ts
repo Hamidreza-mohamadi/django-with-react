@@ -996,3 +996,33 @@ export const getManagedProducts = createServerFn({ method: "GET" })
     }
     return djangoFetch<ManagedProductsPage>(`/products/manage/?${params.toString()}`);
   });
+
+
+export interface ManagedProductVariant {
+  id?: number;
+  sku: string;
+  price: number;
+  inventory: number;
+  is_active: boolean;
+  attribute_values: number[];
+}
+export interface ManagedProductDetail {
+  id?: number;
+  title: string;
+  description: string;
+  slug: string;
+  is_active: boolean;
+  brand: number | null;
+  category_ids: number[];
+  image_url: string | null;
+  variants: ManagedProductVariant[];
+}
+export const getManagedProduct = createServerFn({ method: "GET" })
+  .validator((data: { productId: number }) => data)
+  .handler(async ({ data }) => djangoFetch<ManagedProductDetail>(`/products/manage/${data.productId}/`));
+export const saveManagedProduct = createServerFn({ method: "POST" })
+  .validator((data: ManagedProductDetail) => data)
+  .handler(async ({ data }) => djangoFetch<ManagedProductDetail>(
+    data.id ? `/products/manage/${data.id}/` : "/products/manage/",
+    { method: data.id ? "PATCH" : "POST", body: JSON.stringify(data) },
+  ));
