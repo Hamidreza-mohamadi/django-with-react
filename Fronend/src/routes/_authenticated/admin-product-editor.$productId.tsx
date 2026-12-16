@@ -1,13 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Image as ImageIcon, Plus, Save, Trash2 } from "lucide-react";
-import { getManagedProduct, getManagedProducts, saveManagedProduct, type ManagedProductDetail, type ManagedProductVariant } from "@/lib/shop/api";
+import { ArrowRight, Image as ImageIcon, Plus, Save, Trash2, Search, Star, Eye, Heart, ShoppingBag, Tag, Upload } from "lucide-react";
+import { getManagedProduct, getManagedProducts, saveManagedProduct, getProductAdminOptions, createProductAdminOption, uploadManagedProductImage, type ManagedProductDetail, type ManagedProductVariant } from "@/lib/shop/api";
 
-export const Route = createFileRoute("/_authenticated/admin-product-editor/$productId")({
-  component: ProductEditorPage,
-});
-
+export const Route = createFileRoute("/_authenticated/admin-product-editor/$productId")({ component: ProductEditorPage });
 const blankVariant = (): ManagedProductVariant => ({ sku: "", price: 0, inventory: 0, is_active: true, attribute_values: [] });
 
 function ProductEditorPage() {
@@ -15,23 +12,19 @@ function ProductEditorPage() {
   const isNew = productId === "new";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const detail = useQuery({
-    queryKey: ["product-admin-detail", productId],
-    queryFn: () => getManagedProduct({ data: { productId: Number(productId) } }),
-    enabled: !isNew && Number.isFinite(Number(productId)),
-  });
-  const catalog = useQuery({
-    queryKey: ["product-admin-options"],
-    queryFn: () => getManagedProducts({ data: { page: 1, page_size: 1 } }),
-  });
-  const [form, setForm] = useState<ManagedProductDetail>({
-    title: "", description: "", slug: "", is_active: true, brand: null, category_ids: [], image_url: null, variants: [blankVariant()],
-  });
+  const imageInput = useRef<HTMLInputElement>(null);
+  const detail = useQuery({ queryKey: ["product-admin-detail", productId], queryFn: () => getManagedProduct({ data: { productId: Number(productId) } }), enabled: !isNew && Number.isFinite(Number(productId)) });
+  const catalog = useQuery({ queryKey: ["product-admin-options"], queryFn: () => getProductAdminOptions() });
+  const [form, setForm] = useState<ManagedProductDetail>({ title: "", description: "", slug: "", is_active: true, brand: null, category_ids: [], image_url: null, variants: [blankVariant()] });
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (detail.data) setForm(detail.data);
-  }, [detail.data]);
+  const [brandSearch, setBrandSearch] = useState("");
+  const [categorySearch, setCategorySearch] = useState("");
+  const [attributeSearch, setAttributeSearch] = useState("");
+  const [newBrand, setNewBrand] = useState("");
+  const [newCategory, setNewCategory] = useState("");
+  const [newAttribute, setNewAttribute] = useState("");
+  const [uploading, setUploading] = useState(false);
+  useEffect(() => { if (detail.data) setForm(detail.data); }, [detail.data]);
 
   const mutation = useMutation({
     mutationFn: saveManagedProduct,
@@ -42,63 +35,78 @@ function ProductEditorPage() {
     },
     onError: (reason) => setError(reason instanceof Error ? reason.message : "ذخیره محصول ناموفق بود."),
   });
-  const setField = <K extends keyof ManagedProductDetail>(key: K, value: ManagedProductDetail[K]) =>
-    setForm((current) => ({ ...current, [key]: value }));
+  const setField = <K extends keyof ManagedProductDetail>(key: K, value: ManagedProductDetail[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const options = catalog.data;
+  const attributes = useMemo(() => {
+    const categoryAttributeIds = new Set(options?.categories.filter(c => form.category_ids.includes(c.id)).flatMap(c => [] as number[]) ?? []);
+    return options?.attributes.filter(a => categoryAttributeIds.has(a.id)) ?? options?.attributes ?? [];
+  }, [options, form.category_ids]);
+
+  async function addOption(kind: "brand" | "category" | "attribute") {
+    const title = kind === "brand" ? newBrand.trim() : kind === "category" ? newCategory.trim() : newAttribute.trim();
+    if (!title) return;
+    try {
+      const result = await createProductAdminOption({ data: { kind, title, ...(kind === "attribute" ? { category_ids: form.category_ids } : {}) } });
+      await catalog.refetch();
+      const id = Number(result.id);
+      if (kind === "brand") { setField("brand", id); setNewBrand(""); }
+      if (kind === "category") { setField("category_ids", [...form.category_ids, id]); setNewCategory(""); }
+      if (kind === "attribute") setNewAttribute("");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "افزودن مورد ناموفق بود."); }
+  }
+
+  async function uploadImage(file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) { setError("تصویر باید معتبر و حداکثر ۸ مگابایت باشد."); return; }
+    setUploading(true); setError("");
+    try {
+      let id = form.id;
+      if (!id) id = (await saveManagedProduct({ data: form })).id;
+      if (!id) throw new Error("محصول ذخیره نشد.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = ""; bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+      const result = await uploadManagedProductImage({ data: { productId: id, fileName: file.name, mimeType: file.type, base64: btoa(binary) } });
+      setField("id", id); setField("image_url", result.image_url);
+      await queryClient.invalidateQueries({ queryKey: ["product-admin-detail"] });
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "بارگذاری تصویر ناموفق بود."); }
+    finally { setUploading(false); }
+  }
 
   if (!isNew && detail.isLoading) return <div dir="rtl" className="p-12 text-center text-muted-foreground">در حال بارگذاری محصول…</div>;
   if (!isNew && detail.isError) return <div dir="rtl" className="p-12 text-center text-destructive">بارگذاری محصول ناموفق بود. <button onClick={() => void detail.refetch()} className="underline">تلاش دوباره</button></div>;
 
-  return (
-    <main dir="rtl" className="min-h-screen bg-muted/30">
-      <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
-        <Link to="/admin-products" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowRight className="h-4 w-4" /> بازگشت به محصولات</Link>
-        <header className="mb-6 flex items-center justify-between gap-3">
-          <div><h1 className="text-2xl font-extrabold">{isNew ? "افزودن محصول" : "ویرایش محصول"}</h1><p className="mt-1 text-sm text-muted-foreground">اطلاعات پایه، دسته‌بندی و قیمت و موجودی</p></div>
-          <button onClick={() => mutation.mutate({ data: form })} disabled={mutation.isPending || !form.title.trim() || !form.variants.length} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره محصول"}</button>
-        </header>
-        {error && <div role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="space-y-5">
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <h2 className="mb-4 font-bold">اطلاعات محصول</h2>
-              <div className="space-y-4">
-                <label className="block text-sm font-medium">نام محصول<input value={form.title} onChange={(e) => setField("title", e.target.value)} maxLength={80} required className="mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 outline-none focus:ring-2 focus:ring-primary/20" placeholder="مثلاً کفش ورزشی" /></label>
-                <label className="block text-sm font-medium">توضیحات<textarea value={form.description} onChange={(e) => setField("description", e.target.value)} maxLength={300} rows={4} className="mt-2 w-full resize-y rounded-xl border border-input bg-background p-3 outline-none focus:ring-2 focus:ring-primary/20" placeholder="توضیح کوتاه محصول" /></label>
-                <label className="block text-sm font-medium">آدرس محصول (Slug)<input value={form.slug} onChange={(e) => setField("slug", e.target.value)} className="mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 text-left outline-none focus:ring-2 focus:ring-primary/20" dir="ltr" placeholder="product-url" /></label>
-              </div>
-            </section>
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <div className="mb-4 flex items-center justify-between"><h2 className="font-bold">قیمت و موجودی</h2><button type="button" onClick={() => setField("variants", [...form.variants, blankVariant()])} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted"><Plus className="h-4 w-4" /> افزودن تنوع</button></div>
-              <div className="space-y-3">
-                {form.variants.map((variant, index) => <div key={variant.id ?? index} className="grid gap-3 rounded-xl border border-border bg-muted/20 p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                  <label className="text-xs text-muted-foreground">SKU<input value={variant.sku} onChange={(e) => setField("variants", form.variants.map((v,i) => i===index ? {...v,sku:e.target.value} : v))} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-2 text-sm" dir="ltr" placeholder="خودکار" /></label>
-                  <label className="text-xs text-muted-foreground">قیمت (تومان)<input type="number" min={0} value={variant.price} onChange={(e) => setField("variants", form.variants.map((v,i) => i===index ? {...v,price:Number(e.target.value)} : v))} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-2 text-sm" /></label>
-                  <label className="text-xs text-muted-foreground">موجودی<input type="number" min={0} value={variant.inventory} onChange={(e) => setField("variants", form.variants.map((v,i) => i===index ? {...v,inventory:Number(e.target.value)} : v))} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-2 text-sm" /></label>
-                  <button type="button" title="حذف تنوع" aria-label="حذف تنوع" disabled={form.variants.length===1} onClick={() => setField("variants",form.variants.filter((_,i)=>i!==index))} className="self-end rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
-                </div>)}
-              </div>
-            </section>
-          </div>
-          <aside className="space-y-5">
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <h2 className="mb-4 font-bold">تصویر محصول</h2>
-              {form.image_url ? <img src={form.image_url} alt={form.title} className="mb-3 aspect-square w-full rounded-xl border border-border object-cover" /> : <div className="mb-3 grid aspect-square place-items-center rounded-xl bg-muted text-muted-foreground"><ImageIcon className="h-10 w-10" /></div>}
-              <p className="text-xs text-muted-foreground">نمایش تصویر فعلی؛ بارگذاری و تغییر تصویر در مرحله بعد اضافه می‌شود.</p>
-            </section>
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <h2 className="mb-4 font-bold">دسته‌بندی و برند</h2>
-              <label className="mb-4 block text-sm">برند<select value={form.brand ?? ""} onChange={(e) => setField("brand", e.target.value ? Number(e.target.value) : null)} className="mt-2 h-10 w-full rounded-xl border border-input bg-background px-3"><option value="">بدون برند</option>{(catalog.data?.brands ?? []).map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label>
-              <div className="text-sm font-medium">دسته‌بندی‌ها</div><div className="mt-2 max-h-56 space-y-2 overflow-y-auto rounded-xl border border-border p-3">
-                {(catalog.data?.categories ?? []).map(c=><label key={c.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.category_ids.includes(c.id)} onChange={(e)=>setField("category_ids",e.target.checked?[...form.category_ids,c.id]:form.category_ids.filter(id=>id!==c.id))} className="accent-primary" />{c.title}</label>)}
-              </div>
-            </section>
-            <section className="rounded-2xl border border-border bg-card p-5">
-              <h2 className="mb-3 font-bold">وضعیت</h2><label className="flex items-center justify-between gap-3 text-sm"><span>{form.is_active ? "محصول فعال است" : "محصول غیرفعال است"}</span><input type="checkbox" checked={form.is_active} onChange={(e)=>setField("is_active",e.target.checked)} className="h-4 w-4 accent-primary" /></label>
-            </section>
-          </aside>
-        </div>
-        <div className="mt-6 flex justify-end"><button onClick={() => mutation.mutate(form)} disabled={mutation.isPending || !form.title.trim() || !form.variants.length} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" /> ذخیره محصول</button></div>
-      </div>
-    </main>
-  );
+  const inputClass = "mt-2 h-11 w-full rounded-xl border border-input bg-background px-3 outline-none focus:ring-2 focus:ring-primary/20";
+  const addInput = (value: string, setValue: (v: string) => void, kind: "brand" | "category" | "attribute", label: string) => <div className="mt-3 flex gap-2"><input value={value} onChange={e => setValue(e.target.value)} placeholder={label} className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-background px-2 text-sm"/><button type="button" onClick={() => void addOption(kind)} className="rounded-lg border px-3 text-sm hover:bg-muted"><Plus className="h-4 w-4"/></button></div>;
+
+  return <main dir="rtl" className="min-h-screen bg-muted/30"><div className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
+    <Link to="/admin-products" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowRight className="h-4 w-4"/> بازگشت به محصولات</Link>
+    <header className="mb-6 flex items-center justify-between gap-3"><h1 className="text-2xl font-extrabold">{isNew ? "افزودن محصول" : "ویرایش محصول"}</h1><button onClick={() => mutation.mutate({ data: form })} disabled={mutation.isPending || !form.title.trim() || !form.variants.length} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4"/>{mutation.isPending ? "در حال ذخیره…" : "ذخیره محصول"}</button></header>
+    {error && <div role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+    {!isNew && detail.data && <section className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4"><Metric icon={<Eye/>} label="بازدید" value={detail.data.views_count ?? 0}/><Metric icon={<Heart/>} label="علاقه‌مندی" value={detail.data.favorites_count ?? 0}/><Metric icon={<ShoppingBag/>} label="خرید" value={detail.data.purchases_count ?? 0}/><Metric icon={<Star/>} label="میانگین امتیاز" value={detail.data.average_rating ?? "—"}/></section>}
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]"><div className="space-y-5">
+      <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-4 font-bold">اطلاعات محصول</h2><div className="space-y-4">
+        <label className="block text-sm font-medium">نام محصول<input value={form.title} onChange={e=>setField("title",e.target.value)} maxLength={80} required className={inputClass}/></label>
+        <label className="block text-sm font-medium">توضیحات<textarea value={form.description} onChange={e=>setField("description",e.target.value)} maxLength={300} rows={4} className="mt-2 w-full rounded-xl border border-input bg-background p-3"/></label>
+        <label className="block text-sm font-medium">Slug<input value={form.slug} onChange={e=>setField("slug",e.target.value)} className={inputClass+" text-left"} dir="ltr"/></label>
+      </div></section>
+      <section className="rounded-2xl border border-border bg-card p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">ویژگی‌های محصول</h2><Tag className="h-4 w-4 text-muted-foreground"/></div>
+        <input value={attributeSearch} onChange={e=>setAttributeSearch(e.target.value)} placeholder="جست‌وجوی ویژگی‌ها…" className="mb-3 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/>
+        <div className="flex flex-wrap gap-2">{(options?.attributes ?? []).filter(a=>a.title.toLowerCase().includes(attributeSearch.toLowerCase())).map(a=><span key={a.id} className="rounded-full bg-muted px-3 py-1.5 text-sm">{a.title}</span>)}</div>
+        {addInput(newAttribute,setNewAttribute,"attribute","ویژگی جدید (مثلاً رنگ یا سایز)")}
+        <p className="mt-2 text-xs text-muted-foreground">ویژگی جدید به دسته‌بندی‌های انتخاب‌شده متصل می‌شود و در تنوع‌ها قابل انتخاب خواهد بود.</p>
+      </section>
+      <section className="rounded-2xl border border-border bg-card p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">تنوع‌ها، قیمت و موجودی</h2><button type="button" onClick={()=>setField("variants",[...form.variants,blankVariant()])} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs"><Plus className="h-4 w-4"/> افزودن تنوع</button></div>
+        <div className="space-y-3">{form.variants.map((variant,index)=><div key={variant.id??index} className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]"><label className="text-xs text-muted-foreground">SKU<input value={variant.sku} onChange={e=>setField("variants",form.variants.map((v,i)=>i===index?{...v,sku:e.target.value}:v))} className="mt-1 h-10 w-full rounded-lg border bg-background px-2 text-sm" dir="ltr"/></label><label className="text-xs text-muted-foreground">قیمت (تومان)<input type="number" min={0} value={variant.price} onChange={e=>setField("variants",form.variants.map((v,i)=>i===index?{...v,price:Number(e.target.value)}:v))} className="mt-1 h-10 w-full rounded-lg border bg-background px-2 text-sm"/></label><label className="text-xs text-muted-foreground">موجودی<input type="number" min={0} value={variant.inventory} onChange={e=>setField("variants",form.variants.map((v,i)=>i===index?{...v,inventory:Number(e.target.value)}:v))} className="mt-1 h-10 w-full rounded-lg border bg-background px-2 text-sm"/></label><button type="button" title="حذف تنوع" disabled={form.variants.length===1} onClick={()=>setField("variants",form.variants.filter((_,i)=>i!==index))} className="self-end rounded-lg p-2 text-muted-foreground hover:text-destructive disabled:opacity-30"><Trash2 className="h-4 w-4"/></button></div>
+          <div><p className="mb-2 text-xs font-medium">مقادیر ویژگی این تنوع</p><div className="flex flex-wrap gap-2">{(options?.attribute_values ?? []).map(av=><label key={av.id} className="flex items-center gap-1.5 rounded-lg border bg-background px-2 py-1.5 text-xs"><input type="checkbox" checked={variant.attribute_values.includes(av.id)} onChange={e=>setField("variants",form.variants.map((v,i)=>i===index?{...v,attribute_values:e.target.checked?[...v.attribute_values,av.id]:v.attribute_values.filter(id=>id!==av.id)}:v))} className="accent-primary"/>{av.attribute__title}: {av.value}</label>)}</div>
+          <div className="mt-2 flex gap-2"><select value="" onChange={e=>{const id=Number(e.target.value);if(id)setField("variants",form.variants.map((v,i)=>i===index?{...v,attribute_values:[...v.attribute_values,id]}:v))}} className="h-9 rounded-lg border bg-background px-2 text-xs"><option value="">افزودن مقدار ویژگی…</option>{(options?.attributes ?? []).map(a=><optgroup key={a.id} label={a.title}>{(options?.attribute_values ?? []).filter(av=>av.attribute_id===a.id).map(av=><option key={av.id} value={av.id}>{av.value}</option>)}</optgroup>)}</select></div></div>
+        </div>)}</div></section>
+    </div><aside className="space-y-5">
+      <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-4 font-bold">تصاویر محصول</h2>{form.image_url?<img src={form.image_url} alt={form.title} className="mb-3 aspect-square w-full rounded-xl border object-cover"/>:<div className="mb-3 grid aspect-square place-items-center rounded-xl bg-muted text-muted-foreground"><ImageIcon className="h-10 w-10"/></div>}<input ref={imageInput} type="file" accept="image/*" className="hidden" onChange={e=>void uploadImage(e.target.files?.[0])}/><button type="button" onClick={()=>imageInput.current?.click()} disabled={uploading} className="flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm hover:bg-muted"><Upload className="h-4 w-4"/>{uploading?"در حال بارگذاری…":"بارگذاری / تغییر تصویر"}</button><p className="mt-2 text-xs text-muted-foreground">حداکثر ۸ مگابایت؛ برای گالری تصاویر می‌توان چند تصویر اضافه کرد.</p></section>
+      <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-4 font-bold">برند</h2><input value={brandSearch} onChange={e=>setBrandSearch(e.target.value)} placeholder="جست‌وجوی برند…" className="mb-2 h-10 w-full rounded-lg border bg-background px-3 text-sm"/><div className="max-h-36 space-y-1 overflow-y-auto">{(options?.brands??[]).filter(b=>b.title.toLowerCase().includes(brandSearch.toLowerCase())).map(b=><button type="button" key={b.id} onClick={()=>setField("brand",b.id)} className={`w-full rounded-lg px-3 py-2 text-right text-sm ${form.brand===b.id?"bg-primary/10 text-primary":"hover:bg-muted"}`}>{b.title}</button>)}</div>{addInput(newBrand,setNewBrand,"brand","برند جدید")}</section>
+      <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-3 font-bold">دسته‌بندی</h2><input value={categorySearch} onChange={e=>setCategorySearch(e.target.value)} placeholder="جست‌وجوی دسته‌بندی…" className="mb-2 h-10 w-full rounded-lg border bg-background px-3 text-sm"/><div className="max-h-44 space-y-1 overflow-y-auto">{(options?.categories??[]).filter(c=>c.title.toLowerCase().includes(categorySearch.toLowerCase())).map(c=><label key={c.id} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted"><input type="checkbox" checked={form.category_ids.includes(c.id)} onChange={e=>setField("category_ids",e.target.checked?[...form.category_ids,c.id]:form.category_ids.filter(id=>id!==c.id))} className="accent-primary"/>{c.title}</label>)}</div>{addInput(newCategory,setNewCategory,"category","دسته‌بندی جدید")}</section>
+      <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-3 font-bold">وضعیت</h2><label className="flex items-center justify-between text-sm"><span>{form.is_active?"محصول فعال است":"محصول غیرفعال است"}</span><input type="checkbox" checked={form.is_active} onChange={e=>setField("is_active",e.target.checked)} className="h-4 w-4 accent-primary"/></label></section>
+    </aside></div><div className="mt-6 flex justify-end"><button onClick={()=>mutation.mutate({data:form})} disabled={mutation.isPending||!form.title.trim()||!form.variants.length} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4"/>ذخیره محصول</button></div>
+  </div></main>;
 }
+function Metric({icon,label,value}:{icon:React.ReactNode;label:string;value:string|number}) { return <div className="rounded-xl border bg-card p-4"><div className="mb-2 flex items-center gap-2 text-muted-foreground">{icon}<span className="text-xs">{label}</span></div><div className="text-xl font-bold">{value}</div></div>; }
