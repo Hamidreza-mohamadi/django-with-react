@@ -236,8 +236,16 @@ class ProductAdminListView(APIView):
 
     def get(self, request):
         _require_product_admin(request.user)
+        paid_units = (
+            OrderItem.objects.filter(product_id=OuterRef("pk"), order__is_paid=True)
+            .order_by().values("product_id").annotate(total=Sum("quantity")).values("total")[:1]
+        )
         products = Product.objects.select_related("brand").prefetch_related(
             "category", "variants__discounted"
+        ).annotate(
+            admin_sales=Coalesce(Subquery(paid_units, output_field=IntegerField()), Value(0), output_field=IntegerField()),
+            admin_views=Count("productvisit__id", distinct=True),
+            admin_price=Coalesce(Min("variants__price", filter=Q(variants__is_active=True)), Value(0), output_field=IntegerField()),
         ).order_by("-created_date", "-id")
 
         search = request.query_params.get("search", "").strip()
@@ -278,6 +286,10 @@ class ProductAdminListView(APIView):
             "created_date": ("created_date", "id"),
             "title": ("title", "id"),
             "-title": ("-title", "-id"),
+            "-price": ("-admin_price", "-id"),
+            "price": ("admin_price", "id"),
+            "-sales": ("-admin_sales", "-id"),
+            "-views": ("-admin_views", "-id"),
         }
         products = products.order_by(*ordering_map.get(ordering, ("-created_date", "-id"))).distinct()
 
@@ -318,4 +330,7 @@ class ProductAdminListView(APIView):
             })
         response = paginator.get_paginated_response(results)
         response.data["stats"] = stats
+        response.data["categories"] = list(Category.objects.filter(is_active=True).order_by("title").values("id", "title"))
+        from product_module.models import Brand
+        response.data["brands"] = list(Brand.objects.filter(is_active=True).order_by("title").values("id", "title"))
         return response
