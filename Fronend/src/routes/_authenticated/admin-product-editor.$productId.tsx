@@ -38,7 +38,7 @@ function ProductEditorPage() {
   const setField = <K extends keyof ManagedProductDetail>(key: K, value: ManagedProductDetail[K]) => setForm((current) => ({ ...current, [key]: value }));
   const options = catalog.data;
   const attributes = useMemo(() => {
-    const categoryAttributeIds = new Set(options?.categories.filter(c => form.category_ids.includes(c.id)).flatMap(c => [] as number[]) ?? []);
+    const categoryAttributeIds = new Set(options?.categories.filter(c => form.category_ids.includes(c.id)).flatMap(c => c.attribute_ids ?? []) ?? []);
     return options?.attributes.filter(a => categoryAttributeIds.has(a.id)) ?? options?.attributes ?? [];
   }, [options, form.category_ids]);
 
@@ -92,7 +92,7 @@ function ProductEditorPage() {
       <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <h2 className="mb-3 font-semibold">ویژگی‌های محصول</h2>
         <div className="flex gap-2"><input value={attributeSearch} onChange={e=>setAttributeSearch(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder="جست‌وجو یا نام ویژگی جدید"/><button type="button" disabled={!attributeSearch.trim() || !!options?.attributes.some(a=>a.title.trim().toLocaleLowerCase()===attributeSearch.trim().toLocaleLowerCase())} onClick={()=>void addOption("attribute")} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-40">+</button></div>
-        <div className="mt-3 max-h-44 space-y-2 overflow-y-auto rounded-lg border border-border p-3">{options?.attributes.filter(a=>a.title.toLocaleLowerCase().startsWith(attributeSearch.trim().toLocaleLowerCase())).map(a=><div key={a.id} className="rounded-lg px-2 py-1.5 text-sm">{a.title}</div>)}</div>
+        <div className="mt-3 max-h-44 space-y-2 overflow-y-auto rounded-lg border border-border p-3">{options?.attributes.filter(a=>a.title.toLocaleLowerCase().includes(attributeSearch.trim().toLocaleLowerCase())).map(a=><div key={a.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm"><span>{a.title}</span><button type="button" disabled={!form.category_ids.length} onClick={async()=>{try{await createProductAdminOption({data:{kind:"assign_attribute",title:a.title,attribute_id:a.id,category_ids:form.category_ids}});await catalog.refetch();setError("");}catch(reason){setError(reason instanceof Error?reason.message:"انتخاب ویژگی ناموفق بود.");}}} className="rounded-md border px-2 py-1 text-xs hover:bg-muted disabled:opacity-40">انتخاب برای دسته‌های محصول</button></div>)}</div>
         <p className="mt-2 text-xs text-muted-foreground">ویژگی‌های دسته‌بندی‌های انتخاب‌شده برای تنوع‌ها قابل استفاده‌اند. برای اضافه‌کردن ویژگی جدید، آن را بنویسید و + را بزنید.</p>
       </section>
       <section className="rounded-2xl border border-border bg-card p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">تنوع‌ها، قیمت و موجودی</h2><button type="button" onClick={()=>setField("variants",[...form.variants,blankVariant()])} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs"><Plus className="h-4 w-4"/> افزودن تنوع</button></div>
