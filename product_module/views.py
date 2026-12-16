@@ -216,3 +216,106 @@ class FavoritesView(APIView):
         if product is not None:
             product.favorited_by.remove(request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProductAdminListPagination(PageNumberPagination):
+    page_size = 12
+    page_size_query_param = "page_size"
+    max_page_size = 48
+
+
+def _require_product_admin(user):
+    allowed_groups = ("نویسنده", "ویراستار", "ناشر", "مدیر محتوا")
+    if not (user.is_authenticated and (user.is_superuser or user.is_staff or user.groups.filter(name__in=allowed_groups).exists())):
+        from rest_framework.exceptions import PermissionDenied
+        raise PermissionDenied("شما مجوز دسترسی به مدیریت محصولات را ندارید.")
+
+
+class ProductAdminListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_product_admin(request.user)
+        products = Product.objects.select_related("brand").prefetch_related(
+            "category", "variants__discounted"
+        ).order_by("-created_date", "-id")
+
+        search = request.query_params.get("search", "").strip()
+        if search:
+            products = products.filter(
+                Q(title__icontains=search)
+                | Q(slug__icontains=search)
+                | Q(variants__sku__icontains=search)
+            ).distinct()
+
+        selected_status = request.query_params.get("status", "all")
+        if selected_status == "active":
+            products = products.filter(is_active=True)
+        elif selected_status in ("inactive", "draft", "archived"):
+            products = products.filter(is_active=False)
+        elif selected_status == "low_stock":
+            products = products.filter(
+                variants__is_active=True
+            ).values("pk").annotate(
+                total_stock=Sum("variants__inventory")
+            ).filter(total_stock__gt=0, total_stock__lte=5).values_list("pk", flat=True)
+            products = Product.objects.filter(pk__in=products).select_related("brand").prefetch_related("category", "variants__discounted").order_by("-created_date", "-id")
+        elif selected_status == "out_of_stock":
+            products = products.annotate(
+                total_stock=Coalesce(Sum("variants__inventory", filter=Q(variants__is_active=True)), Value(0), output_field=IntegerField())
+            ).filter(total_stock=0)
+
+        category = request.query_params.get("category")
+        if category:
+            products = products.filter(category__id=category)
+        brand = request.query_params.get("brand")
+        if brand:
+            products = products.filter(brand__id=brand)
+
+        ordering = request.query_params.get("ordering", "-created_date")
+        ordering_map = {
+            "-created_date": ("-created_date", "-id"),
+            "created_date": ("created_date", "id"),
+            "title": ("title", "id"),
+            "-title": ("-title", "-id"),
+        }
+        products = products.order_by(*ordering_map.get(ordering, ("-created_date", "-id"))).distinct()
+
+        all_products = Product.objects.all()
+        stats = {
+            "total": all_products.count(),
+            "active": all_products.filter(is_active=True).count(),
+            "inactive": all_products.filter(is_active=False).count(),
+            "low_stock": Product.objects.filter(variants__is_active=True).values("pk").annotate(
+                total_stock=Sum("variants__inventory")
+            ).filter(total_stock__gt=0, total_stock__lte=5).count(),
+            "out_of_stock": Product.objects.annotate(
+                total_stock=Coalesce(Sum("variants__inventory", filter=Q(variants__is_active=True)), Value(0), output_field=IntegerField())
+            ).filter(total_stock=0).count(),
+        }
+
+        paginator = ProductAdminListPagination()
+        page = paginator.paginate_queryset(products, request, view=self)
+        results = []
+        for product in page:
+            variants = [variant for variant in product.variants.all() if variant.is_active]
+            stock = sum(variant.inventory for variant in variants)
+            prices = [variant.effective_price for variant in variants]
+            image = request.build_absolute_uri(product.image.url) if product.image else None
+            results.append({
+                "id": product.pk,
+                "title": product.title,
+                "slug": product.slug,
+                "image": image,
+                "categories": [{"id": item.pk, "title": item.title} for item in product.category.all()],
+                "brand": product.brand.title if product.brand else None,
+                "price": min(prices) if prices else None,
+                "stock": stock,
+                "sku": variants[0].sku if len(variants) == 1 else None,
+                "variants_count": len(variants),
+                "is_active": product.is_active,
+                "created_date": product.created_date,
+            })
+        response = paginator.get_paginated_response(results)
+        response.data["stats"] = stats
+        return response
