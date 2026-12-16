@@ -713,7 +713,7 @@ export interface ManagedArticleComment {
   create_date: string;
   parent: number | null;
   parent_user: { id: number; username: string; first_name?: string; last_name?: string } | null;
-  user: { id: number; username: string; first_name?: string; last_name?: string };
+  user: { id: number; username: string; first_name?: string; last_name?: string; avatar?: string | null };
   replies: ManagedArticleComment[];
 }
 
