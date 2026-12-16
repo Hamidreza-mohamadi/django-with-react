@@ -219,6 +219,7 @@ export interface FileRoutesByTo {
   '/admin-articles': typeof AuthenticatedAdminArticlesRoute
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
   '/admin-users': typeof AuthenticatedAdminUsersRoute
   '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
@@ -279,7 +280,6 @@ export interface FileRouteTypes {
     | '/admin-taxonomies'
     | '/admin-comments'
     | '/admin-comment-reports'
-    | '/admin-comment-reports'
     | '/admin-users'
     | '/admin-users/$userId'
     | '/admin-article-editor/$articleId'
@@ -305,6 +305,7 @@ export interface FileRouteTypes {
     | '/admin-articles'
     | '/admin-taxonomies'
     | '/admin-comments'
+    | '/admin-comment-reports'
     | '/admin-users'
     | '/admin-users/$userId'
     | '/admin-article-editor/$articleId'
