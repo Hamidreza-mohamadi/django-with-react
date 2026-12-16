@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from product_module.filters import ProductFilter
 from product_module.models import Attribute, AttributeValue, Category, Product, ProductVisit
-from product_module.serializers import CategorySerializer, ProductSerializer
+from product_module.serializers import CategorySerializer, ProductSerializer, ProductAdminDetailSerializer
 from order_module.models import OrderItem
 
 
@@ -334,3 +334,33 @@ class ProductAdminListView(APIView):
         from product_module.models import Brand
         response.data["brands"] = list(Brand.objects.filter(is_active=True).order_by("title").values("id", "title"))
         return response
+
+
+class ProductAdminDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self, pk):
+        _require_product_admin(self.request.user)
+        return Product.objects.prefetch_related("category", "variants__attributes").filter(pk=pk).first()
+
+    def get(self, request, pk):
+        product = self.get_object(pk)
+        if product is None:
+            return Response({"detail": "محصول پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(ProductAdminDetailSerializer(product, context={"request": request}).data)
+
+    def post(self, request):
+        _require_product_admin(request.user)
+        serializer = ProductAdminDetailSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        product = serializer.save()
+        return Response(ProductAdminDetailSerializer(product, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+    def patch(self, request, pk):
+        product = self.get_object(pk)
+        if product is None:
+            return Response({"detail": "محصول پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = ProductAdminDetailSerializer(product, data=request.data, partial=True, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        product = serializer.save()
+        return Response(ProductAdminDetailSerializer(product, context={"request": request}).data)
