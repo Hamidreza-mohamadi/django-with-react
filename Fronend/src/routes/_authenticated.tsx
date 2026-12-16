@@ -78,6 +78,7 @@ function AuthenticatedLayout() {
           <span className="text-lg font-extrabold tracking-tight">پنل مدیریت</span>
         </Link>
         <nav className="flex flex-col gap-1.5">
+          {canManageArticles && <div className="px-4 pb-1 pt-3 text-xs font-semibold text-muted-foreground">محتوا و مقاله‌ها</div>}
           {canManageArticles && <Link to="/admin-articles" className={navClass(isActive("/admin-articles") || isActive("/admin-article-editor"))}><FileText className="h-4 w-4 shrink-0" /> فهرست مقاله‌ها</Link>}
           {!!permissions?.create && <Link to="/admin-article-editor/$articleId" params={{ articleId: "new" }} className={navClass(location.pathname === "/admin-article-editor/new")}><Plus className="h-4 w-4 shrink-0" /> ایجاد مقاله جدید</Link>}
           {!!permissions?.moderate_comments && <>
@@ -86,6 +87,8 @@ function AuthenticatedLayout() {
           </>}
           {!!permissions?.view_all && <Link to="/admin-taxonomies" className={navClass(isActive("/admin-taxonomies"))}><Tags className="h-4 w-4 shrink-0" /> مدیریت برچسب‌ها و دسته‌بندی‌ها</Link>}
           {!!permissions?.manage_roles && <Link to="/admin-users" className={navClass(isActive("/admin-users"))}><Users className="h-4 w-4 shrink-0" /> مدیریت کاربران</Link>}
+          {!!permissions?.is_admin && <div className="my-3 border-t border-border" />}
+          {!!permissions?.is_admin && <div className="px-4 pb-1 pt-1 text-xs font-semibold text-muted-foreground">فروشگاه</div>}
           {!!permissions?.is_admin && <Link to="/admin-products" className={navClass(isActive("/admin-products"))}><Package className="h-4 w-4 shrink-0" /> مدیریت محصولات</Link>}
         </nav>
       </aside>
@@ -94,6 +97,7 @@ function AuthenticatedLayout() {
         <div className="sticky top-0 z-30 border-b border-border bg-card/95 px-3 py-2 backdrop-blur lg:hidden">
           <div className="mb-2 flex items-center gap-2 px-1 text-sm font-bold"><LayoutDashboard className="h-4 w-4 text-primary" /> پنل مدیریت</div>
           <nav className="flex gap-1 overflow-x-auto pb-1">
+            {canManageArticles && <span className="shrink-0 px-2 py-2 text-[10px] font-semibold text-muted-foreground">مقالات</span>}
             {canManageArticles && <Link to="/admin-articles" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-articles") || isActive("/admin-article-editor") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>فهرست مقاله‌ها</Link>}
             {!!permissions?.create && <Link to="/admin-article-editor/$articleId" params={{ articleId: "new" }} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${location.pathname === "/admin-article-editor/new" ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>مقاله جدید</Link>}
             {!!permissions?.moderate_comments && <>
@@ -102,6 +106,7 @@ function AuthenticatedLayout() {
             </>}
             {!!permissions?.view_all && <Link to="/admin-taxonomies" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-taxonomies") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>برچسب‌ها و دسته‌بندی‌ها</Link>}
             {!!permissions?.manage_roles && <Link to="/admin-users" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-users") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>کاربران</Link>}
+            {!!permissions?.is_admin && <span className="shrink-0 px-2 py-2 text-[10px] font-semibold text-muted-foreground">فروشگاه</span>}
             {!!permissions?.is_admin && <Link to="/admin-products" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-products") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>محصولات</Link>}
           </nav>
         </div>
