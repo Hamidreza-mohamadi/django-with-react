@@ -94,9 +94,27 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "title", "description", "slug", "is_active", "brand",
-            "category_ids", "image_url", "variants",
+            "category_ids", "image_url", "variants", "views_count", "favorites_count", "purchases_count", "average_rating",
         ]
         read_only_fields = ["id", "image_url"]
+
+    def get_views_count(self, obj):
+        from .models import ProductVisit
+        return ProductVisit.objects.filter(product=obj).count()
+
+    def get_favorites_count(self, obj):
+        return obj.favorited_by.count()
+
+    def get_purchases_count(self, obj):
+        from order_module.models import OrderItem
+        from django.db.models import Sum
+        return OrderItem.objects.filter(product=obj, order__is_paid=True).aggregate(total=Sum("quantity"))["total"] or 0
+
+    def get_average_rating(self, obj):
+        from .models import ProductComment
+        from django.db.models import Avg
+        value = ProductComment.objects.filter(product=obj, is_approved=True, rate__isnull=False).aggregate(avg=Avg("rate"))["avg"]
+        return round(value, 1) if value is not None else obj.rating
 
     def get_image_url(self, obj):
         request = self.context.get("request")
