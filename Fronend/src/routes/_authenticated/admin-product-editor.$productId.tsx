@@ -54,7 +54,7 @@ function ProductEditorPage() {
         <Link to="/admin-products" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowRight className="h-4 w-4" /> بازگشت به محصولات</Link>
         <header className="mb-6 flex items-center justify-between gap-3">
           <div><h1 className="text-2xl font-extrabold">{isNew ? "افزودن محصول" : "ویرایش محصول"}</h1><p className="mt-1 text-sm text-muted-foreground">اطلاعات پایه، دسته‌بندی و قیمت و موجودی</p></div>
-          <button onClick={() => mutation.mutate(form)} disabled={mutation.isPending || !form.title.trim() || !form.variants.length} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره محصول"}</button>
+          <button onClick={() => mutation.mutate({ data: form })} disabled={mutation.isPending || !form.title.trim() || !form.variants.length} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{mutation.isPending ? "در حال ذخیره…" : "ذخیره محصول"}</button>
         </header>
         {error && <div role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
