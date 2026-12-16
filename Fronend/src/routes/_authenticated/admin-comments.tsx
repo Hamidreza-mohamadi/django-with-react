@@ -1,14 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Clock3, MessageSquare, RotateCcw, Search, Trash2, X, Flag, ChevronDown, ChevronUp } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock3, MessageSquare, RotateCcw, Search, Trash2, X, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getManagedArticleComments,
   moderateArticleComment,
   deleteArticleComment,
-  getArticleCommentReports,
-  updateArticleCommentReport,
 } from "@/lib/shop/api";
 import type { ManagedArticleComment } from "@/lib/shop/api";
 
@@ -36,7 +34,6 @@ function AdminCommentsPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected" | "deleted">("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [reportStatus, setReportStatus] = useState<"pending" | "reviewed" | "dismissed" | "all">("pending");
   const [expandedReplies, setExpandedReplies] = useState<Set<number>>(() => new Set());
 
   const commentsQuery = useQuery({
@@ -44,11 +41,6 @@ function AdminCommentsPage() {
     queryFn: () => getManagedArticleComments({
       data: { article, status: statusFilter, search: search.trim(), page, page_size: 20 },
     }),
-  });
-
-  const reportsQuery = useQuery({
-    queryKey: ["cms", "comment-reports", reportStatus],
-    queryFn: () => getArticleCommentReports({ data: { status: reportStatus, page: 1 } }),
   });
 
   const refresh = () => {
@@ -60,10 +52,6 @@ function AdminCommentsPage() {
       moderateArticleComment({ data: { commentId, status, is_deleted } }),
     onSuccess: refresh,
   });
-  const reportMutation = useMutation({
-    mutationFn: ({ reportId, status }: { reportId: number; status: "reviewed" | "dismissed" }) => updateArticleCommentReport({ data: { reportId, status } }),
-    onSuccess: refresh,
-  });
   const deleteMutation = useMutation({
     mutationFn: ({ commentId, cascade }: { commentId: number; cascade?: boolean }) =>
       deleteArticleComment({ data: { commentId, cascade } }),
@@ -73,7 +61,7 @@ function AdminCommentsPage() {
   const data = commentsQuery.data;
   const pageCount = Math.max(1, Math.ceil((data?.count ?? 0) / 20));
   const busy = statusMutation.isPending || deleteMutation.isPending;
-  const mutationError = statusMutation.error ?? deleteMutation.error ?? reportMutation.error;
+  const mutationError = statusMutation.error ?? deleteMutation.error;
 
   const changeStatus = (comment: ManagedArticleComment, status: "pending" | "approved" | "rejected") => {
     statusMutation.mutate({ commentId: comment.id, status });
@@ -215,6 +203,9 @@ function AdminCommentsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">مدیریت دیدگاه‌ها</h1>
+            <Link to="/admin-comment-reports" className="mt-2 inline-flex items-center gap-2 text-sm text-primary hover:underline">
+              <MessageSquare className="h-4 w-4" /> مشاهده گزارش‌های دیدگاه
+            </Link>
             <p className="mt-2 text-sm text-muted-foreground">
               {article ? `دیدگاه‌های مقاله با شناسه #${article}` : "مدیریت و بررسی دیدگاه‌های تمام مقاله‌ها"}
             </p>
@@ -324,42 +315,6 @@ function AdminCommentsPage() {
           </div>
         </div>
 
-        <section className="mt-12 border-t border-border pt-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-2 text-xl font-bold"><Flag className="h-5 w-5" /> گزارش‌های دیدگاه</h2>
-              <p className="mt-1 text-sm text-muted-foreground">گزارش‌های ارسال‌شده توسط کاربران را بررسی و تعیین تکلیف کنید.</p>
-            </div>
-            <select value={reportStatus} onChange={(event) => setReportStatus(event.target.value as typeof reportStatus)} className="rounded-md border border-input bg-background px-3 py-2 text-sm">
-              <option value="pending">در انتظار بررسی</option>
-              <option value="reviewed">بررسی‌شده</option>
-              <option value="dismissed">ردشده</option>
-              <option value="all">همه گزارش‌ها</option>
-            </select>
-          </div>
-          {reportsQuery.isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">در حال دریافت گزارش‌ها...</p> :
-            reportsQuery.isError ? <p role="alert" className="py-8 text-center text-sm text-destructive">دریافت گزارش‌ها انجام نشد.</p> :
-            reportsQuery.data?.results.length ? <div className="mt-4 space-y-3">
-              {reportsQuery.data.results.map((report) => (
-                <article key={report.id} className="rounded-xl border border-border bg-card p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-sm font-semibold">{report.article_title} <span className="text-xs font-normal text-muted-foreground">· گزارش توسط @{report.reporter.username}</span></div>
-                    <span className={`rounded-full px-2 py-1 text-xs ${report.status === "pending" ? "bg-amber-100 text-amber-800" : report.status === "reviewed" ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground"}`}>{report.status === "pending" ? "در انتظار بررسی" : report.status === "reviewed" ? "بررسی‌شده" : "رد گزارش"}</span>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">{formatDate(report.created_at)} · نویسنده دیدگاه: @{report.comment_user}</p>
-                  <p className="mt-3 whitespace-pre-wrap rounded-md bg-muted/50 p-3 text-sm leading-7">{report.comment_text}</p>
-                  {report.reason && <p className="mt-2 text-sm"><strong>دلیل گزارش:</strong> {report.reason}</p>}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <a href={`/articles/${report.article_slug}#comments`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">مشاهده دیدگاه در مقاله</a>
-                    {report.status === "pending" && <div className="flex gap-2">
-                      <Button size="sm" variant="outline" disabled={reportMutation.isPending} onClick={() => reportMutation.mutate({ reportId: report.id, status: "reviewed" })}><Check className="ml-1 h-4 w-4" /> بررسی شد</Button>
-                      <Button size="sm" variant="ghost" disabled={reportMutation.isPending} onClick={() => reportMutation.mutate({ reportId: report.id, status: "dismissed" })}><X className="ml-1 h-4 w-4" /> رد گزارش</Button>
-                    </div>}
-                  </div>
-                </article>
-              ))}
-            </div> : <div className="mt-4 rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">گزارشی برای این وضعیت وجود ندارد.</div>}
-        </section>
       </div>
     </main>
   );
