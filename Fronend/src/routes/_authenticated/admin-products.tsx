@@ -41,9 +41,11 @@ function AdminProductsPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [ordering, setOrdering] = useState("-created_date");
+  const [category, setCategory] = useState("");
+  const [brand, setBrand] = useState("");
   const products = useQuery({
-    queryKey: ["product-admin", { status, search, page, ordering }],
-    queryFn: () => getManagedProducts({ data: { status, search, page, page_size: 12, ordering } }),
+    queryKey: ["product-admin", { status, search, page, ordering, category, brand }],
+    queryFn: () => getManagedProducts({ data: { status, search, page, page_size: 12, ordering, category, brand } }),
     placeholderData: (previous) => previous,
   });
 
@@ -105,6 +107,24 @@ function AdminProductsPage() {
                 <option value="created_date">قدیمی‌ترین</option>
                 <option value="title">نام: صعودی</option>
                 <option value="-title">نام: نزولی</option>
+                <option value="-price">گران‌ترین</option>
+                <option value="price">ارزان‌ترین</option>
+                <option value="-sales">پرفروش‌ترین</option>
+                <option value="-views">پربازدیدترین</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              دسته‌بندی
+              <select value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }} className="h-10 max-w-40 rounded-xl border border-input bg-background px-3 text-foreground">
+                <option value="">همه دسته‌ها</option>
+                {(data?.categories ?? []).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              برند
+              <select value={brand} onChange={(event) => { setBrand(event.target.value); setPage(1); }} className="h-10 max-w-40 rounded-xl border border-input bg-background px-3 text-foreground">
+                <option value="">همه برندها</option>
+                {(data?.brands ?? []).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
               </select>
             </label>
           </div>
