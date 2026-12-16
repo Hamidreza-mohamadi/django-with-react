@@ -2,7 +2,8 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Archive, Box, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Eye, Package, Pencil, Plus, Search } from "lucide-react";
-import { getManagedProducts } from "@/lib/shop/api";\nimport { Link } from "@tanstack/react-router";
+import { getManagedProducts } from "@/lib/shop/api";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/admin-products")({
   component: AdminProductsPage,
