@@ -962,3 +962,35 @@ export const deleteArticleCategory = createServerFn({ method: "POST" })
 export const deleteArticleTag = createServerFn({ method: "POST" })
   .validator((data: { tagId: number }) => data)
   .handler(async ({ data }) => djangoFetch<void>(`/articles/manage/tags/${data.tagId}/`, { method: "DELETE" }));
+
+
+export interface ManagedProductRow {
+  id: number;
+  title: string;
+  slug: string;
+  image: string | null;
+  categories: { id: number; title: string }[];
+  brand: string | null;
+  price: number | null;
+  stock: number;
+  sku: string | null;
+  variants_count: number;
+  is_active: boolean;
+  created_date: string;
+}
+export interface ManagedProductsPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ManagedProductRow[];
+  stats: { total: number; active: number; inactive: number; low_stock: number; out_of_stock: number };
+}
+export const getManagedProducts = createServerFn({ method: "GET" })
+  .validator((data: { page?: number; page_size?: number; search?: string; status?: string; category?: string; brand?: string; ordering?: string }) => data)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(data)) {
+      if (value !== undefined && value !== "") params.set(key, String(value));
+    }
+    return djangoFetch<ManagedProductsPage>(`/products/manage/?${params.toString()}`);
+  });
