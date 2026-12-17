@@ -137,13 +137,15 @@ function formatApiError(error: Record<string, unknown>): string {
   const detail = error.detail ?? error.message ?? error.error;
   if (typeof detail === "string") return detail;
 
+  const describe = (value: unknown): string => {
+    if (Array.isArray(value)) return value.map(describe).filter(Boolean).join("، ");
+    if (value && typeof value === "object") return Object.entries(value as Record<string, unknown>)
+      .map(([key, nested]) => `${key}: ${describe(nested)}`).filter(Boolean).join("؛ ");
+    return value == null ? "" : String(value);
+  };
   const entries = Object.entries(error)
-    .map(([field, value]) => {
-      const message = Array.isArray(value) ? value.join("، ") : String(value);
-      return `${field}: ${message}`;
-    })
+    .map(([field, value]) => `${field}: ${describe(value)}`)
     .filter(Boolean);
-
   return entries.length ? entries.join(" | ") : "درخواست ناموفق بود.";
 }
 
