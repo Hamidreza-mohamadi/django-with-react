@@ -38,9 +38,10 @@ function ProductEditorPage() {
   const setField = <K extends keyof ManagedProductDetail>(key: K, value: ManagedProductDetail[K]) => setForm((current) => ({ ...current, [key]: value }));
   const options = catalog.data;
   const attributes = useMemo(() => {
-    const categoryAttributeIds = new Set(options?.categories.filter(c => form.category_ids.includes(c.id)).flatMap(c => c.attribute_ids ?? []) ?? []);
-    return options?.attributes.filter(a => categoryAttributeIds.has(a.id)) ?? options?.attributes ?? [];
-  }, [options, form.category_ids]);
+    const all = options?.attributes ?? [];
+    const selectedIds = new Set(form.product_attribute_ids ?? []);
+    return [...all.filter(a => selectedIds.has(a.id)), ...all.filter(a => !selectedIds.has(a.id))];
+  }, [options, form.product_attribute_ids]);
 
   async function addOption(kind: "brand" | "category" | "attribute") {
     const title = kind === "brand" ? brandSearch.trim() : kind === "category" ? categorySearch.trim() : attributeSearch.trim();
@@ -92,7 +93,7 @@ function ProductEditorPage() {
       <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <h2 className="mb-3 font-semibold">ویژگی‌های محصول</h2>
         <div className="flex gap-2"><input value={attributeSearch} onChange={e=>setAttributeSearch(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder="جست‌وجو یا نام ویژگی جدید"/><button type="button" disabled={!attributeSearch.trim() || !!options?.attributes.some(a=>a.title.trim().toLocaleLowerCase()===attributeSearch.trim().toLocaleLowerCase())} onClick={()=>void addOption("attribute")} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-40">+</button></div>
-        <div className="mt-3 max-h-44 space-y-2 overflow-y-auto rounded-lg border border-border p-3">{options?.attributes.filter(a=>a.title.toLocaleLowerCase().includes(attributeSearch.trim().toLocaleLowerCase())).map(a=><label key={a.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm"><input type="checkbox" checked={(form.product_attribute_ids??[]).includes(a.id)} onChange={e=>setField("product_attribute_ids",e.target.checked?[...new Set([...(form.product_attribute_ids??[]),a.id])]: (form.product_attribute_ids??[]).filter(id=>id!==a.id))} className="h-4 w-4 accent-primary"/><span>{a.title}</span></label>)}</div>
+        <div className="mt-3 max-h-44 space-y-2 overflow-y-auto rounded-lg border border-border p-3">{attributes.filter(a=>a.title.toLocaleLowerCase().includes(attributeSearch.trim().toLocaleLowerCase())).map(a=><label key={a.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm"><input type="checkbox" checked={(form.product_attribute_ids??[]).includes(a.id)} onChange={e=>setField("product_attribute_ids",e.target.checked?[...new Set([...(form.product_attribute_ids??[]),a.id])]: (form.product_attribute_ids??[]).filter(id=>id!==a.id))} className="h-4 w-4 accent-primary"/><span>{a.title}</span></label>)}</div>
         <p className="mt-2 text-xs text-muted-foreground">با انتخاب دسته‌بندی، ویژگی‌های پیش‌فرض آن به محصول اضافه می‌شوند؛ پس از آن می‌توانید ویژگی‌ها را مستقل از دسته‌بندی تغییر دهید. این انتخاب فقط برای همین محصول ذخیره می‌شود.</p>
       </section>
       <section className="rounded-2xl border border-border bg-card p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-bold">تنوع‌ها، قیمت و موجودی</h2><button type="button" onClick={()=>setField("variants",[...form.variants,blankVariant()])} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs"><Plus className="h-4 w-4"/> افزودن تنوع</button></div>
