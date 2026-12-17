@@ -1023,6 +1023,7 @@ export interface ManagedProductDetail {
   favorites_count?: number;
   purchases_count?: number;
   average_rating?: number | null;
+  created_date?: string;
 }
 export const getManagedProduct = createServerFn({ method: "GET" })
   .validator((data: { productId: number }) => data)
