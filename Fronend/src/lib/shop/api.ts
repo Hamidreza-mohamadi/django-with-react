@@ -1014,6 +1014,7 @@ export interface ManagedProductDetail {
   is_active: boolean;
   brand: number | null;
   category_ids: number[];
+  product_attribute_ids: number[];
   image_url: string | null;
   variants: ManagedProductVariant[];
   views_count?: number;
