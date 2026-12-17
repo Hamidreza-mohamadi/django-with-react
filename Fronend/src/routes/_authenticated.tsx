@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { FileText, MessageSquare, Tags, Users, Plus, LayoutDashboard, Flag, Package } from "lucide-react";
+import { FileText, MessageSquare, Tags, Users, Plus, LayoutDashboard, Flag, Package, FolderTree } from "lucide-react";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getArticleCmsCapabilities } from "@/lib/shop/api";
@@ -90,6 +90,7 @@ function AuthenticatedLayout() {
           {!!permissions?.is_admin && <div className="my-3 border-t border-border" />}
           {!!permissions?.is_admin && <div className="px-4 pb-1 pt-1 text-xs font-semibold text-muted-foreground">فروشگاه</div>}
           {!!permissions?.is_admin && <Link to="/admin-products" className={navClass(isActive("/admin-products"))}><Package className="h-4 w-4 shrink-0" /> مدیریت محصولات</Link>}
+          {!!permissions?.is_admin && <Link to="/admin-category-manager" className={navClass(isActive("/admin-category-manager"))}><FolderTree className="h-4 w-4 shrink-0" /> مدیریت دسته‌بندی‌ها</Link>}
         </nav>
       </aside>
 
@@ -108,6 +109,7 @@ function AuthenticatedLayout() {
             {!!permissions?.manage_roles && <Link to="/admin-users" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-users") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>کاربران</Link>}
             {!!permissions?.is_admin && <span className="shrink-0 px-2 py-2 text-[10px] font-semibold text-muted-foreground">فروشگاه</span>}
             {!!permissions?.is_admin && <Link to="/admin-products" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-products") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>محصولات</Link>}
+            {!!permissions?.is_admin && <Link to="/admin-category-manager" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-category-manager") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>دسته‌بندی‌ها</Link>}
           </nav>
         </div>
         <Outlet />
