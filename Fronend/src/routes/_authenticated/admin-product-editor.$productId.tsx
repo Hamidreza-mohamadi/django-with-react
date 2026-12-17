@@ -46,7 +46,7 @@ function ProductEditorPage() {
     const title = kind === "brand" ? brandSearch.trim() : kind === "category" ? categorySearch.trim() : attributeSearch.trim();
     if (!title) return;
     try {
-      const result = await createProductAdminOption({ data: { kind, title, ...(kind === "attribute" ? { category_ids: form.category_ids } : {}) } });
+      const result = await createProductAdminOption({ data: { kind, title } });
       await catalog.refetch();
       const id = Number(result.id);
       if (kind === "brand") { setField("brand", id); setBrandSearch(""); }
