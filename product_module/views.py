@@ -416,10 +416,6 @@ class ProductAdminTaxonomyView(APIView):
             return Response({"id": category.id, "title": category.title, "parent": category.parent_id}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
         if kind == "attribute":
             attribute, created = Attribute.objects.get_or_create(title=title)
-            category_ids = request.data.get("category_ids", [])
-            if category_ids:
-                for category in Category.objects.filter(id__in=category_ids):
-                    category.attributes.add(attribute)
             return Response({"id": attribute.id, "title": attribute.title}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
         if kind in ("assign_attribute", "unassign_attribute"):
             attribute_id = request.data.get("attribute_id")
