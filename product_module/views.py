@@ -374,7 +374,7 @@ class ProductAdminTaxonomyView(APIView):
         from product_module.models import Brand
         return Response({
             "brands": list(Brand.objects.filter(is_active=True).order_by("title").values("id", "title")),
-            "categories": [{"id": category.id, "title": category.title, "parent": category.parent_id, "attribute_ids": list(category.attributes.values_list("id", flat=True))} for category in Category.objects.filter(is_active=True).order_by("title")],
+            "categories": [{"id": category.id, "title": category.title, "parent": category.parent_id, "slug": category.slug, "about": category.about, "is_active": category.is_active, "attribute_ids": list(category.attributes.values_list("id", flat=True))} for category in Category.objects.order_by("title")],
             "attributes": list(Attribute.objects.order_by("title").values("id", "title")),
             "attribute_values": list(AttributeValue.objects.select_related("attribute").order_by("attribute__title", "value").values("id", "attribute_id", "attribute__title", "value")),
         })
