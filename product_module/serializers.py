@@ -1,7 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import AttributeValue, Category, Product, ProductVariant
+from .models import Attribute, AttributeValue, Category, Product, ProductVariant
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -87,6 +87,7 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
     category_ids = serializers.PrimaryKeyRelatedField(
         source="category", many=True, queryset=Category.objects.all(), required=False
     )
+    product_attribute_ids = serializers.PrimaryKeyRelatedField(source="attributes", many=True, queryset=Attribute.objects.all(), required=False)
     variants = ProductAdminVariantSerializer(many=True, required=False)
     image_url = serializers.SerializerMethodField()
     views_count = serializers.SerializerMethodField()
@@ -98,7 +99,7 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "title", "description", "slug", "is_active", "brand",
-            "category_ids", "image_url", "variants", "views_count", "favorites_count", "purchases_count", "average_rating",
+            "category_ids", "product_attribute_ids", "image_url", "variants", "views_count", "favorites_count", "purchases_count", "average_rating",
         ]
         read_only_fields = ["id", "image_url"]
 
@@ -128,9 +129,11 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         categories = validated_data.pop("category", [])
+        product_attributes = validated_data.pop("attributes", [])
         variants = validated_data.pop("variants", [])
         product = Product.objects.create(admin=self.context["request"].user, **validated_data)
         product.category.set(categories)
+        product.attributes.set(product_attributes)
         for variant_data in variants:
             attributes = variant_data.pop("attributes", [])
             variant = ProductVariant.objects.create(product=product, **variant_data)
@@ -139,12 +142,15 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         categories = validated_data.pop("category", None)
+        product_attributes = validated_data.pop("attributes", None)
         variants = validated_data.pop("variants", None)
         for key, value in validated_data.items():
             setattr(instance, key, value)
         instance.save()
         if categories is not None:
             instance.category.set(categories)
+        if product_attributes is not None:
+            instance.attributes.set(product_attributes)
         if variants is not None:
             submitted_ids = []
             for variant_data in variants:
