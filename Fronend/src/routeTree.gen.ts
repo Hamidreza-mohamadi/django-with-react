@@ -27,6 +27,7 @@ import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedAdminArticlesRouteImport } from './routes/_authenticated/admin-articles'
 import { Route as AuthenticatedAdminProductEditorProductIdRouteImport } from './routes/_authenticated/admin-product-editor.$productId'
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin-products'
+import { Route as AuthenticatedAdminCategoryManagerRouteImport } from './routes/_authenticated/admin-category-manager'
 import { Route as AuthenticatedAdminTaxonomiesRouteImport } from './routes/_authenticated/admin-taxonomies'
 import { Route as AuthenticatedAdminCommentsRouteImport } from './routes/_authenticated/admin-comments'
 import { Route as AuthenticatedAdminCommentReportsRouteImport } from './routes/_authenticated/admin-comment-reports'
@@ -130,7 +131,7 @@ const AuthenticatedAdminProductsRoute = AuthenticatedAdminProductsRouteImport.up
   path: '/admin-products',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAdminCommentsRoute = AuthenticatedAdminCommentsRouteImport.update({
+const AuthenticatedAdminCategoryManagerRoute = AuthenticatedAdminCategoryManagerRouteImport.update({\n  id: '/admin-category-manager',\n  path: '/admin-category-manager',\n  getParentRoute: () => AuthenticatedRoute,\n} as any)\nconst AuthenticatedAdminCommentsRoute = AuthenticatedAdminCommentsRouteImport.update({
   id: '/admin-comments',
   path: '/admin-comments',
   getParentRoute: () => AuthenticatedRoute,
@@ -204,7 +205,7 @@ export interface FileRoutesByFullPath {
   '/orders': typeof AuthenticatedOrdersRoute
   '/admin-articles': typeof AuthenticatedAdminArticlesRoute
   '/admin-product-editor/$productId': typeof AuthenticatedAdminProductEditorProductIdRoute
-  '/admin-products': typeof AuthenticatedAdminProductsRoute  '/admin-products': typeof AuthenticatedAdminProductsRoute
+  '/admin-products': typeof AuthenticatedAdminProductsRoute\n  '/admin-category-manager': typeof AuthenticatedAdminCategoryManagerRoute
   '/admin-products': typeof AuthenticatedAdminProductsRoute
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
@@ -295,7 +296,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/admin-articles'
     | '/admin-product-editor/$productId'
-    | '/admin-products'    | '/admin-products'
+    | '/admin-products'\n    | '/admin-category-manager'
     | '/admin-taxonomies'
     | '/admin-comments'
     | '/admin-comment-reports'
@@ -352,7 +353,7 @@ export interface FileRouteTypes {
     | '/_authenticated/orders'
     | '/_authenticated/admin-articles'
     | '/_authenticated/admin-product-editor/$productId'
-    | '/_authenticated/admin-products'    | '/_authenticated/admin-products'
+    | '/_authenticated/admin-products'\n    | '/_authenticated/admin-category-manager'
     | '/_authenticated/admin-taxonomies'
     | '/_authenticated/admin-comments'
     | '/_authenticated/admin-comment-reports'
@@ -497,7 +498,7 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProductEditorProductIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/admin-products': {
+    '/_authenticated/admin-category-manager': {\n      id: '/_authenticated/admin-category-manager'\n      path: '/admin-category-manager'\n      fullPath: '/admin-category-manager'\n      preLoaderRoute: typeof AuthenticatedAdminCategoryManagerRouteImport\n      parentRoute: typeof AuthenticatedRoute\n    }\n    '/_authenticated/admin-products': {
       id: '/_authenticated/admin-products'
       path: '/admin-products'
       fullPath: '/admin-products'
@@ -603,7 +604,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
   AuthenticatedAdminArticlesRoute: AuthenticatedAdminArticlesRoute,
   AuthenticatedAdminProductEditorProductIdRoute: AuthenticatedAdminProductEditorProductIdRoute,
-  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
+  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,\n  AuthenticatedAdminCategoryManagerRoute: AuthenticatedAdminCategoryManagerRoute,  AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
   AuthenticatedAdminTaxonomiesRoute: AuthenticatedAdminTaxonomiesRoute,
   AuthenticatedAdminCommentsRoute: AuthenticatedAdminCommentsRoute,
   AuthenticatedAdminCommentReportsRoute: AuthenticatedAdminCommentReportsRoute,
