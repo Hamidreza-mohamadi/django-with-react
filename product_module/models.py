@@ -98,6 +98,7 @@ class Product(models.Model):
     admin = models.ForeignKey(User, verbose_name='ادمین', on_delete=models.PROTECT,blank=True, null=True)
     description = models.TextField(max_length=300, blank=True, verbose_name='توضیحات محصول')
     category = models.ManyToManyField(Category, max_length=80, blank=True, verbose_name='دسته بندی')
+    attributes = models.ManyToManyField(Attribute, blank=True, related_name="products", verbose_name="ویژگی‌های انتخاب‌شده محصول")
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT, max_length=80, blank=True, null=True, verbose_name='برند')  #
     image = models.ImageField(blank=True, verbose_name='تصاویر محصول', upload_to='images/products')
     slug = models.SlugField(max_length=150, default="", unique=True, null=False, blank=True, db_index=True, verbose_name='عنوان در url')
@@ -183,7 +184,7 @@ class ProductVariant(models.Model):
 
         if self.product_id and values:
             allowed_attribute_ids = set(
-                self.product.category.values_list("attributes__id", flat=True)
+                self.product.attributes.values_list("id", flat=True)
             )
             allowed_attribute_ids.discard(None)
             invalid_attribute_ids = set(attribute_ids) - allowed_attribute_ids
