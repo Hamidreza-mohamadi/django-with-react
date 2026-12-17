@@ -386,6 +386,28 @@ class ProductAdminTaxonomyView(APIView):
         if not title:
             return Response({"detail": "عنوان الزامی است."}, status=status.HTTP_400_BAD_REQUEST)
         from product_module.models import Brand
+        if kind == "update_category":
+            category_id = request.data.get("category_id")
+            category = Category.objects.filter(pk=category_id).first()
+            if not category:
+                return Response({"detail": "دسته‌بندی پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+            parent_id = request.data.get("parent_id")
+            if parent_id == category.id:
+                return Response({"detail": "دسته‌بندی نمی‌تواند والد خودش باشد."}, status=status.HTTP_400_BAD_REQUEST)
+            parent = Category.objects.filter(pk=parent_id).first() if parent_id else None
+            ancestor = parent
+            while ancestor:
+                if ancestor.pk == category.pk:
+                    return Response({"detail": "انتخاب این والد باعث ایجاد چرخه در درخت دسته‌بندی می‌شود."}, status=status.HTTP_400_BAD_REQUEST)
+                ancestor = ancestor.parent
+            category.title = title
+            category.slug = str(request.data.get("slug", category.slug)).strip()
+            category.about = str(request.data.get("about", category.about)).strip()
+            category.is_active = bool(request.data.get("is_active", category.is_active))
+            category.parent = parent
+            category.save()
+            category.attributes.set(request.data.get("attribute_ids", []))
+            return Response({"id": category.id, "title": category.title})
         if kind == "brand":
             brand, created = Brand.objects.get_or_create(title=title, defaults={"url": title.lower().replace(" ", "-")})
             return Response({"id": brand.id, "title": brand.title}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
