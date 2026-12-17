@@ -399,14 +399,17 @@ class ProductAdminTaxonomyView(APIView):
                 for category in Category.objects.filter(id__in=category_ids):
                     category.attributes.add(attribute)
             return Response({"id": attribute.id, "title": attribute.title}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
-        if kind == "assign_attribute":
+        if kind in ("assign_attribute", "unassign_attribute"):
             attribute_id = request.data.get("attribute_id")
             category_ids = request.data.get("category_ids", [])
             attribute = Attribute.objects.filter(id=attribute_id).first()
             if not attribute or not category_ids:
                 return Response({"detail": "ویژگی و حداقل یک دسته‌بندی را انتخاب کنید."}, status=status.HTTP_400_BAD_REQUEST)
             for category in Category.objects.filter(id__in=category_ids):
-                category.attributes.add(attribute)
+                if kind == "assign_attribute":
+                    category.attributes.add(attribute)
+                else:
+                    category.attributes.remove(attribute)
             return Response({"id": attribute.id, "title": attribute.title})
         if kind == "attribute_value":
             attribute_id = request.data.get("attribute_id")
