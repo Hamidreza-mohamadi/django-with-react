@@ -106,9 +106,9 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "title", "description", "slug", "is_active", "brand",
-            "category_ids", "product_attribute_ids", "image_url", "variants", "views_count", "favorites_count", "purchases_count", "average_rating",
+            "category_ids", "product_attribute_ids", "image_url", "variants", "views_count", "favorites_count", "purchases_count", "average_rating", "created_date",
         ]
-        read_only_fields = ["id", "image_url"]
+        read_only_fields = ["id", "image_url", "created_date"]
 
     def get_views_count(self, obj):
         from .models import ProductVisit
