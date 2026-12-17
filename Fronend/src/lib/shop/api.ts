@@ -1033,7 +1033,7 @@ export const saveManagedProduct = createServerFn({ method: "POST" })
 
 export interface ProductAdminOptions {
   brands: { id: number; title: string }[];
-  categories: { id: number; title: string; parent: number | null; attribute_ids: number[] }[];
+  categories: { id: number; title: string; parent: number | null; slug: string; about: string; is_active: boolean; attribute_ids: number[] }[];
   attributes: { id: number; title: string }[];
   attribute_values: { id: number; attribute_id: number; attribute__title: string; value: string }[];
 }
@@ -1041,7 +1041,7 @@ export const getProductAdminOptions = createServerFn({ method: "GET" }).handler(
   async () => djangoFetch<ProductAdminOptions>("/products/manage/options/"),
 );
 export const createProductAdminOption = createServerFn({ method: "POST" })
-  .validator((data: { kind: "brand" | "category" | "attribute" | "attribute_value" | "assign_attribute" | "unassign_attribute"; title?: string; value?: string; attribute_id?: number; category_ids?: number[] }) => data)
+  .validator((data: { kind: "brand" | "category" | "attribute" | "attribute_value" | "assign_attribute" | "unassign_attribute" | "update_category"; title?: string; value?: string; attribute_id?: number; category_ids?: number[]; category_id?: number; parent_id?: number | null; slug?: string; about?: string; is_active?: boolean; attribute_ids?: number[] }) => data)
   .handler(async ({ data }) => djangoFetch<Record<string, unknown>>("/products/manage/options/", {
     method: "POST", body: JSON.stringify(data),
   }));
