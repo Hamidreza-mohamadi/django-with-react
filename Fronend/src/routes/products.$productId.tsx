@@ -2,7 +2,8 @@ import { createFileRoute, notFound, Link, useRouter } from "@tanstack/react-rout
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { Minus, Plus, ShoppingCart, Truck, ShieldCheck, RotateCcw, Store, Package, CreditCard, Headphones, Heart } from "lucide-react";
 import { useState } from "react";
-import { getProduct, getProductComments, getProducts } from "@/lib/shop/api";
+import { getProduct, getProductComments, getProducts, getManagedProduct, getProductAdminOptions } from "@/lib/shop/api";
+import type { Product } from "@/lib/shop/types";
 import { useCart } from "@/hooks/use-cart";
 import { useAuth } from "@/hooks/use-auth";
 import { useFavorites } from "@/hooks/use-favorites";
@@ -11,30 +12,80 @@ import { ProductComments } from "@/components/shop/ProductComments";
 import { StarRating } from "@/components/shop/StarRating";
 import { ProductCard } from "@/components/shop/ProductCard";
 
-const productQueryOptions = (slug: string) =>
+const productQueryOptions = (slug: string, previewId?: number) =>
   queryOptions({
-    queryKey: ["products", "detail", slug],
-    queryFn: () => getProduct({ data: { slug } }),
+    queryKey: ["products", "detail", slug, previewId ?? null],
+    queryFn: async () => {
+      if (!previewId) return getProduct({ data: { slug } });
+      const [detail, options] = await Promise.all([
+        getManagedProduct({ data: { productId: previewId } }),
+        getProductAdminOptions(),
+      ]);
+      const variants = (detail.variants ?? []).map((variant) => ({
+        id: variant.id ?? 0,
+        sku: variant.sku,
+        price: variant.price,
+        regular_price: variant.price,
+        stock: variant.inventory,
+        is_active: variant.is_active,
+        attribute_values: (options.attribute_values ?? [])
+          .filter((value) => variant.attribute_values.includes(value.id))
+          .map((value) => ({ id: value.id, attribute_id: value.attribute_id, title: value.attribute__title, value: value.value })),
+      }));
+      const categoryOption = (options.categories ?? []).find((item) => detail.category_ids.includes(item.id));
+      const category = categoryOption ? {
+        id: categoryOption.id, name: categoryOption.title, title: categoryOption.title,
+        slug: categoryOption.slug, is_active: categoryOption.is_active,
+      } : undefined;
+      const stock = variants.filter((variant) => variant.is_active).reduce((total, variant) => total + variant.stock, 0);
+      const price = variants.filter((variant) => variant.is_active).reduce((lowest, variant) => Math.min(lowest, variant.price), Number.POSITIVE_INFINITY);
+      const firstVariantValues = variants.find((variant) => variant.is_active)?.attribute_values ?? [];
+      return {
+        id: detail.id ?? previewId,
+        name: detail.title,
+        description: detail.description,
+        slug: detail.slug,
+        image: detail.image_url ?? undefined,
+        images: detail.image_url ? [detail.image_url] : [],
+        brand: options.brands.find((item) => item.id === detail.brand)?.title,
+        category,
+        price: Number.isFinite(price) ? price : 0,
+        stock,
+        is_available: detail.is_active && stock > 0,
+        rating: detail.average_rating ?? 0,
+        reviews_count: 0,
+        variants,
+        specs: firstVariantValues.map((value) => ({ label: value.title, value: value.value })),
+        created_at: detail.created_date,
+      } as unknown as Product;
+    },
   });
 
-const productCommentsQueryOptions = (id: number) =>
+const productCommentsQueryOptions = (id: number, preview = false) =>
   queryOptions({
-    queryKey: ["products", "comments", id],
-    queryFn: () => getProductComments({ data: { productId: id } }),
+    queryKey: ["products", "comments", id, preview],
+    queryFn: () => preview ? Promise.resolve([]) : getProductComments({ data: { productId: id } }),
   });
 
-const relatedQueryOptions = () =>
+const relatedQueryOptions = (preview = false) =>
   queryOptions({
-    queryKey: ["products", "related", "all"],
-    queryFn: () => getProducts({ data: {} }),
+    queryKey: ["products", "related", "all", preview],
+    queryFn: () => preview ? Promise.resolve({ results: [] }) : getProducts({ data: {} }),
   });
 
 export const Route = createFileRoute("/products/$productId")({
-  loader: async ({ context, params }) => {
-    const product = await context.queryClient.ensureQueryData(productQueryOptions(params.productId));
+  validateSearch: (search: Record<string, unknown>) => ({
+    previewId: typeof search.previewId === "string" && /^\d+$/.test(search.previewId)
+      ? Number(search.previewId)
+      : typeof search.previewId === "number" && Number.isInteger(search.previewId) ? search.previewId : undefined,
+  }),
+  loaderDeps: ({ search }) => ({ previewId: search.previewId }),
+  loader: async ({ context, params, deps }) => {
+    const previewId = deps.previewId;
+    const product = await context.queryClient.ensureQueryData(productQueryOptions(params.productId, previewId));
     await Promise.all([
-      context.queryClient.ensureQueryData(productCommentsQueryOptions(product.id)),
-      context.queryClient.ensureQueryData(relatedQueryOptions()),
+      context.queryClient.ensureQueryData(productCommentsQueryOptions(product.id, !!previewId)),
+      context.queryClient.ensureQueryData(relatedQueryOptions(!!previewId)),
     ]);
   },
   component: ProductDetailPage,
@@ -61,9 +112,11 @@ const formatPrice = (price: number) => new Intl.NumberFormat("fa-IR").format(pri
 function ProductDetailPage() {
   
   const { productId } = Route.useParams();
-  const { data: product } = useSuspenseQuery(productQueryOptions(productId));
-  const { data: comments } = useSuspenseQuery(productCommentsQueryOptions(product.id));
-  const { data: relatedPage } = useSuspenseQuery(relatedQueryOptions());
+  const { previewId } = Route.useSearch();
+  const isPreview = !!previewId;
+  const { data: product } = useSuspenseQuery(productQueryOptions(productId, previewId));
+  const { data: comments } = useSuspenseQuery(productCommentsQueryOptions(product.id, isPreview));
+  const { data: relatedPage } = useSuspenseQuery(relatedQueryOptions(isPreview));
   const related = relatedPage?.results ?? [];
   const { addItem } = useCart();
   const { isAuthenticated, isLoading } = useAuth();
@@ -101,7 +154,9 @@ function ProductDetailPage() {
   }; 
 
   return (
-    <div className="container-shop py-5" dir="rtl">
+    <div dir="rtl">
+      {isPreview && <div className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-900">پیش‌نمایش محصول — این صفحه فقط برای بررسی مدیران است و محصول هنوز لزوماً در فروشگاه منتشر نشده است.</div>}
+      <div className="container-shop py-5" dir="rtl">
       {/* مسیر دسته‌بندی */}
       <nav className="mb-7 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-secondary/40 px-5 py-4 text-[15px] text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-sky-500">خانه</Link>
@@ -266,14 +321,14 @@ function ProductDetailPage() {
             <button
               type="button"
               onClick={() => {
-                if (isLoading) return;
+                if (isPreview || isLoading) return;
                 if (!isAuthenticated) {
                   router.navigate({ to: "/login", search: { redirect: "/products/" + product.slug }, replace: true });
                   return;
                 }
                 toggleFavorite(product);
               }}
-              disabled={isLoading}
+              disabled={isPreview || isLoading}
               aria-pressed={isFavorite(product.id)}
               className="mb-4 inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium transition hover:border-primary hover:text-primary"
             >
@@ -369,7 +424,7 @@ function ProductDetailPage() {
                 if (!selectedVariant) return;
                 addItem(product, selectedVariant, quantity);
               }}
-              disabled={isLoading || !selectedVariant || selectedVariant.stock <= 0}
+              disabled={isPreview || isLoading || !selectedVariant || selectedVariant.stock <= 0}
             >
               <ShoppingCart className="ml-2 h-5 w-5" />
               افزودن به سبد خرید
@@ -403,6 +458,7 @@ function ProductDetailPage() {
             </div>
           </div>
         </aside>
+      </div>
       </div>
     </div>
   );
