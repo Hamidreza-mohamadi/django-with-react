@@ -74,6 +74,13 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class ProductAdminVariantSerializer(serializers.ModelSerializer):
+    # Nested updates are handled manually by ProductAdminDetailSerializer.update.
+    # Keep the existing ID writable so an edited variant is updated, not recreated.
+    id = serializers.IntegerField(required=False)
+    # The model's unique constraint still protects SKUs across different variants.
+    # Disable DRF's default UniqueValidator because it incorrectly treats the
+    # current variant's own SKU as a duplicate during an update.
+    sku = serializers.CharField(required=False, allow_blank=True, validators=[])
     attribute_values = serializers.PrimaryKeyRelatedField(
         source="attributes", many=True, queryset=AttributeValue.objects.all(), required=False
     )
