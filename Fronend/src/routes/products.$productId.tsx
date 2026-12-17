@@ -67,10 +67,10 @@ const productCommentsQueryOptions = (id: number, preview = false) =>
     queryFn: () => preview ? Promise.resolve([]) : getProductComments({ data: { productId: id } }),
   });
 
-const relatedQueryOptions = (preview = false) =>
+const relatedQueryOptions = () =>
   queryOptions({
-    queryKey: ["products", "related", "all", preview],
-    queryFn: () => preview ? Promise.resolve({ results: [] }) : getProducts({ data: {} }),
+    queryKey: ["products", "related", "all"],
+    queryFn: () => getProducts({ data: {} }),
   });
 
 export const Route = createFileRoute("/products/$productId")({
@@ -85,7 +85,7 @@ export const Route = createFileRoute("/products/$productId")({
     const product = await context.queryClient.ensureQueryData(productQueryOptions(params.productId, previewId));
     await Promise.all([
       context.queryClient.ensureQueryData(productCommentsQueryOptions(product.id, !!previewId)),
-      context.queryClient.ensureQueryData(relatedQueryOptions(!!previewId)),
+      context.queryClient.ensureQueryData(relatedQueryOptions()),
     ]);
   },
   component: ProductDetailPage,
@@ -116,7 +116,7 @@ function ProductDetailPage() {
   const isPreview = !!previewId;
   const { data: product } = useSuspenseQuery(productQueryOptions(productId, previewId));
   const { data: comments } = useSuspenseQuery(productCommentsQueryOptions(product.id, isPreview));
-  const { data: relatedPage } = useSuspenseQuery(relatedQueryOptions(isPreview));
+  const { data: relatedPage } = useSuspenseQuery(relatedQueryOptions());
   const related = relatedPage?.results ?? [];
   const { addItem } = useCart();
   const { isAuthenticated, isLoading } = useAuth();
