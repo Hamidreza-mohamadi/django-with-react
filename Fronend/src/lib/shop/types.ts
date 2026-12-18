@@ -11,6 +11,7 @@ export interface Category {
 
 export interface ProductVariant {
   id: number;
+  title: string;
   sku: string;
   price: number;
   regular_price: number;
@@ -104,7 +105,7 @@ export interface Cart {
 export interface OrderItem {
   id: number;
   product: Product;
-  variant?: { id: number; sku: string; attributes: { title: string; value: string }[] } | null;
+  variant?: { id: number; sku: string; title?: string; attributes: { title: string; value: string }[] } | null;
   quantity: number;
   unit_price?: number;
   line_total?: number;
