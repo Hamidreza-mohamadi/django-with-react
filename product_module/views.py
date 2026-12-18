@@ -504,7 +504,7 @@ class ProductAdminCategoryDeleteView(APIView):
         category = Category.objects.filter(pk=pk).first()
         if category is None:
             return Response({"detail": "دسته‌بندی پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
-        if category.children.exists():
+        if category.category_set.exists():
             return Response({"detail": "ابتدا زیر‌دسته‌های این دسته را منتقل یا حذف کنید."}, status=status.HTTP_400_BAD_REQUEST)
         category.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
