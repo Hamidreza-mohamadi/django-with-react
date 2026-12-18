@@ -47,6 +47,7 @@ class ProductSerializer(serializers.ModelSerializer):
     sales_count = serializers.IntegerField(read_only=True)
     variants = ProductVariantSerializer(many=True, read_only=True)
     gallery_images = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -58,6 +59,15 @@ class ProductSerializer(serializers.ModelSerializer):
             {"id": image.id, "url": request.build_absolute_uri(image.image.url) if request else image.image.url}
             for image in obj.productgallery_set.all()
         ]
+
+    def get_images(self, obj):
+        request = self.context.get("request")
+        urls = []
+        if obj.image:
+            urls.append(request.build_absolute_uri(obj.image.url) if request else obj.image.url)
+        for image in obj.productgallery_set.all():
+            urls.append(request.build_absolute_uri(image.image.url) if request else image.image.url)
+        return urls
 
     def get_stock(self, obj):
         return sum(
