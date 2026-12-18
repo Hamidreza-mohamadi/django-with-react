@@ -1002,6 +1002,7 @@ export const getManagedProducts = createServerFn({ method: "GET" })
 
 export interface ManagedProductVariant {
   id?: number;
+  title: string;
   sku: string;
   price: number;
   inventory: number;
