@@ -11,7 +11,9 @@ function CategoryManagerPage() {
   const qc=useQueryClient();
   const catalog=useQuery({queryKey:["product-admin-options"],queryFn:getCategoryManagerOptions});
   const categories=(catalog.data?.categories??[]) as Category[];
-  const [attributeSearch,setAttributeSearch]=useState("");\n  const attributeResults=useQuery({queryKey:["product-admin-attribute-search",attributeSearch],queryFn:()=>searchProductAdminAttributes({data:{search:attributeSearch,limit:20}}),enabled:attributeSearch.trim().length>0});\n  const attributes=attributeResults.data?.results??[];\n  const selectedTitles=categories.find(c=>c.id===selected)?.attribute_titles??[];\n  const [confirmDelete,setConfirmDelete]=useState(false);
+  const [attributeSearch,setAttributeSearch]=useState("");
+  const [selected,setSelected]=useState<number|null>(null);
+  const attributeResults=useQuery({queryKey:["product-admin-attribute-search",attributeSearch],queryFn:()=>searchProductAdminAttributes({data:{search:attributeSearch,limit:20}}),enabled:attributeSearch.trim().length>0});\n  const attributes=attributeResults.data?.results??[];\n  const selectedTitles=categories.find(c=>c.id===selected)?.attribute_titles??[];\n  const [confirmDelete,setConfirmDelete]=useState(false);
   const [selected,setSelected]=useState<number|null>(null);
   const [title,setTitle]=useState(""); const [slug,setSlug]=useState(""); const [about,setAbout]=useState("");
   const [parent,setParent]=useState<number|null>(null); const [active,setActive]=useState(true);
@@ -20,7 +22,8 @@ function CategoryManagerPage() {
   function loadCategory(id:number){const c=categories.find(x=>x.id===id);if(!c)return;setSelected(id);setTitle(c.title);setSlug(c.slug);setAbout(c.about);setParent(c.parent);setActive(c.is_active);setAttributeIds(c.attribute_ids??[]);setAttributeSearch("");setConfirmDelete(false);setError("");}
   const save=useMutation({mutationFn:()=>createProductAdminOption({data:{kind:"update_category",category_id:selected!,title:title.trim(),slug,about,is_active:active,parent_id:parent,attribute_ids:attributeIds}}),onSuccess:async()=>{await qc.invalidateQueries({queryKey:["product-admin-options"]});setError("تغییرات دسته‌بندی ذخیره شد.");},onError:e=>setError(e instanceof Error?e.message:"ذخیره ناموفق بود.")});
   async function addCategory(){if(!newTitle.trim())return;try{const result=await createProductAdminOption({data:{kind:"category",title:newTitle.trim()}});await catalog.refetch();setNewTitle("");setSelected(Number(result.id));setError("دسته‌بندی ساخته شد؛ اطلاعاتش را تکمیل و ذخیره کن.");}catch(e){setError(e instanceof Error?e.message:"ساخت دسته‌بندی ناموفق بود.");}}
-  const remove=useMutation({mutationFn:()=>deleteProductAdminCategory({data:{categoryId:selected!}}),onSuccess:async()=>{setSelected(null);setConfirmDelete(false);await qc.invalidateQueries({queryKey:["product-admin-options"]});setError("دسته‌بندی حذف شد.");},onError:e=>setError(e instanceof Error?e.message:"حذف ناموفق بود.")});\n  const input="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
+  const remove=useMutation({mutationFn:()=>deleteProductAdminCategory({data:{categoryId:selected!}}),onSuccess:async()=>{setSelected(null);setConfirmDelete(false);await qc.invalidateQueries({queryKey:["product-admin-options"]});setError("دسته‌بندی حذف شد.");},onError:e=>setError(e instanceof Error?e.message:"حذف ناموفق بود.")});
+  const input="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
   return <main dir="rtl" className="min-h-screen bg-muted/30"><div className="mx-auto max-w-6xl px-4 py-7">
     <header className="mb-6 flex items-center gap-3"><span className="rounded-xl bg-primary/10 p-3 text-primary"><FolderTree className="h-5 w-5"/></span><div><h1 className="text-2xl font-extrabold">مدیریت دسته‌بندی‌های محصولات</h1><p className="mt-1 text-sm text-muted-foreground">ویرایش عنوان، والد، وضعیت و ارتباط ویژگی‌ها با دسته‌بندی</p></div></header>
     {error&&<div role="status" className="mb-4 rounded-xl border p-3 text-sm">{error}</div>}
