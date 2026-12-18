@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from product_module.filters import ProductFilter
-from product_module.models import Attribute, AttributeValue, Category, Product, ProductVisit
+from product_module.models import Attribute, AttributeValue, Category, Product, ProductGallery, ProductVisit
 from product_module.serializers import CategorySerializer, ProductSerializer, ProductAdminDetailSerializer
 from order_module.models import OrderItem
 
@@ -453,3 +453,30 @@ class ProductAdminImageView(APIView):
         product.image = image
         product.save(update_fields=["image"])
         return Response({"image_url": request.build_absolute_uri(product.image.url)})
+
+
+class ProductAdminGalleryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        _require_product_admin(request.user)
+        product = Product.objects.filter(pk=pk).first()
+        if product is None:
+            return Response({"detail": "محصول پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        image = request.FILES.get("image")
+        if not image or not getattr(image, "content_type", "").startswith("image/") or image.size > 8 * 1024 * 1024:
+            return Response({"detail": "تصویر معتبر با حجم حداکثر ۸ مگابایت انتخاب کنید."}, status=status.HTTP_400_BAD_REQUEST)
+        gallery_image = ProductGallery.objects.create(product=product, image=image)
+        return Response({
+            "id": gallery_image.id,
+            "url": request.build_absolute_uri(gallery_image.image.url),
+        }, status=status.HTTP_201_CREATED)
+
+    def delete(self, request, pk, image_id):
+        _require_product_admin(request.user)
+        gallery_image = ProductGallery.objects.filter(product_id=pk, pk=image_id).first()
+        if gallery_image is None:
+            return Response({"detail": "تصویر گالری پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        gallery_image.image.delete(save=False)
+        gallery_image.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
