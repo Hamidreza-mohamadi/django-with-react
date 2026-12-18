@@ -1019,6 +1019,7 @@ export interface ManagedProductDetail {
   category_ids: number[];
   product_attribute_ids: number[];
   image_url: string | null;
+  gallery_images: { id: number; url: string }[];
   variants: ManagedProductVariant[];
   views_count?: number;
   favorites_count?: number;
@@ -1065,4 +1066,45 @@ export const uploadManagedProductImage = createServerFn({ method: "POST" })
       throw new Error(formatApiError(error));
     }
     return response.json() as Promise<{ image_url: string }>;
+  });
+
+
+export const uploadManagedProductGalleryImage = createServerFn({ method: "POST" })
+  .validator((data: { productId: number; fileName: string; mimeType: string; base64: string }) => data)
+  .handler(async ({ data }) => {
+    const bytes = Uint8Array.from(atob(data.base64), (char) => char.charCodeAt(0));
+    const form = new FormData();
+    form.set("image", new Blob([bytes], { type: data.mimeType }), data.fileName);
+    const send = async (access?: string) => fetch(`${API_BASE_URL()}/products/manage/${data.productId}/images/`, {
+      method: "POST", headers: access ? { Authorization: `Bearer ${access}` } : {}, body: form,
+    });
+    let response = await send(getCookie(ACCESS_COOKIE));
+    if (response.status === 401) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) response = await send(refreshed);
+      else clearAuthCookies();
+    }
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({})) as Record<string, unknown>;
+      throw new Error(formatApiError(error));
+    }
+    return response.json() as Promise<{ id: number; url: string }>;
+  });
+
+export const deleteManagedProductGalleryImage = createServerFn({ method: "POST" })
+  .validator((data: { productId: number; imageId: number }) => data)
+  .handler(async ({ data }) => {
+    const send = async (access?: string) => fetch(`${API_BASE_URL()}/products/manage/${data.productId}/images/${data.imageId}/`, {
+      method: "DELETE", headers: access ? { Authorization: `Bearer ${access}` } : {},
+    });
+    let response = await send(getCookie(ACCESS_COOKIE));
+    if (response.status === 401) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) response = await send(refreshed);
+      else clearAuthCookies();
+    }
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({})) as Record<string, unknown>;
+      throw new Error(formatApiError(error));
+    }
   });
