@@ -10,6 +10,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="productvariant",
             name="title",
-            field=models.CharField(blank=True, default="", help_text="مثلاً قرمز / سایز بزرگ", max_length=100, verbose_name="عنوان تنوع"),
+            field=models.CharField(blank=True, default="", max_length=100, verbose_name="عنوان تنوع"),
         ),
     ]
