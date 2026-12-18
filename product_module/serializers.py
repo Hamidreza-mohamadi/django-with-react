@@ -30,7 +30,7 @@ class ProductVariantSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductVariant
-        fields = ["id", "sku", "price", "regular_price", "stock", "is_active", "attribute_values"]
+        fields = ["id", "title", "sku", "price", "regular_price", "stock", "is_active", "attribute_values"]
 
     def get_price(self, obj):
         return obj.effective_price
@@ -87,7 +87,7 @@ class ProductAdminVariantSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductVariant
-        fields = ["id", "sku", "price", "inventory", "is_active", "attribute_values"]
+        fields = ["id", "title", "sku", "price", "inventory", "is_active", "attribute_values"]
 
 
 class ProductAdminDetailSerializer(serializers.ModelSerializer):
