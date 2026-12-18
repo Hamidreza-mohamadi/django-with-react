@@ -23,6 +23,7 @@ const productQueryOptions = (slug: string, previewId?: number) =>
       ]);
       const variants = (detail.variants ?? []).map((variant) => ({
         id: variant.id ?? 0,
+        title: variant.title,
         sku: variant.sku,
         price: variant.price,
         regular_price: variant.price,
@@ -252,7 +253,7 @@ function ProductDetailPage() {
               <h2 className="text-sm font-bold text-foreground">انتخاب تنوع محصول</h2>
               <div className="mt-2 flex flex-wrap gap-2">
                 {availableVariants.map((variant) => {
-                  const label = variant.attribute_values.map((item) => `${item.title}: ${item.value}`).join("، ") || variant.sku;
+                  const label = variant.title?.trim() || variant.attribute_values.map((item) => `${item.title}: ${item.value}`).join("، ") || variant.sku;
                   return (
                     <button
                       key={variant.id}
