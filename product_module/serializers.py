@@ -1,7 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Attribute, AttributeValue, Category, Product, ProductVariant
+from .models import Attribute, AttributeValue, Category, Product, ProductGallery, ProductVariant
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -46,10 +46,18 @@ class ProductSerializer(serializers.ModelSerializer):
     views = serializers.IntegerField(read_only=True)
     sales_count = serializers.IntegerField(read_only=True)
     variants = ProductVariantSerializer(many=True, read_only=True)
+    gallery_images = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         exclude = ("favorited_by",)
+
+    def get_gallery_images(self, obj):
+        request = self.context.get("request")
+        return [
+            {"id": image.id, "url": request.build_absolute_uri(image.image.url) if request else image.image.url}
+            for image in obj.productgallery_set.all()
+        ]
 
     def get_stock(self, obj):
         return sum(
@@ -97,6 +105,7 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
     product_attribute_ids = serializers.PrimaryKeyRelatedField(source="attributes", many=True, queryset=Attribute.objects.all(), required=False)
     variants = ProductAdminVariantSerializer(many=True, required=False)
     image_url = serializers.SerializerMethodField()
+    gallery_images = serializers.SerializerMethodField()
     views_count = serializers.SerializerMethodField()
     favorites_count = serializers.SerializerMethodField()
     purchases_count = serializers.SerializerMethodField()
@@ -106,9 +115,16 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "title", "description", "slug", "is_active", "brand",
-            "category_ids", "product_attribute_ids", "image_url", "variants", "views_count", "favorites_count", "purchases_count", "average_rating", "created_date",
+            "category_ids", "product_attribute_ids", "image_url", "gallery_images", "variants", "views_count", "favorites_count", "purchases_count", "average_rating", "created_date",
         ]
         read_only_fields = ["id", "image_url", "created_date"]
+
+    def get_gallery_images(self, obj):
+        request = self.context.get("request")
+        return [
+            {"id": image.id, "url": request.build_absolute_uri(image.image.url) if request else image.image.url}
+            for image in obj.productgallery_set.all()
+        ]
 
     def get_views_count(self, obj):
         from .models import ProductVisit
