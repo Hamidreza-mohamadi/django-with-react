@@ -55,7 +55,7 @@ function CartPage() {
                   >
                     {item.product.name}
                   </Link>
-                  {!!item.variant.attribute_values.length && <p className="mt-1 text-xs text-muted-foreground">{item.variant.attribute_values.map((value) => `${value.title}: ${value.value}`).join("، ")}</p>}
+                  {(item.variant.title?.trim() || item.variant.attribute_values.length > 0) && <p className="mt-1 text-xs text-muted-foreground">{item.variant.title?.trim() || item.variant.attribute_values.map((value) => `${value.title}: ${value.value}`).join("، ")}</p>}
                   <p className="text-sm text-muted-foreground">
                     {formatPrice(item.variant.price)} تومان
                   </p>
