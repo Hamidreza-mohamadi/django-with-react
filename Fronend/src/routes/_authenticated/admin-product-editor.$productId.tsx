@@ -48,16 +48,20 @@ function ProductEditorPage() {
     return [...all.filter(a => selectedIds.has(a.id)), ...all.filter(a => !selectedIds.has(a.id))];
   }, [options, form.product_attribute_ids]);
 
-  async function addOption(kind: "brand" | "category" | "attribute") {
-    const title = kind === "brand" ? brandSearch.trim() : kind === "category" ? categorySearch.trim() : attributeSearch.trim();
+  async function addOption(kind: "brand" | "category" | "attribute" | "attribute_value", attributeId?: number, variantIndex?: number) {
+    const title = kind === "brand" ? brandSearch.trim() : kind === "category" ? categorySearch.trim() : kind === "attribute" ? attributeSearch.trim() : (variantValueSearch[attributeId ?? 0] ?? "").trim();
     if (!title) return;
     try {
-      const result = await createProductAdminOption({ data: { kind, title } });
+      const result = await createProductAdminOption({ data: kind === "attribute_value" ? { kind, attribute_id: attributeId, value: title } : { kind, title } });
       await catalog.refetch();
       const id = Number(result.id);
       if (kind === "brand") { setField("brand", id); setBrandSearch(""); }
       if (kind === "category") { setField("category_ids", [...new Set([...form.category_ids, id])]); setCategorySearch(""); }
-      if (kind === "attribute") { setField("product_attribute_ids", [...new Set([...(form.product_attribute_ids ?? []), id])]); setAttributeSearch(""); }\n      if (kind === "attribute_value") { setField("variants", form.variants.map((v, i) => i === (variantIndex ?? 0) ? { ...v, attribute_values: [...new Set([...v.attribute_values.filter(oldId => !(options?.attribute_values ?? []).some(av => av.attribute_id === attributeId && av.id === oldId)), id])] } : v)); setVariantValueSearch(current => ({ ...current, [attributeId ?? 0]: "" })); }
+      if (kind === "attribute") { setField("product_attribute_ids", [...new Set([...(form.product_attribute_ids ?? []), id])]); setAttributeSearch(""); }
+      if (kind === "attribute_value") {
+        setField("variants", form.variants.map((v, i) => i === (variantIndex ?? 0) ? { ...v, attribute_values: [...new Set([...v.attribute_values.filter(oldId => !(options?.attribute_values ?? []).some(av => av.attribute_id === attributeId && av.id === oldId)), id])] } : v));
+        setVariantValueSearch(current => ({ ...current, [attributeId ?? 0]: "" }));
+      }
     } catch (reason) { setError(reason instanceof Error ? reason.message : "افزودن مورد ناموفق بود."); }
   }
 
