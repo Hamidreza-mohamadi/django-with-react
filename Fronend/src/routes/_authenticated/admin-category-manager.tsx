@@ -13,8 +13,10 @@ function CategoryManagerPage() {
   const categories=(catalog.data?.categories??[]) as Category[];
   const [attributeSearch,setAttributeSearch]=useState("");
   const [selected,setSelected]=useState<number|null>(null);
-  const attributeResults=useQuery({queryKey:["product-admin-attribute-search",attributeSearch],queryFn:()=>searchProductAdminAttributes({data:{search:attributeSearch,limit:20}}),enabled:attributeSearch.trim().length>0});\n  const attributes=attributeResults.data?.results??[];\n  const selectedTitles=categories.find(c=>c.id===selected)?.attribute_titles??[];\n  const [confirmDelete,setConfirmDelete]=useState(false);
-  const [selected,setSelected]=useState<number|null>(null);
+  const attributeResults=useQuery({queryKey:["product-admin-attribute-search",attributeSearch],queryFn:()=>searchProductAdminAttributes({data:{search:attributeSearch,limit:20}}),enabled:attributeSearch.trim().length>0});
+  const attributes=attributeResults.data?.results??[];
+  const selectedTitles=categories.find(c=>c.id===selected)?.attribute_titles??[];
+  const [confirmDelete,setConfirmDelete]=useState(false);
   const [title,setTitle]=useState(""); const [slug,setSlug]=useState(""); const [about,setAbout]=useState("");
   const [parent,setParent]=useState<number|null>(null); const [active,setActive]=useState(true);
   const [attributeIds,setAttributeIds]=useState<number[]>([]);
