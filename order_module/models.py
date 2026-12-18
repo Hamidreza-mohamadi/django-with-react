@@ -60,6 +60,7 @@ class OrderItem(models.Model):
     final_discount = models.IntegerField(verbose_name="مبلغ تخفیف نهایی", default=0)
     product_name_snapshot = models.CharField(max_length=255, blank=True, verbose_name="نام محصول هنگام خرید")
     sku_snapshot = models.CharField(max_length=64, blank=True, verbose_name="شناسه کالا هنگام خرید")
+    variant_title_snapshot = models.CharField(max_length=100, blank=True, verbose_name="عنوان تنوع هنگام خرید")
     variant_attributes_snapshot = models.JSONField(default=list, blank=True, verbose_name="ویژگی‌های واریانت هنگام خرید")
 
     def allowance_applied(self):
