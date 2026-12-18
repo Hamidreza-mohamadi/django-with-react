@@ -47,7 +47,7 @@ def variant_display_name(variant):
     values = list(
         variant.attributes.select_related("attribute").order_by("attribute__title")
     )
-    suffix = "، ".join(f"{value.attribute.title}: {value.value}" for value in values)
+    suffix = variant.title.strip() or "، ".join(f"{value.attribute.title}: {value.value}" for value in values)
     return f"{variant.product.title} ({suffix})" if suffix else variant.product.title
 
 
@@ -176,6 +176,7 @@ class OrderListCreateView(APIView):
                 final_discount=max(0, variant.price - unit_price) * quantity,
                 product_name_snapshot=variant.product.title,
                 sku_snapshot=variant.sku,
+                variant_title_snapshot=variant.title,
                 variant_attributes_snapshot=[
                     {"title": value.attribute.title, "value": value.value}
                     for value in variant.attributes.select_related("attribute").all()
