@@ -382,8 +382,8 @@ class ProductAdminTaxonomyView(APIView):
     def post(self, request):
         _require_product_admin(request.user)
         kind = request.data.get("kind")
-        title = str(request.data.get("title", "")).strip()
-        if not title:
+        title = str(request.data.get("title", request.data.get("value", ""))).strip()
+        if kind != "attribute_value" and not title:
             return Response({"detail": "عنوان الزامی است."}, status=status.HTTP_400_BAD_REQUEST)
         from product_module.models import Brand
         if kind == "update_category":
