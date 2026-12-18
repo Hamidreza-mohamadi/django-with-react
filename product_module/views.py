@@ -480,3 +480,31 @@ class ProductAdminGalleryView(APIView):
         gallery_image.image.delete(save=False)
         gallery_image.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProductAdminAttributeSearchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_product_admin(request.user)
+        search = request.query_params.get("search", "").strip()
+        limit = min(max(int(request.query_params.get("limit", 20) or 20), 1), 20)
+        if len(search) < 1:
+            return Response({"count": 0, "results": []})
+        qs = Attribute.objects.filter(title__icontains=search).order_by("title")
+        count = qs.count()
+        return Response({"count": count, "results": list(qs[:limit].values("id", "title"))})
+
+
+class ProductAdminCategoryDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        _require_product_admin(request.user)
+        category = Category.objects.filter(pk=pk).first()
+        if category is None:
+            return Response({"detail": "دسته‌بندی پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        if category.children.exists():
+            return Response({"detail": "ابتدا زیر‌دسته‌های این دسته را منتقل یا حذف کنید."}, status=status.HTTP_400_BAD_REQUEST)
+        category.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
