@@ -65,6 +65,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
         return {
             "id": obj.variant_id,
             "sku": obj.sku_snapshot or obj.variant.sku,
+            "title": obj.variant_title_snapshot or obj.variant.title,
             "attributes": obj.variant_attributes_snapshot,
         }
 
