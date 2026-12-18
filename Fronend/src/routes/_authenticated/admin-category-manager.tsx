@@ -2,14 +2,14 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderTree, Plus, Save, Trash2, Search, X } from "lucide-react";
-import { getProductAdminOptions, createProductAdminOption, searchProductAdminAttributes, deleteProductAdminCategory } from "@/lib/shop/api";
+import { getCategoryManagerOptions, createProductAdminOption, searchProductAdminAttributes, deleteProductAdminCategory } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/_authenticated/admin-category-manager")({ component: CategoryManagerPage });
 
 type Category = { id:number; title:string; parent:number|null; slug:string; about:string; is_active:boolean; attribute_ids:number[]; attribute_titles:{id:number;title:string}[] };
 function CategoryManagerPage() {
   const qc=useQueryClient();
-  const catalog=useQuery({queryKey:["product-admin-options"],queryFn:getProductAdminOptions});
+  const catalog=useQuery({queryKey:["product-admin-options"],queryFn:getCategoryManagerOptions});
   const categories=(catalog.data?.categories??[]) as Category[];
   const [attributeSearch,setAttributeSearch]=useState("");\n  const attributeResults=useQuery({queryKey:["product-admin-attribute-search",attributeSearch],queryFn:()=>searchProductAdminAttributes({data:{search:attributeSearch,limit:20}}),enabled:attributeSearch.trim().length>0});\n  const attributes=attributeResults.data?.results??[];\n  const selectedTitles=categories.find(c=>c.id===selected)?.attribute_titles??[];\n  const [confirmDelete,setConfirmDelete]=useState(false);
   const [selected,setSelected]=useState<number|null>(null);
