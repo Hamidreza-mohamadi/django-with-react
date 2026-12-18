@@ -145,6 +145,7 @@ class ProductVariant(models.Model):
         Product, on_delete=models.CASCADE, related_name="variants", verbose_name="محصول"
     )
     title = models.CharField(max_length=100, blank=True, default="", verbose_name="عنوان تنوع", help_text="مثلاً قرمز / سایز بزرگ")
+    title = models.CharField(max_length=100, blank=True, default="", verbose_name="عنوان تنوع")
     sku = models.CharField(max_length=64, unique=True, blank=True, verbose_name="شناسه کالا", help_text="کد یکتای انبار؛ در صورت خالی‌بودن خودکار ساخته می‌شود.")
     price = models.PositiveIntegerField(verbose_name="قیمت")
     discounted = models.OneToOneField(Discount, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="قیمت آف خورده")
