@@ -4,7 +4,7 @@ from product_module import views
 
 urlpatterns = [
     path("manage/", views.ProductAdminListView.as_view(), name="product-admin-list"),
-    path("manage/options/", views.ProductAdminTaxonomyView.as_view(), name="product-admin-options"),
+    path("manage/options/", views.ProductAdminTaxonomyView.as_view(), name="product-admin-options"),\n    path("manage/options/attributes/", views.ProductAdminAttributeSearchView.as_view(), name="product-admin-attribute-search"),\n    path("manage/options/categories/<int:pk>/", views.ProductAdminCategoryDeleteView.as_view(), name="product-admin-category-delete"),
     path("manage/<int:pk>/image/", views.ProductAdminImageView.as_view(), name="product-admin-image"),
     path("manage/<int:pk>/images/", views.ProductAdminGalleryView.as_view(), name="product-admin-gallery"),
     path("manage/<int:pk>/images/<int:image_id>/", views.ProductAdminGalleryView.as_view(), name="product-admin-gallery-detail"),
