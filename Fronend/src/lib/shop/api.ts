@@ -1046,6 +1046,35 @@ export interface ProductAdminOptions {
 export const getProductAdminOptions = createServerFn({ method: "GET" }).handler(
   async () => djangoFetch<ProductAdminOptions>("/products/manage/options/"),
 );
+export const getCategoryManagerOptions = createServerFn({ method: "GET" }).handler(
+  async () => djangoFetch<{
+    categories: {
+      id: number; title: string; parent: number | null; slug: string;
+      about: string; is_active: boolean; attribute_ids: number[];
+      attribute_titles: { id: number; title: string }[];
+    }[];
+  }>("/products/manage/options/?light=1"),
+);
+
+export const searchProductAdminAttributes = createServerFn({ method: "GET" })
+  .validator((data: { search: string; limit?: number }) => data)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams({
+      search: data.search,
+      limit: String(data.limit ?? 20),
+    });
+    return djangoFetch<{ results: { id: number; title: string }[] }>(
+      `/products/manage/options/attributes/?${params.toString()}`,
+    );
+  });
+
+export const deleteProductAdminCategory = createServerFn({ method: "POST" })
+  .validator((data: { categoryId: number }) => data)
+  .handler(async ({ data }) => djangoFetch<void>(
+    `/products/manage/options/categories/${data.categoryId}/`,
+    { method: "DELETE" },
+  ));
+
 export const createProductAdminOption = createServerFn({ method: "POST" })
   .validator((data: { kind: "brand" | "category" | "attribute" | "attribute_value" | "assign_attribute" | "unassign_attribute" | "update_category"; title?: string; value?: string; attribute_id?: number; category_ids?: number[]; category_id?: number; parent_id?: number | null; slug?: string; about?: string; is_active?: boolean; attribute_ids?: number[] }) => data)
   .handler(async ({ data }) => djangoFetch<Record<string, unknown>>("/products/manage/options/", {
