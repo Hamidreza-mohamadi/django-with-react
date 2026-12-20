@@ -225,7 +225,6 @@ export interface FileRoutesByFullPath {
   '/admin-users': typeof AuthenticatedAdminUsersRoute
   '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
-  '/admin-attributes': typeof AuthenticatedAdminAttributesRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/articles/': typeof ArticlesIndexRoute
@@ -252,6 +251,7 @@ export interface FileRoutesByTo {
   '/admin-users': typeof AuthenticatedAdminUsersRoute
   '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
   '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
+  '/admin-attributes': typeof AuthenticatedAdminAttributesRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/articles': typeof ArticlesIndexRoute
