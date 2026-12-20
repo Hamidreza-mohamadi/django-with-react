@@ -427,6 +427,15 @@ class ProductAdminTaxonomyView(APIView):
         if kind == "attribute":
             attribute, created = Attribute.objects.get_or_create(title=title)
             return Response({"id": attribute.id, "title": attribute.title}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        if kind == "update_attribute":
+            attribute = Attribute.objects.filter(pk=request.data.get("attribute_id")).first()
+            if not attribute:
+                return Response({"detail": "ویژگی پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+            if Attribute.objects.exclude(pk=attribute.pk).filter(title=title).exists():
+                return Response({"detail": "ویژگی دیگری با این نام وجود دارد."}, status=status.HTTP_400_BAD_REQUEST)
+            attribute.title = title
+            attribute.save(update_fields=["title"])
+            return Response({"id": attribute.id, "title": attribute.title})
         if kind in ("assign_attribute", "unassign_attribute"):
             attribute_id = request.data.get("attribute_id")
             category_ids = request.data.get("category_ids", [])
@@ -446,6 +455,18 @@ class ProductAdminTaxonomyView(APIView):
                 return Response({"detail": "ویژگی و مقدار الزامی هستند."}, status=status.HTTP_400_BAD_REQUEST)
             item, created = AttributeValue.objects.get_or_create(attribute_id=attribute_id, value=value)
             return Response({"id": item.id, "attribute_id": item.attribute_id, "value": item.value}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+        if kind == "update_attribute_value":
+            item = AttributeValue.objects.filter(pk=request.data.get("attribute_value_id")).first()
+            value = str(request.data.get("value", "")).strip()
+            if not item:
+                return Response({"detail": "مقدار ویژگی پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+            if not value:
+                return Response({"detail": "مقدار ویژگی الزامی است."}, status=status.HTTP_400_BAD_REQUEST)
+            if AttributeValue.objects.exclude(pk=item.pk).filter(attribute_id=item.attribute_id, value=value).exists():
+                return Response({"detail": "این مقدار برای ویژگی انتخاب‌شده از قبل وجود دارد."}, status=status.HTTP_400_BAD_REQUEST)
+            item.value = value
+            item.save(update_fields=["value"])
+            return Response({"id": item.id, "attribute_id": item.attribute_id, "value": item.value})
         return Response({"detail": "نوع داده نامعتبر است."}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -534,4 +555,32 @@ class ProductAdminBrandDeleteView(APIView):
             brand.delete()
         except ProtectedError:
             return Response({"detail": "این برند به محصولات متصل است؛ ابتدا برند محصولات را تغییر دهید."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProductAdminAttributeDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        _require_product_admin(request.user)
+        attribute = Attribute.objects.filter(pk=pk).first()
+        if attribute is None:
+            return Response({"detail": "ویژگی پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        if attribute.category_set.exists() or attribute.products.exists() or attribute.values.filter(product_variants__isnull=False).exists():
+            return Response({"detail": "این ویژگی در دسته‌بندی، محصول یا تنوع محصولات استفاده شده است؛ ابتدا ارتباط‌های آن را حذف کنید."}, status=status.HTTP_400_BAD_REQUEST)
+        attribute.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProductAdminAttributeValueDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        _require_product_admin(request.user)
+        value = AttributeValue.objects.filter(pk=pk).first()
+        if value is None:
+            return Response({"detail": "مقدار ویژگی پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        if value.product_variants.exists():
+            return Response({"detail": "این مقدار در تنوع یک یا چند محصول استفاده شده و قابل حذف نیست."}, status=status.HTTP_400_BAD_REQUEST)
+        value.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
