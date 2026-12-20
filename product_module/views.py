@@ -525,7 +525,7 @@ class ProductAdminBrandDeleteView(APIView):
 
     def delete(self, request, pk):
         _require_product_admin(request.user)
-        from django.db.models import ProtectedError
+        from django.db.models.deletion import ProtectedError
         from product_module.models import Brand
         brand = Brand.objects.filter(pk=pk).first()
         if brand is None:
