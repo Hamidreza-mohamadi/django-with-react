@@ -1048,6 +1048,7 @@ export const getProductAdminOptions = createServerFn({ method: "GET" }).handler(
 );
 export const getCategoryManagerOptions = createServerFn({ method: "GET" }).handler(
   async () => djangoFetch<{
+    brands: { id: number; title: string; url: string; about: string; is_active: boolean }[];
     categories: {
       id: number; title: string; parent: number | null; slug: string;
       about: string; is_active: boolean; attribute_ids: number[];
@@ -1075,8 +1076,12 @@ export const deleteProductAdminCategory = createServerFn({ method: "POST" })
     { method: "DELETE" },
   ));
 
+export const deleteProductAdminBrand = createServerFn({ method: "POST" })
+  .validator((data: { brandId: number }) => data)
+  .handler(async ({ data }) => djangoFetch<void>(`/products/manage/options/brands/${data.brandId}/`, { method: "DELETE" }));
+
 export const createProductAdminOption = createServerFn({ method: "POST" })
-  .validator((data: { kind: "brand" | "category" | "attribute" | "attribute_value" | "assign_attribute" | "unassign_attribute" | "update_category"; title?: string; value?: string; attribute_id?: number; category_ids?: number[]; category_id?: number; parent_id?: number | null; slug?: string; about?: string; is_active?: boolean; attribute_ids?: number[] }) => data)
+  .validator((data: { kind: "brand" | "category" | "attribute" | "attribute_value" | "assign_attribute" | "unassign_attribute" | "update_category" | "update_brand"; title?: string; value?: string; attribute_id?: number; category_ids?: number[]; category_id?: number; brand_id?: number; parent_id?: number | null; slug?: string; url?: string; about?: string; is_active?: boolean; attribute_ids?: number[] }) => data)
   .handler(async ({ data }) => djangoFetch<Record<string, unknown>>("/products/manage/options/", {
     method: "POST", body: JSON.stringify(data),
   }));
