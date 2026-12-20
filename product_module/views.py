@@ -373,7 +373,7 @@ class ProductAdminTaxonomyView(APIView):
         _require_product_admin(request.user)
         from product_module.models import Brand
         return Response({
-            "brands": list(Brand.objects.filter(is_active=True).order_by("title").values("id", "title")),
+            "brands": list(Brand.objects.order_by("title").values("id", "title", "url", "about", "is_active")),
             "categories": [{"id": category.id, "title": category.title, "parent": category.parent_id, "slug": category.slug, "about": category.about, "is_active": category.is_active, "attribute_ids": list(category.attributes.values_list("id", flat=True))} for category in Category.objects.order_by("title")],
             "attributes": list(Attribute.objects.order_by("title").values("id", "title")),
             "attribute_values": list(AttributeValue.objects.select_related("attribute").order_by("attribute__title", "value").values("id", "attribute_id", "attribute__title", "value")),
@@ -408,9 +408,19 @@ class ProductAdminTaxonomyView(APIView):
             category.save()
             category.attributes.set(request.data.get("attribute_ids", []))
             return Response({"id": category.id, "title": category.title})
+        if kind == "update_brand":
+            brand = Brand.objects.filter(pk=request.data.get("brand_id")).first()
+            if not brand:
+                return Response({"detail": "برند پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+            brand.title = title
+            brand.url = str(request.data.get("url", brand.url)).strip()
+            brand.about = str(request.data.get("about", brand.about)).strip()
+            brand.is_active = bool(request.data.get("is_active", brand.is_active))
+            brand.save()
+            return Response({"id": brand.id, "title": brand.title, "url": brand.url, "about": brand.about, "is_active": brand.is_active})
         if kind == "brand":
             brand, created = Brand.objects.get_or_create(title=title, defaults={"url": title.lower().replace(" ", "-")})
-            return Response({"id": brand.id, "title": brand.title}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+            return Response({"id": brand.id, "title": brand.title, "url": brand.url, "about": brand.about, "is_active": brand.is_active}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
         if kind == "category":
             category, created = Category.objects.get_or_create(title=title, defaults={"slug": title.lower().replace(" ", "-")})
             return Response({"id": category.id, "title": category.title, "parent": category.parent_id}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
@@ -507,4 +517,21 @@ class ProductAdminCategoryDeleteView(APIView):
         if category.category_set.exists():
             return Response({"detail": "ابتدا زیر‌دسته‌های این دسته را منتقل یا حذف کنید."}, status=status.HTTP_400_BAD_REQUEST)
         category.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProductAdminBrandDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        _require_product_admin(request.user)
+        from django.db.models import ProtectedError
+        from product_module.models import Brand
+        brand = Brand.objects.filter(pk=pk).first()
+        if brand is None:
+            return Response({"detail": "برند پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            brand.delete()
+        except ProtectedError:
+            return Response({"detail": "این برند به محصولات متصل است؛ ابتدا برند محصولات را تغییر دهید."}, status=status.HTTP_400_BAD_REQUEST)
         return Response(status=status.HTTP_204_NO_CONTENT)
