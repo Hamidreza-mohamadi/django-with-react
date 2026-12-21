@@ -273,7 +273,7 @@ function ProductDetailPage() {
 
           <div className="mt-8">
             <h2 className="text-sm font-bold text-foreground">توضیحات محصول</h2>
-            <p className="mt-2 text-sm leading-7 text-muted-foreground">{product.description}</p>
+            <div className="product-rich-description prose prose-sm mt-2 max-w-none text-muted-foreground [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:text-primary [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:p-2 [&_td]:border [&_td]:border-border [&_td]:p-2 [&_blockquote]:border-r-4 [&_blockquote]:border-primary [&_blockquote]:bg-muted/50 [&_blockquote]:px-4 [&_blockquote]:py-2" dangerouslySetInnerHTML={{ __html: product.description || "" }} />
           </div>
 
             {!!product.specs?.length && (
