@@ -8,12 +8,13 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from product_module.filters import ProductFilter
-from product_module.models import Attribute, AttributeValue, Category, Product, ProductGallery, ProductVisit
-from product_module.serializers import CategorySerializer, ProductSerializer, ProductAdminDetailSerializer
+from product_module.models import Attribute, AttributeValue, Category, Product, ProductComment, ProductGallery, ProductVisit
+from product_module.serializers import CategorySerializer, ProductSerializer, ProductAdminDetailSerializer, ProductCommentSerializer
 from order_module.models import OrderItem
 
 
@@ -171,6 +172,37 @@ class ProductDetailGeneric(generics.RetrieveAPIView):
                 visitor_key=visitor_key,
                 viewed_at=now,
             )
+
+
+class ProductCommentListCreateView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, product_id):
+        product = Product.objects.filter(pk=product_id, is_active=True).first()
+        if product is None:
+            return Response({"detail": "محصول پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        comments = ProductComment.objects.filter(
+            product=product, is_approved=True
+        ).select_related("user", "parent").order_by("create_date", "id")
+        return Response(ProductCommentSerializer(comments, many=True).data)
+
+    def post(self, request, product_id):
+        if not request.user.is_authenticated:
+            raise PermissionDenied("برای ثبت نظر ابتدا وارد حساب کاربری شوید.")
+        product = Product.objects.filter(pk=product_id, is_active=True).first()
+        if product is None:
+            return Response({"detail": "محصول پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = ProductCommentSerializer(
+            data=request.data, context={"product": product}
+        )
+        serializer.is_valid(raise_exception=True)
+        comment = serializer.save(
+            product=product, user=request.user, is_approved=True
+        )
+        return Response(
+            ProductCommentSerializer(comment).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class FavoritesView(APIView):
