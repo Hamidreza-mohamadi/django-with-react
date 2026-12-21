@@ -11,6 +11,63 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Image as ImageIcon, Plus, Save, Trash2, Search, Star, Eye, Heart, ShoppingBag, Tag, Upload, AlignCenter, AlignLeft, AlignRight, Bold, Check, ImagePlus, Italic, Link2, Quote, Table as TableIcon, X, List, ListOrdered, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import { getManagedProduct, getManagedProducts, saveManagedProduct, getProductAdminOptions, createProductAdminOption, uploadManagedProductImage, uploadManagedProductGalleryImage, deleteManagedProductGalleryImage, type ManagedProductDetail, type ManagedProductVariant } from "@/lib/shop/api";
 
+
+const TextStyle = Mark.create({
+  name: "textStyle",
+  addAttributes() {
+    return {
+      fontSize: { default: null, parseHTML: element => element.style.fontSize || null, renderHTML: attributes => attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {} },
+      color: { default: null, parseHTML: element => element.style.color || null, renderHTML: attributes => attributes.color ? { style: `color: ${attributes.color}` } : {} },
+      backgroundColor: { default: null, parseHTML: element => element.style.backgroundColor || null, renderHTML: attributes => attributes.backgroundColor ? { style: `background-color: ${attributes.backgroundColor}` } : {} },
+    };
+  },
+  parseHTML() { return [{ tag: "span[style]" }]; },
+  renderHTML({ HTMLAttributes }) { return ["span", mergeAttributes(HTMLAttributes), 0]; },
+});
+
+function ProductEditorToolButton({ label, onClick, editor, activeName, activeAttrs, children }: {
+  label: string;
+  onClick: () => void;
+  editor: ReturnType<typeof useEditor>;
+  activeName?: string;
+  activeAttrs?: { textAlign: string };
+  children: ReactNode;
+}) {
+  const active = useEditorState({
+    editor,
+    selector: ({ editor: current }) => Boolean(current && (
+      (activeName && current.isActive(activeName)) ||
+      (activeAttrs && (current.isActive("paragraph", activeAttrs) || current.isActive("heading", activeAttrs)))
+    )),
+  });
+  return (
+    <button type="button" title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={onClick}
+      className={`rounded-lg border p-2 transition ${active ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>
+      {children}
+    </button>
+  );
+}
+
+function ProductEditorStyleSelect({ editor, attribute, defaultValue, onMouseDown, onChange, label, children }: {
+  editor: ReturnType<typeof useEditor>;
+  attribute: "fontSize" | "color" | "backgroundColor";
+  defaultValue: string;
+  onMouseDown: () => void;
+  onChange: (value: string) => void;
+  label: string;
+  children: ReactNode;
+}) {
+  const value = useEditorState({ editor, selector: ({ editor: current }) => current?.getAttributes("textStyle")[attribute] ?? defaultValue });
+  return <select aria-label={label} value={value} onMouseDown={onMouseDown} onChange={event => onChange(event.target.value)} className="max-w-24 bg-transparent py-1 outline-none">{children}</select>;
+}
+
+function normalizeProductLinkHref(value: string): string {
+  const href = value.trim();
+  const firstPathSegment = href.split(/[?#]/, 1)[0].split("/")[0];
+  const looksLikeDomain = (firstPathSegment.includes(".") && !firstPathSegment.startsWith(".")) || firstPathSegment.startsWith("localhost:");
+  return !/^(?:https?:|mailto:|tel:)/i.test(href) && looksLikeDomain ? `https://${href}` : href;
+}
+
 export const Route = createFileRoute("/_authenticated/admin-product-editor/$productId")({ component: ProductEditorPage });
 const blankVariant = (): ManagedProductVariant => ({ title: "", sku: "", price: 0, inventory: 0, is_active: true, attribute_values: [] });
 
