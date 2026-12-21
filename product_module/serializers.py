@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 import re
 from rest_framework import serializers
 
-from .models import Attribute, AttributeValue, Category, Product, ProductGallery, ProductVariant
+from .models import Attribute, AttributeValue, Category, Product, ProductComment, ProductGallery, ProductVariant
 
 
 
@@ -200,6 +200,31 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_is_available(self, obj):
         return bool(obj.is_active and self.get_stock(obj) > 0)
+
+
+class ProductCommentSerializer(serializers.ModelSerializer):
+    user = serializers.CharField(source="user.username", read_only=True)
+    rate = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=5)
+
+    class Meta:
+        model = ProductComment
+        fields = ["id", "product", "user", "text", "create_date", "is_approved", "parent", "rate"]
+        read_only_fields = ["id", "product", "user", "create_date", "is_approved"]
+
+    def validate_text(self, value):
+        value = (value or "").strip()
+        if not value:
+            raise serializers.ValidationError("متن نظر نمی‌تواند خالی باشد.")
+        if len(value) > 500:
+            raise serializers.ValidationError("متن نظر حداکثر می‌تواند ۵۰۰ نویسه باشد.")
+        return value
+
+    def validate(self, attrs):
+        parent = attrs.get("parent")
+        product = self.context["product"]
+        if parent and (parent.product_id != product.id or not parent.is_approved or parent.parent_id is not None):
+            raise serializers.ValidationError({"parent": "پاسخ فقط به نظر اصلیِ تأییدشده همین محصول مجاز است."})
+        return attrs
 
 
 class ProductAdminVariantSerializer(serializers.ModelSerializer):
