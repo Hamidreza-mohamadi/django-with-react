@@ -204,6 +204,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
 class ProductCommentSerializer(serializers.ModelSerializer):
     user = serializers.CharField(source="user.username", read_only=True)
+    text = serializers.CharField(max_length=500, required=True, allow_blank=False, trim_whitespace=True)
     rate = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=5)
 
     class Meta:
