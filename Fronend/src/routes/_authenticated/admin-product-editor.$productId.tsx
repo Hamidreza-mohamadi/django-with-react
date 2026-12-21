@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { Mark, mergeAttributes } from "@tiptap/core";
+import TextAlign from "@tiptap/extension-text-align";
+import { TableKit } from "@tiptap/extension-table";
+import StarterKit from "@tiptap/starter-kit";
+import Image from "@tiptap/extension-image";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Image as ImageIcon, Plus, Save, Trash2, Search, Star, Eye, Heart, ShoppingBag, Tag, Upload } from "lucide-react";
+import { ArrowRight, Image as ImageIcon, Plus, Save, Trash2, Search, Star, Eye, Heart, ShoppingBag, Tag, Upload, AlignCenter, AlignLeft, AlignRight, Bold, Check, ImagePlus, Italic, Link2, Quote, Table as TableIcon, X, List, ListOrdered, Strikethrough, Underline as UnderlineIcon } from "lucide-react";
 import { getManagedProduct, getManagedProducts, saveManagedProduct, getProductAdminOptions, createProductAdminOption, uploadManagedProductImage, uploadManagedProductGalleryImage, deleteManagedProductGalleryImage, type ManagedProductDetail, type ManagedProductVariant } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/_authenticated/admin-product-editor/$productId")({ component: ProductEditorPage });
@@ -28,10 +35,35 @@ function ProductEditorPage() {
   const [variantValueSearch, setVariantValueSearch] = useState<Record<number, string>>({});
   const [uploading, setUploading] = useState(false);
   const [galleryUploading, setGalleryUploading] = useState(false);
+  const editorSelection = useRef<{ from: number; to: number } | null>(null);
+  const editorContainerRef = useRef<HTMLDivElement>(null);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkHref, setLinkHref] = useState("");
+  const [linkOpenInNewTab, setLinkOpenInNewTab] = useState(true);
+  const [linkDialogPosition, setLinkDialogPosition] = useState({ top: 0, left: 16 });
+  const extensions = useMemo(() => [
+    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false, autolink: false, linkOnPaste: false, defaultProtocol: "", HTMLAttributes: { rel: "noopener noreferrer", class: "text-blue-600 no-underline cursor-pointer" } } }),
+    TextStyle,
+    TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right"] }),
+    TableKit.configure({ table: { resizable: true } }),
+    Image.configure({ inline: false, allowBase64: false }),
+  ], []);
+  const editor = useEditor({
+    extensions,
+    content: form.description || "<p></p>",
+    immediatelyRender: false,
+    editorProps: { attributes: { dir: "rtl", spellcheck: "false", class: "prose prose-sm max-w-none min-h-[360px] px-5 py-4 text-[15px] text-foreground text-right outline-none focus:outline-none [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:no-underline [&_blockquote]:border-r-4 [&_blockquote]:border-primary [&_blockquote]:bg-muted/50 [&_blockquote]:px-4 [&_blockquote]:py-2 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:p-2 [&_td]:border [&_td]:border-border [&_td]:p-2 [&_img]:max-w-full [&_img]:rounded-lg" } },
+    onSelectionUpdate: ({ editor: current }) => { const { from, to } = current.state.selection; editorSelection.current = { from, to }; },
+    onUpdate: ({ editor: current }) => setForm((previous) => ({ ...previous, description: current.getHTML() })),
+  });
+  useEffect(() => {
+    if (editor && detail.data?.description !== undefined) editor.commands.setContent(detail.data.description || "<p></p>");
+  }, [editor, detail.data]);
+
   useEffect(() => { if (detail.data) setForm(detail.data); }, [detail.data]);
 
   const mutation = useMutation({
-    mutationFn: saveManagedProduct,
+    mutationFn: ({ data }: { data: ManagedProductDetail }) => saveManagedProduct({ data: { ...data, description: editor?.getHTML() ?? data.description } }),
     onSuccess: async (saved) => {
       setForm(saved);
       setError("");
@@ -85,6 +117,34 @@ function ProductEditorPage() {
   }
 
 
+  async function uploadInlineImage(file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) { setError("تصویر باید معتبر و حداکثر ۸ مگابایت باشد."); return; }
+    setUploading(true); setError("");
+    try {
+      let productId = form.id;
+      if (!productId) {
+        const saved = await saveManagedProduct({ data: { ...form, description: editor?.getHTML() ?? form.description } });
+        productId = saved.id;
+        if (!productId) throw new Error("محصول ذخیره نشد.");
+        setForm(saved);
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = ""; bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+      const uploaded = await uploadManagedProductGalleryImage({ data: { productId, fileName: file.name, mimeType: file.type, base64: btoa(binary) } });
+      setForm(current => ({ ...current, id: productId, gallery_images: [...(current.gallery_images ?? []), uploaded] }));
+      editor?.chain().focus().setImage({ src: uploaded.url, alt: form.title }).run();
+      setSavedMessage("تصویر در متن توضیحات قرار گرفت و در گالری محصول نیز ذخیره شد.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "بارگذاری تصویر ناموفق بود."); }
+    finally { setUploading(false); }
+  }
+
+  function applyTextStyle(attribute: "fontSize" | "color" | "backgroundColor", value: string) {
+    if (!editor) return;
+    const selection = editorSelection.current ?? { from: editor.state.selection.from, to: editor.state.selection.to };
+    editor.chain().focus().setTextSelection(selection).setMark("textStyle", { [attribute]: value || null }).run();
+  }
+
   async function uploadGalleryImages(fileList: FileList | null) {
     if (!fileList?.length || !form.id) return;
     const files = Array.from(fileList);
@@ -120,11 +180,55 @@ function ProductEditorPage() {
 
   return <main dir="rtl" className="min-h-screen bg-muted/30"><div className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
     <Link to="/admin-products" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowRight className="h-4 w-4"/> بازگشت به محصولات</Link>
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-3"><h1 className="text-2xl font-extrabold">{isNew ? "افزودن محصول" : "ویرایش محصول"}</h1><div className="flex flex-wrap items-center gap-3">{!isNew && detail.data && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground"><span><Eye className="ml-1 inline h-3 w-3"/>بازدید: {detail.data.views_count ?? 0}</span><span><Heart className="ml-1 inline h-3 w-3"/>علاقه‌مندی: {detail.data.favorites_count ?? 0}</span><span><ShoppingBag className="ml-1 inline h-3 w-3"/>خرید: {detail.data.purchases_count ?? 0}</span><span><Star className="ml-1 inline h-3 w-3"/>میانگین امتیاز: {detail.data.average_rating ?? "—"}</span><span>تاریخ انتشار: {detail.data.created_date ? new Date(detail.data.created_date).toLocaleDateString("fa-IR") : "—"}</span></div>}<button type="button" onClick={async()=>{const previewTab=window.open("about:blank","_blank");if(!previewTab){setError("مرورگر اجازه باز کردن زبانه جدید را نداد؛ پنجره‌های بازشو را فعال کنید.");return;}previewTab.document.write("<p dir='rtl' style='font-family:sans-serif;padding:2rem'>در حال آماده‌سازی پیش‌نمایش محصول…</p>");try{const saved=await mutation.mutateAsync({data:form});previewTab.location.href=`/products/${encodeURIComponent(String(saved.id))}?previewId=${saved.id}`;}catch{previewTab.close();}}} disabled={mutation.isPending||!form.title.trim()||!form.variants.length} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold hover:bg-muted disabled:opacity-50"><Eye className="h-4 w-4"/>پیش‌نمایش در سایت</button></div></header>
+    <header className="mb-6 flex flex-wrap items-start justify-between gap-3"><h1 className="text-2xl font-extrabold">{isNew ? "افزودن محصول" : "ویرایش محصول"}</h1><div className="flex flex-wrap items-center gap-3">{!isNew && detail.data && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground"><span><Eye className="ml-1 inline h-3 w-3"/>بازدید: {detail.data.views_count ?? 0}</span><span><Heart className="ml-1 inline h-3 w-3"/>علاقه‌مندی: {detail.data.favorites_count ?? 0}</span><span><ShoppingBag className="ml-1 inline h-3 w-3"/>خرید: {detail.data.purchases_count ?? 0}</span><span><Star className="ml-1 inline h-3 w-3"/>میانگین امتیاز: {detail.data.average_rating ?? "—"}</span><span>تاریخ انتشار: {detail.data.created_date ? new Date(detail.data.created_date).toLocaleDateString("fa-IR") : "—"}</span></div>}<button type="button" onClick={async()=>{const previewTab=window.open("about:blank","_blank");if(!previewTab){setError("مرورگر اجازه باز کردن زبانه جدید را نداد؛ پنجره‌های بازشو را فعال کنید.");return;}previewTab.document.write("<p dir='rtl' style='font-family:sans-serif;padding:2rem'>در حال آماده‌سازی پیش‌نمایش محصول…</p>");try{const saved=await mutation.mutateAsync({data:{...form,description:editor?.getHTML()??form.description}});previewTab.location.href=`/products/${encodeURIComponent(String(saved.id))}?previewId=${saved.id}`;}catch{previewTab.close();}}} disabled={mutation.isPending||!form.title.trim()||!form.variants.length} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold hover:bg-muted disabled:opacity-50"><Eye className="h-4 w-4"/>پیش‌نمایش در سایت</button></div></header>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]"><div className="space-y-5">
       <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-4 font-bold">اطلاعات محصول</h2><div className="space-y-4">
         <label className="block text-sm font-medium">نام محصول<input value={form.title} onChange={e=>setField("title",e.target.value)} maxLength={80} required className={inputClass}/></label>
-        <label className="block text-sm font-medium">توضیحات<textarea value={form.description} onChange={e=>setField("description",e.target.value)} maxLength={300} rows={4} className="mt-2 w-full rounded-xl border border-input bg-background p-3"/></label>
+        <div className="space-y-2"><label className="block text-sm font-medium">توضیحات محصول</label><div ref={editorContainerRef} className="relative overflow-visible rounded-2xl border border-border bg-background">
+          <div className="border-b border-border p-3">
+            <div className="flex flex-wrap gap-2">
+              <ProductEditorToolButton label="متن ضخیم" editor={editor} activeName="bold" onClick={() => editor?.chain().focus().toggleBold().run()}><Bold className="h-4 w-4"/></ProductEditorToolButton>
+              <ProductEditorToolButton label="ایتالیک" editor={editor} activeName="italic" onClick={() => editor?.chain().focus().toggleItalic().run()}><Italic className="h-4 w-4"/></ProductEditorToolButton>
+              <ProductEditorToolButton label="زیرخط" editor={editor} activeName="underline" onClick={() => editor?.chain().focus().toggleUnderline().run()}><UnderlineIcon className="h-4 w-4"/></ProductEditorToolButton>
+              <ProductEditorToolButton label="خط‌خورده" editor={editor} activeName="strike" onClick={() => editor?.chain().focus().toggleStrike().run()}><Strikethrough className="h-4 w-4"/></ProductEditorToolButton>
+              <span className="mx-1 w-px bg-border"/>
+              <ProductEditorToolButton label="فهرست نشانه‌دار" editor={editor} activeName="bulletList" onClick={() => editor?.chain().focus().toggleBulletList().run()}><List className="h-4 w-4"/></ProductEditorToolButton>
+              <ProductEditorToolButton label="فهرست شماره‌دار" editor={editor} activeName="orderedList" onClick={() => editor?.chain().focus().toggleOrderedList().run()}><ListOrdered className="h-4 w-4"/></ProductEditorToolButton>
+              <ProductEditorToolButton label="راست‌چین" editor={editor} activeAttrs={{textAlign:"right"}} onClick={() => editor?.chain().focus().setTextAlign("right").run()}><AlignRight className="h-4 w-4"/></ProductEditorToolButton>
+              <ProductEditorToolButton label="وسط‌چین" editor={editor} activeAttrs={{textAlign:"center"}} onClick={() => editor?.chain().focus().setTextAlign("center").run()}><AlignCenter className="h-4 w-4"/></ProductEditorToolButton>
+              <ProductEditorToolButton label="چپ‌چین" editor={editor} activeAttrs={{textAlign:"left"}} onClick={() => editor?.chain().focus().setTextAlign("left").run()}><AlignLeft className="h-4 w-4"/></ProductEditorToolButton>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs"><span>اندازه</span><ProductEditorStyleSelect label="اندازه متن" editor={editor} attribute="fontSize" defaultValue="15px" onMouseDown={() => {if(editor) editorSelection.current={from:editor.state.selection.from,to:editor.state.selection.to};}} onChange={value=>applyTextStyle("fontSize",value)}><option value="12px">۱۲</option><option value="14px">۱۴</option><option value="15px">۱۵</option><option value="16px">۱۶</option><option value="18px">۱۸</option><option value="20px">۲۰</option><option value="24px">۲۴</option><option value="28px">۲۸</option><option value="32px">۳۲</option></ProductEditorStyleSelect></label>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs"><span>رنگ</span><ProductEditorStyleSelect label="رنگ متن" editor={editor} attribute="color" defaultValue="#111827" onMouseDown={() => {if(editor) editorSelection.current={from:editor.state.selection.from,to:editor.state.selection.to};}} onChange={value=>applyTextStyle("color",value)}><option value="#111827">مشکی</option><option value="#374151">ذغالی</option><option value="#6B7280">خاکستری</option><option value="#DC2626">قرمز</option><option value="#2563EB">آبی</option><option value="#059669">سبز</option><option value="#9333EA">بنفش</option></ProductEditorStyleSelect></label>
+              <label className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs"><span>هایلایت</span><ProductEditorStyleSelect label="رنگ پس‌زمینه متن" editor={editor} attribute="backgroundColor" defaultValue="" onMouseDown={() => {if(editor) editorSelection.current={from:editor.state.selection.from,to:editor.state.selection.to};}} onChange={value=>applyTextStyle("backgroundColor",value)}><option value="">بدون رنگ</option><option value="#FEF08A">زرد</option><option value="#BBF7D0">سبز</option><option value="#BFDBFE">آبی</option><option value="#FBCFE8">صورتی</option><option value="#FED7AA">نارنجی</option></ProductEditorStyleSelect></label>
+              <ProductEditorToolButton label="افزودن یا ویرایش لینک" editor={editor} activeName="link" onClick={() => {
+                if (!editor) return;
+                const selection=editor.state.selection;
+                if(selection.empty&&!editor.isActive("link")){window.alert("برای افزودن لینک، ابتدا متن موردنظر را انتخاب کنید.");return;}
+                const current=editor.getAttributes("link");
+                editorSelection.current={from:selection.from,to:selection.to};
+                setLinkHref(current.href||"");setLinkOpenInNewTab(current.href?current.target==="_blank":true);
+                const range=window.getSelection()?.rangeCount?window.getSelection()!.getRangeAt(0):null;
+                const rect=range?.getBoundingClientRect();const container=editorContainerRef.current;
+                if(rect&&container&&(rect.width||rect.height)){const box=container.getBoundingClientRect();const width=Math.min(340,box.width-32);const left=rect.left+rect.width/2-box.left-width/2;setLinkDialogPosition({top:Math.max(8,rect.bottom-box.top+8),left:Math.max(16,Math.min(left,box.width-width-16))});}
+                setLinkDialogOpen(true);
+              }}><Link2 className="h-4 w-4"/></ProductEditorToolButton>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><ImagePlus className="h-4 w-4"/>{uploading?"در حال بارگذاری…":"تصویر"}<input type="file" accept="image/*" className="hidden" disabled={uploading||mutation.isPending} onChange={event=>{void uploadInlineImage(event.target.files?.[0]);event.currentTarget.value="";}}/></label>
+              <ProductEditorToolButton label="نقل‌قول" editor={editor} activeName="blockquote" onClick={()=>editor?.chain().focus().toggleBlockquote().run()}><Quote className="h-4 w-4"/></ProductEditorToolButton>
+              <ProductEditorToolButton label="افزودن جدول ۳ در ۳" editor={editor} onClick={()=>editor?.chain().focus().insertTable({rows:3,cols:3,withHeaderRow:true}).run()}><TableIcon className="h-4 w-4"/></ProductEditorToolButton>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>editor?.chain().focus().addRowAfter().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">+ ردیف</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>editor?.chain().focus().addColumnAfter().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">+ ستون</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>editor?.chain().focus().deleteRow().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">− ردیف</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>editor?.chain().focus().deleteColumn().run()} className="rounded-lg border border-border px-2 py-2 text-xs hover:bg-muted">− ستون</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>editor?.chain().focus().deleteTable().run()} className="rounded-lg border border-border px-2 py-2 text-xs text-destructive hover:bg-destructive/10">حذف جدول</button>
+            </div>
+            {linkDialogOpen&&<form onSubmit={event=>{event.preventDefault();if(!editor)return;const href=normalizeProductLinkHref(linkHref);const selection=editorSelection.current??{from:editor.state.selection.from,to:editor.state.selection.to};if(!href)editor.chain().focus().setTextSelection(selection).extendMarkRange("link").unsetLink().run();else editor.chain().focus().setTextSelection(selection).setMark("link",{href,target:linkOpenInNewTab?"_blank":null}).setMark("textStyle",{color:"#2563EB"}).run();setLinkDialogOpen(false);}} style={{position:"absolute",top:linkDialogPosition.top,left:linkDialogPosition.left,zIndex:50,width:"min(340px,calc(100% - 32px))"}} className="flex items-center gap-1.5 rounded-full border border-border bg-card p-1.5 shadow-lg">
+              <input autoFocus dir="ltr" value={linkHref} onChange={event=>setLinkHref(event.target.value)} placeholder="نشانی پیوند" aria-label="نشانی پیوند" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-left text-sm outline-none"/>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>setLinkDialogOpen(false)} title="انصراف" className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"><X className="h-4 w-4"/></button>
+              <button type="submit" disabled={!linkHref.trim()} title="ثبت پیوند" className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"><Check className="h-4 w-4"/></button>
+            </form>}
+          </div>
+          <div onClickCapture={()=>{if(linkDialogOpen)setLinkDialogOpen(false);}}><EditorContent editor={editor}/></div>
+        </div></div>
         <label className="block text-sm font-medium">Slug<input value={form.slug} onChange={e=>setField("slug",e.target.value)} className={inputClass+" text-left"} dir="ltr"/></label>
       </div></section>
       <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -151,6 +255,6 @@ function ProductEditorPage() {
         <div className="mt-3 max-h-44 space-y-2 overflow-y-auto rounded-lg border border-border p-3">{(()=>{const filtered=options?.categories.filter(c=>c.title.toLocaleLowerCase().includes(categorySearch.trim().toLocaleLowerCase()))??[];const selected=filtered.filter(c=>form.category_ids.includes(c.id));const unselected=filtered.filter(c=>!form.category_ids.includes(c.id));const render=(items)=>items.map(c=><label key={c.id} className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={form.category_ids.includes(c.id)} onChange={e=>{if(e.target.checked){const byId=new Map((options?.categories??[]).map(item=>[item.id,item]));const withParents=new Set(form.category_ids);let current=byId.get(c.id);while(current){withParents.add(current.id);current=current.parent==null?undefined:byId.get(current.parent);}setField("category_ids",[...withParents]);}else{setField("category_ids",form.category_ids.filter(id=>id!==c.id));}}}/>{c.title}</label>);return <>{render(selected)}{selected.length>0&&unselected.length>0&&<div className="my-2 border-t border-border/60"/>}{render(unselected)}</>})()}</div>
       </section>
       <section className="rounded-2xl border border-border bg-card p-5"><h2 className="mb-3 font-bold">وضعیت</h2><label className="flex items-center justify-between text-sm"><span>{form.is_active?"محصول فعال است":"محصول غیرفعال است"}</span><input type="checkbox" checked={form.is_active} onChange={e=>setField("is_active",e.target.checked)} className="h-4 w-4 accent-primary"/></label></section>
-    </aside></div><div className="mt-6 space-y-3">{error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}{savedMessage && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-700 dark:text-emerald-400">{savedMessage}</div>}<div className="flex justify-end"><button onClick={() => { setError(""); setSavedMessage(""); mutation.mutate({data:form}); }} disabled={mutation.isPending||!form.title.trim()||!form.variants.length} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4"/>{mutation.isPending?"در حال ذخیره…":"ذخیره محصول"}</button></div></div>
+    </aside></div><div className="mt-6 space-y-3">{error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}{savedMessage && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-700 dark:text-emerald-400">{savedMessage}</div>}<div className="flex justify-end"><button onClick={() => { setError(""); setSavedMessage(""); mutation.mutate({data:{...form,description:editor?.getHTML()??form.description}}); }} disabled={mutation.isPending||!form.title.trim()||!form.variants.length} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4"/>{mutation.isPending?"در حال ذخیره…":"ذخیره محصول"}</button></div></div>
   </div></main>;
 }
