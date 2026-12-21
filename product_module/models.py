@@ -96,7 +96,7 @@ class Product(models.Model):
     title = models.CharField(max_length=80, verbose_name='نام محصول')
     discounted = models.OneToOneField(Discount, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='قیمت آف خورده')
     admin = models.ForeignKey(User, verbose_name='ادمین', on_delete=models.PROTECT,blank=True, null=True)
-    description = models.TextField(max_length=300, blank=True, verbose_name='توضیحات محصول')
+    description = models.TextField(blank=True, verbose_name='توضیحات محصول')
     category = models.ManyToManyField(Category, max_length=80, blank=True, verbose_name='دسته بندی')
     attributes = models.ManyToManyField(Attribute, blank=True, related_name="products", verbose_name="ویژگی‌های انتخاب‌شده محصول")
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT, max_length=80, blank=True, null=True, verbose_name='برند')  #
