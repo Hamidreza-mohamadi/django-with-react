@@ -1,5 +1,5 @@
 import { useSuspenseQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
-import { MessageCircle, Star, CornerDownLeft } from "lucide-react";
+import { MessageCircle, Star, CornerDownLeft, MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { getProductComments, createProductComment } from "@/lib/shop/api";
 import { Button } from "@/components/ui/button";
@@ -229,15 +229,22 @@ function CommentItem({
     <article className={`rounded-lg pb-6 ${isReply ? "border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800" : "border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
+            <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>
             {c.rate != null && <><Stars value={c.rate} /><span className="font-medium text-foreground">{c.rate}/5</span></>}
           </div>
           <div className="mt-1 text-xs text-muted-foreground">ثبت‌شده در {formatDate(c.create_date)}</div>
           <p className="mt-4 text-sm leading-7 text-foreground">{c.text}</p>
         </div>
-
-
+        <button
+          type="button"
+          aria-label="گزارش نظر"
+          title="گزارش نظر"
+          className="shrink-0 rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+        >
+          <MoreHorizontal className="h-5 w-5" />
+        </button>
       </div>
 
       <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
