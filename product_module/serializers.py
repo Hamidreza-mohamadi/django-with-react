@@ -37,7 +37,7 @@ class ProductDescriptionSanitizer(HTMLParser):
             key, raw = key.strip().lower(), raw.strip()
             if key == "font-size" and re.fullmatch(r"(?:[0-9]{1,2})(?:px|pt|em|rem)", raw):
                 declarations.append(f"{key}: {raw}")
-            elif key in {"color", "background-color"} and re.fullmatch(r"#[0-9a-fA-F]{3,8}|(?:rgb|rgba)\\([0-9.,% ]+\\)", raw):
+            elif key in {"color", "background-color"} and re.fullmatch(r"#[0-9a-fA-F]{3,8}|(?:rgb|rgba)\([0-9.,% ]+\)", raw):
                 declarations.append(f"{key}: {raw}")
             elif key == "text-align" and raw in {"left", "center", "right"}:
                 declarations.append(f"{key}: {raw}")
