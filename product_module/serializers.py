@@ -224,6 +224,11 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
 
     def validate_description(self, value):
         return sanitize_product_description(value)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["description"] = sanitize_product_description(data.get("description", ""))
+        return data
     category_ids = serializers.PrimaryKeyRelatedField(
         source="category", many=True, queryset=Category.objects.all(), required=False
     )
