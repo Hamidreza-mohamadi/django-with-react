@@ -18,5 +18,6 @@ urlpatterns = [
     path("filters/", views.ProductFilterOptionsView.as_view(), name="product-filter-options"),
     path("categories/", views.CategoryListView.as_view(), name="product-categories"),
     path("", views.ProductListView.as_view(), name="products"),
+    path("<int:product_id>/comments/", views.ProductCommentListCreateView.as_view(), name="product-comments"),
     path("<slug:slug>/", views.ProductDetailGeneric.as_view(), name="products-detail"),
 ]
