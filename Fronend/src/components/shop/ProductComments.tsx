@@ -1,9 +1,10 @@
 import { useSuspenseQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
-import { MessageCircle, Star, CornerDownLeft, ThumbsDown, ThumbsUp, MoreVertical } from "lucide-react";
+import { MessageCircle, Star, CornerDownLeft } from "lucide-react";
 import { useState } from "react";
 import { getProductComments, createProductComment } from "@/lib/shop/api";
 import { Button } from "@/components/ui/button";
 import type { ProductComment } from "@/lib/shop/types";
+import { useAuth } from "@/hooks/use-auth";
 
 const commentsQueryOptions = (id: number) =>
   queryOptions({
@@ -14,10 +15,13 @@ const commentsQueryOptions = (id: number) =>
 export function ProductComments({ productId }: { productId: number }) {
   const qc = useQueryClient();
   const { data: comments } = useSuspenseQuery(commentsQueryOptions(productId));
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [text, setText] = useState("");
   const [rate, setRate] = useState(5);
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const approvedComments = comments.filter((comment) => comment.is_approved);
   const topLevel = approvedComments.filter((c) => !c.parent);
@@ -33,7 +37,9 @@ export function ProductComments({ productId }: { productId: number }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || !isAuthenticated) return;
+    setError("");
+    setSuccess("");
     setSubmitting(true);
     try {
       await createProductComment({
@@ -43,6 +49,9 @@ export function ProductComments({ productId }: { productId: number }) {
       setRate(5);
       setReplyTo(null);
       await qc.invalidateQueries({ queryKey: ["products", "comments", productId] });
+      setSuccess("نظر شما با موفقیت ثبت شد.");
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "ثبت نظر انجام نشد. لطفاً دوباره تلاش کنید.");
     } finally {
       setSubmitting(false);
     }
@@ -141,15 +150,30 @@ export function ProductComments({ productId }: { productId: number }) {
             </div>
           </div>
         )}
+        {authLoading ? (
+          <p className="mb-3 text-sm text-muted-foreground">در حال بررسی وضعیت ورود...</p>
+        ) : !isAuthenticated ? (
+          <div className="mb-4 rounded-lg border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
+            برای ثبت نظر یا پاسخ، ابتدا <a href="/login" className="font-medium text-primary hover:underline">وارد حساب کاربری</a> شوید.
+          </div>
+        ) : null}
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="نظرتان را درباره این محصول بنویسید..."
-          rows={3}
-          className="w-full resize-none rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          rows={4}
+          maxLength={500}
+          disabled={!isAuthenticated || authLoading || submitting}
+          className="w-full resize-y rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
+        <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+          <span>{text.length.toLocaleString("fa-IR")} از ۵۰۰ نویسه</span>
+          <span>ثبت نظر فقط برای کاربران واردشده امکان‌پذیر است.</span>
+        </div>
+        {error && <p role="alert" className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+        {success && <p role="status" className="mt-3 rounded-md bg-green-500/10 px-3 py-2 text-sm text-green-700 dark:text-green-400">{success}</p>}
         <div className="mt-3 flex justify-end">
-          <Button type="submit" size="sm" disabled={submitting || !text.trim()}>
+          <Button type="submit" size="sm" disabled={submitting || !text.trim() || !isAuthenticated || authLoading}>
             {submitting ? "در حال ارسال..." : "ثبت نظر"}
           </Button>
         </div>
@@ -205,33 +229,18 @@ function CommentItem({
     <article className={`rounded-lg pb-6 ${isReply ? "border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800" : "border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-sm">
+          <div className="flex flex-wrap items-center gap-1.5 text-sm">
             <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
-            <Stars value={c.rate} />
-            <span className="font-medium text-foreground">{c.rate}/5</span>
-            <span className="text-green-600">|</span>
-            <span className="font-medium text-green-600">توصیه می‌کنم</span>
+            {c.rate != null && <><Stars value={c.rate} /><span className="font-medium text-foreground">{c.rate}/5</span></>}
           </div>
-          <div className="mt-1 text-xs text-green-600">
-            نظر تأییدشده از خرید <span className="text-muted-foreground">• ثبت‌شده در {formatDate(c.create_date)}</span>
-          </div>
+          <div className="mt-1 text-xs text-muted-foreground">ثبت‌شده در {formatDate(c.create_date)}</div>
           <p className="mt-4 text-sm leading-7 text-foreground">{c.text}</p>
         </div>
 
-        <button type="button" className="shrink-0 text-muted-foreground hover:text-foreground" aria-label="گزینه‌های نظر">
-          <MoreVertical className="h-4 w-4" />
-        </button>
+
       </div>
 
       <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
-        <button type="button" className="flex items-center gap-1 hover:text-foreground" aria-label="پسندیدن نظر">
-          <ThumbsUp className="h-4 w-4" />
-          <span>۰</span>
-        </button>
-        <button type="button" className="flex items-center gap-1 hover:text-foreground" aria-label="نپسندیدن نظر">
-          <ThumbsDown className="h-4 w-4" />
-          <span>۰</span>
-        </button>
         <button
           type="button"
           onClick={onReply}
