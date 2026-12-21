@@ -538,18 +538,11 @@ export const createArticleComment = createServerFn({ method: "POST" })
 
 export const getProductComments = createServerFn({ method: "GET" })
   .validator((data: { productId: number }) => data)
-  .handler(async ({ data }) => {
-    // MOCK DATA — comment/remove this block when using Django.
-    if (USE_MOCK()) {
-      return mockProductComments.filter(
-        (comment) =>
-          comment.product === data.productId && comment.is_approved,
-      );
-    }
-    return djangoFetch<ProductComment[]>(
+  .handler(async ({ data }) =>
+    djangoFetch<ProductComment[]>(
       `/products/${data.productId}/comments/`,
-    );
-  });
+    ),
+  );
 
 export const createProductComment = createServerFn({ method: "POST" })
   .validator(
@@ -560,25 +553,15 @@ export const createProductComment = createServerFn({ method: "POST" })
       parent?: number | null;
     }) => data,
   )
-  .handler(async ({ data }) => {
-    // MOCK DATA — comment/remove this block when using Django.
-    if (USE_MOCK()) {
-      return {
-        id: Date.now(),
-        ...data,
-        user: "شما",
-        create_date: new Date().toISOString(),
-        is_approved: true,
-      } as ProductComment;
-    }
-    return djangoFetch<ProductComment>(
+  .handler(async ({ data }) =>
+    djangoFetch<ProductComment>(
       `/products/${data.product}/comments/`,
       {
         method: "POST",
         body: JSON.stringify(data),
       },
-    );
-  });
+    ),
+  );
 
 export const getSiteSetting = createServerFn({ method: "GET" }).handler(
   async () => {
