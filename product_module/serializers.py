@@ -1,7 +1,114 @@
 from django.utils import timezone
+from html import escape
+from html.parser import HTMLParser
+import re
 from rest_framework import serializers
 
 from .models import Attribute, AttributeValue, Category, Product, ProductGallery, ProductVariant
+
+
+
+class ProductDescriptionSanitizer(HTMLParser):
+    allowed_tags = {"p", "br", "h2", "h3", "h4", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "blockquote", "table", "thead", "tbody", "tr", "th", "td", "a", "img", "span", "hr"}
+    void_tags = {"br", "img", "hr"}
+    blocked_tags = {"script", "style", "iframe", "object", "embed", "svg", "math", "form"}
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.output = []
+        self.stack = []
+        self.blocked_depth = 0
+
+    @staticmethod
+    def safe_url(value, image=False):
+        value = (value or "").strip()
+        if value.startswith(("https://", "http://", "/")) and not value.startswith("//"):
+            return value
+        if not image and value.startswith(("mailto:", "tel:")):
+            return value
+        return ""
+
+    @staticmethod
+    def safe_style(value):
+        declarations = []
+        for item in (value or "").split(";"):
+            if ":" not in item:
+                continue
+            key, raw = item.split(":", 1)
+            key, raw = key.strip().lower(), raw.strip()
+            if key == "font-size" and re.fullmatch(r"(?:[0-9]{1,2})(?:px|pt|em|rem)", raw):
+                declarations.append(f"{key}: {raw}")
+            elif key in {"color", "background-color"} and re.fullmatch(r"#[0-9a-fA-F]{3,8}|(?:rgb|rgba)\\([0-9.,% ]+\\)", raw):
+                declarations.append(f"{key}: {raw}")
+            elif key == "text-align" and raw in {"left", "center", "right"}:
+                declarations.append(f"{key}: {raw}")
+        return "; ".join(declarations)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.blocked_tags:
+            self.blocked_depth += 1
+            return
+        if self.blocked_depth or tag not in self.allowed_tags:
+            return
+        attributes = dict(attrs)
+        safe = []
+        if tag == "a":
+            href = self.safe_url(attributes.get("href"))
+            if href:
+                safe.extend([("href", href), ("rel", "noopener noreferrer")])
+                if attributes.get("target") == "_blank":
+                    safe.append(("target", "_blank"))
+        elif tag == "img":
+            src = self.safe_url(attributes.get("src"), image=True)
+            if src:
+                safe.extend([("src", src), ("alt", attributes.get("alt", "")[:300])])
+        if tag in {"a", "img"} and attributes.get("title"):
+            safe.append(("title", attributes["title"][:300]))
+        style = self.safe_style(attributes.get("style"))
+        if style and tag in {"span", "p", "h2", "h3", "h4", "th", "td"}:
+            safe.append(("style", style))
+        rendered = "".join(f' {key}="{escape(str(value), quote=True)}"' for key, value in safe)
+        self.output.append(f"<{tag}{rendered}>")
+        if tag not in self.void_tags:
+            self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag in self.blocked_tags and self.blocked_depth:
+            self.blocked_depth -= 1
+            return
+        if self.blocked_depth or tag not in self.allowed_tags or tag in self.void_tags or tag not in self.stack:
+            return
+        while self.stack:
+            current = self.stack.pop()
+            self.output.append(f"</{current}>")
+            if current == tag:
+                break
+
+    def handle_data(self, data):
+        if not self.blocked_depth:
+            self.output.append(escape(data))
+
+    def handle_entityref(self, name):
+        if not self.blocked_depth:
+            self.output.append(f"&{name};")
+
+    def handle_charref(self, name):
+        if not self.blocked_depth:
+            self.output.append(f"&#{name};")
+
+    def handle_comment(self, data):
+        return
+
+    def finish(self):
+        while self.stack:
+            self.output.append(f"</{self.stack.pop()}>")
+        return "".join(self.output)
+
+
+def sanitize_product_description(value):
+    parser = ProductDescriptionSanitizer()
+    parser.feed(value or "")
+    parser.close()
+    return parser.finish()
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -109,6 +216,10 @@ class ProductAdminVariantSerializer(serializers.ModelSerializer):
 
 
 class ProductAdminDetailSerializer(serializers.ModelSerializer):
+    description = serializers.CharField(required=False, allow_blank=True)
+
+    def validate_description(self, value):
+        return sanitize_product_description(value)
     category_ids = serializers.PrimaryKeyRelatedField(
         source="category", many=True, queryset=Category.objects.all(), required=False
     )
