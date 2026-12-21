@@ -23,8 +23,6 @@ function AdminAttributesPage() {
   const values = (catalog.data?.attribute_values ?? []) as AttributeValue[];
   const [selectedAttributeId, setSelectedAttributeId] = useState<number | null>(null);
   const [selectedValueId, setSelectedValueId] = useState<number | null>(null);
-  const [newAttributeTitle, setNewAttributeTitle] = useState("");
-  const [newValue, setNewValue] = useState("");
   const [attributeTitle, setAttributeTitle] = useState("");
   const [valueText, setValueText] = useState("");
   const [attributeSearch, setAttributeSearch] = useState("");
@@ -39,12 +37,12 @@ function AdminAttributesPage() {
   const input = "mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
 
   async function addAttribute() {
-    const title = newAttributeTitle.trim();
+    const title = attributeSearch.trim();
     if (!title) return;
     try {
       const result = await createProductAdminOption({ data: { kind: "attribute", title } });
       await qc.invalidateQueries({ queryKey: ["product-admin-options"] });
-      setNewAttributeTitle("");
+      setAttributeSearch("");
       setSelectedAttributeId(Number(result.id));
       setSelectedValueId(null);
       setAttributeTitle(String(result.title ?? title));
@@ -55,14 +53,14 @@ function AdminAttributesPage() {
   }
 
   async function addValue() {
-    const value = newValue.trim();
+    const value = valueSearch.trim();
     if (!selectedAttributeId || !value) return;
     try {
       const result = await createProductAdminOption({
         data: { kind: "attribute_value", attribute_id: selectedAttributeId, value },
       });
       await qc.invalidateQueries({ queryKey: ["product-admin-options"] });
-      setNewValue("");
+      setValueSearch("");
       setSelectedValueId(Number(result.id));
       setValueText(String(result.value ?? value));
       setMessage("مقدار ویژگی اضافه شد.");
@@ -77,7 +75,6 @@ function AdminAttributesPage() {
     setSelectedAttributeId(id);
     setSelectedValueId(null);
     setAttributeTitle(item.title);
-    setNewValue("");
     setConfirmAttributeDelete(false);
     setMessage("");
   }
@@ -160,10 +157,9 @@ function AdminAttributesPage() {
           <section className="rounded-2xl border bg-card p-4">
             <h2 className="mb-3 flex items-center gap-2 font-bold"><Tag className="h-4 w-4" />ویژگی‌ها</h2>
             <div className="flex gap-2">
-              <input value={newAttributeTitle} onChange={(event) => setNewAttributeTitle(event.target.value)} placeholder="ویژگی جدید" className="min-w-0 flex-1 rounded-lg border bg-background px-2 text-sm" />
-              <button type="button" onClick={() => void addAttribute()} disabled={!newAttributeTitle.trim()} className="rounded-lg bg-primary px-3 text-primary-foreground disabled:opacity-50"><Plus className="h-4 w-4" /></button>
+              <input value={attributeSearch} onChange={(event) => setAttributeSearch(event.target.value)} placeholder="جست‌وجو یا نام ویژگی جدید…" className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm" />
+              <button type="button" onClick={() => void addAttribute()} disabled={!attributeSearch.trim()} title="افزودن ویژگی جدید" className="rounded-lg bg-primary px-3 text-primary-foreground disabled:opacity-50"><Plus className="h-4 w-4" /></button>
             </div>
-            <input value={attributeSearch} onChange={(event) => setAttributeSearch(event.target.value)} placeholder="جست‌وجوی ویژگی…" className="mt-3 h-9 w-full rounded-lg border bg-background px-3 text-sm" />
             <div className="mt-3 max-h-[65vh] space-y-1 overflow-y-auto">
               {filteredAttributes.map((item) => (
                 <button key={item.id} type="button" onClick={() => loadAttribute(item.id)} className={`w-full rounded-lg px-3 py-2 text-right text-sm ${selectedAttributeId === item.id ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted"}`}>
@@ -181,25 +177,27 @@ function AdminAttributesPage() {
                   <h2 className="font-bold">ویرایش ویژگی</h2>
                   <label className="mt-3 block text-sm">نام ویژگی<input className={input} value={attributeTitle} onChange={(event) => setAttributeTitle(event.target.value)} /></label>
                 </div>
-                <div className="flex items-center justify-between border-t pt-4">
-                  <button type="button" onClick={() => setConfirmAttributeDelete(true)} className="inline-flex items-center gap-2 rounded-xl border border-destructive/40 px-3 py-2 text-sm text-destructive hover:bg-destructive/5"><Trash2 className="h-4 w-4" />حذف ویژگی</button>
-                  <button type="button" disabled={saveAttribute.isPending || !attributeTitle.trim()} onClick={() => saveAttribute.mutate()} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{saveAttribute.isPending ? "در حال ذخیره…" : "ذخیره ویژگی"}</button>
-                </div>
-                {confirmAttributeDelete && <div role="alertdialog" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4"><p className="mb-3 text-sm">حذف ویژگی «{attributeTitle}» قطعی شود؟ اگر در دسته‌بندی یا محصولی استفاده شده باشد، حذف انجام نمی‌شود.</p><div className="flex gap-2"><button type="button" disabled={removeAttribute.isPending} onClick={() => removeAttribute.mutate()} className="rounded-lg bg-destructive px-4 py-2 text-sm text-white">{removeAttribute.isPending ? "در حال حذف…" : "اوکی، حذف کن"}</button><button type="button" onClick={() => setConfirmAttributeDelete(false)} className="rounded-lg border px-4 py-2 text-sm">کنسل</button></div></div>}
+
                 <div className="border-t pt-4">
                   <h3 className="mb-3 font-bold">مقدارهای ویژگی</h3>
                   <p className="mb-3 text-sm text-muted-foreground">{selectedAttribute.title}</p>
                   <div className="flex gap-2">
-                    <input value={newValue} onChange={(event) => setNewValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void addValue(); }} placeholder="مقدار جدید" className="min-w-0 flex-1 rounded-lg border bg-background px-2 text-sm" />
-                    <button type="button" onClick={() => void addValue()} disabled={!newValue.trim()} className="rounded-lg bg-primary px-3 text-primary-foreground disabled:opacity-50"><Plus className="h-4 w-4" /></button>
+                    <input value={valueSearch} onChange={(event) => setValueSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void addValue(); }} placeholder="جست‌وجو یا مقدار جدید…" className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm" />
+                    <button type="button" onClick={() => void addValue()} disabled={!valueSearch.trim()} title="افزودن مقدار جدید" className="rounded-lg bg-primary px-3 text-primary-foreground disabled:opacity-50"><Plus className="h-4 w-4" /></button>
                   </div>
-                  <input value={valueSearch} onChange={(event) => setValueSearch(event.target.value)} placeholder="جست‌وجوی مقدار…" className="mt-3 h-9 w-full rounded-lg border bg-background px-3 text-sm" />
                   <div className="mt-3 max-h-[35vh] space-y-1 overflow-y-auto">
                     {filteredValues.map((item) => (
                       <button key={item.id} type="button" onClick={() => loadValue(item.id)} className={`w-full rounded-lg px-3 py-2 text-right text-sm ${selectedValueId === item.id ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted"}`}>{item.value}</button>
                     ))}
                     {filteredValues.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">مقداری برای این ویژگی ثبت نشده است.</p>}
                   </div>
+                </div>
+                <div className="border-t pt-4">
+                  <div className="flex items-center justify-between">
+                    <button type="button" onClick={() => setConfirmAttributeDelete(true)} className="inline-flex items-center gap-2 rounded-xl border border-destructive/40 px-3 py-2 text-sm text-destructive hover:bg-destructive/5"><Trash2 className="h-4 w-4" />حذف ویژگی</button>
+                    <button type="button" disabled={saveAttribute.isPending || !attributeTitle.trim()} onClick={() => saveAttribute.mutate()} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" />{saveAttribute.isPending ? "در حال ذخیره…" : "ذخیره ویژگی"}</button>
+                  </div>
+                  {confirmAttributeDelete && <div role="alertdialog" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-4"><p className="mb-3 text-sm">حذف ویژگی «{attributeTitle}» قطعی شود؟ اگر در دسته‌بندی یا محصولی استفاده شده باشد، حذف انجام نمی‌شود.</p><div className="flex gap-2"><button type="button" disabled={removeAttribute.isPending} onClick={() => removeAttribute.mutate()} className="rounded-lg bg-destructive px-4 py-2 text-sm text-white">{removeAttribute.isPending ? "در حال حذف…" : "اوکی، حذف کن"}</button><button type="button" onClick={() => setConfirmAttributeDelete(false)} className="rounded-lg border px-4 py-2 text-sm">کنسل</button></div></div>}
                 </div>
               </>
             ) : <div className="grid min-h-56 place-items-center text-center text-sm text-muted-foreground">یک ویژگی از فهرست انتخاب کن یا ویژگی جدید بساز.</div>}
