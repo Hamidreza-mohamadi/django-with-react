@@ -26,13 +26,13 @@ export function ProductComments({ productId }: { productId: number }) {
   const approvedComments = comments.filter((comment) => comment.is_approved);
   const topLevel = approvedComments.filter((c) => !c.parent);
   const repliesOf = (id: number) => approvedComments.filter((c) => c.parent === id);
-  const ratedComments = approvedComments.filter((c) => Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
+  const ratedComments = approvedComments.filter((c) => c.rate != null && Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
   const totalRatings = ratedComments.length;
   const avgRate =
-    totalRatings > 0 ? ratedComments.reduce((sum, c) => sum + c.rate, 0) / totalRatings : 0;
+    totalRatings > 0 ? ratedComments.reduce((sum, c) => sum + (c.rate ?? 0), 0) / totalRatings : 0;
   const ratingCounts = [5, 4, 3, 2, 1].map((rating) => ({
     rating,
-    count: ratedComments.filter((c) => Math.round(c.rate) === rating).length,
+    count: ratedComments.filter((c) => Math.round(c.rate ?? 0) === rating).length,
   }));
 
   const submit = async (e: React.FormEvent) => {
