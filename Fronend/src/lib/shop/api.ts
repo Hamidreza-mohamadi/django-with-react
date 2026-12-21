@@ -556,7 +556,7 @@ export const createProductComment = createServerFn({ method: "POST" })
     (data: {
       product: number;
       text: string;
-      rate: number;
+      rate: number | null;
       parent?: number | null;
     }) => data,
   )
