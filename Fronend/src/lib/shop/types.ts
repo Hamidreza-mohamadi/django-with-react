@@ -222,7 +222,7 @@ export interface ProductComment {
   create_date: string;
   is_approved: boolean;
   parent?: number | null;
-  rate: number;
+  rate: number | null;
   replies?: ProductComment[];
 }
 
