@@ -144,6 +144,7 @@ class ProductVariantSerializer(serializers.ModelSerializer):
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    description = serializers.SerializerMethodField()
     category = CategorySerializer(many=True, read_only=True)
     name = serializers.CharField(source="title", read_only=True)
     stock = serializers.SerializerMethodField()
@@ -159,6 +160,9 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         exclude = ("favorited_by",)
+
+    def get_description(self, obj):
+        return sanitize_product_description(obj.description)
 
     def get_gallery_images(self, obj):
         request = self.context.get("request")
