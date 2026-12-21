@@ -105,7 +105,7 @@ function ProductEditorPage() {
     setUploading(true); setError("");
     try {
       let id = form.id;
-      if (!id) id = (await saveManagedProduct({ data: form })).id;
+      if (!id) id = (await saveManagedProduct({ data: { ...form, description: editor?.getHTML() ?? form.description } })).id;
       if (!id) throw new Error("محصول ذخیره نشد.");
       const bytes = new Uint8Array(await file.arrayBuffer());
       let binary = ""; bytes.forEach(byte => { binary += String.fromCharCode(byte); });
