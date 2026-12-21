@@ -153,7 +153,7 @@ function AdminAttributesPage() {
 
         {message && <div role="status" className="mb-4 rounded-xl border p-3 text-sm">{message}</div>}
 
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
           <section className="rounded-2xl border bg-card p-4">
             <h2 className="mb-3 flex items-center gap-2 font-bold"><Tag className="h-4 w-4" />ویژگی‌ها</h2>
             <div className="flex gap-2">
