@@ -1,6 +1,6 @@
 import { useSuspenseQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 import { MessageCircle, Star, CornerDownLeft, MoreVertical } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getProductComments, createProductComment } from "@/lib/shop/api";
 import { Button } from "@/components/ui/button";
 import type { ProductComment } from "@/lib/shop/types";
@@ -17,6 +17,7 @@ export function ProductComments({ productId }: { productId: number }) {
   const { data: comments } = useSuspenseQuery(commentsQueryOptions(productId));
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [text, setText] = useState("");
+  const commentInputRef = useRef<HTMLTextAreaElement>(null);
   const [rate, setRate] = useState(0);
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -131,7 +132,8 @@ export function ProductComments({ productId }: { productId: number }) {
         {!replyTo && (
           <div className="mb-3 flex items-center gap-2">
             <span className="text-sm text-muted-foreground">امتیاز شما:</span>
-            <div className="flex flex-row-reverse">
+            <div className="flex items-center gap-1">
+              <div className="flex flex-row-reverse items-center">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
@@ -147,6 +149,16 @@ export function ProductComments({ productId }: { productId: number }) {
                   />
                 </button>
               ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setRate(0)}
+                disabled={rate === 0}
+                className="mr-1 px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-40"
+                aria-label="لغو امتیاز"
+              >
+                لغو
+              </button>
             </div>
           </div>
         )}
@@ -158,6 +170,7 @@ export function ProductComments({ productId }: { productId: number }) {
           </div>
         ) : null}
         <textarea
+          ref={commentInputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="نظرتان را درباره این محصول بنویسید..."
@@ -185,7 +198,13 @@ export function ProductComments({ productId }: { productId: number }) {
         ) : (
           topLevel.map((c) => (
             <div key={c.id} className="space-y-3">
-              <CommentItem c={c} onReply={() => setReplyTo(c.id)} formatDate={formatDate} />
+              <CommentItem c={c} onReply={() => {
+                  setReplyTo(c.id);
+                  requestAnimationFrame(() => {
+                    commentInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    commentInputRef.current?.focus({ preventScroll: true });
+                  });
+                }} formatDate={formatDate} />
               {repliesOf(c.id).length > 0 && (
                 <div className="mr-8 space-y-3 border-r-2 border-border pr-4">
                   {repliesOf(c.id).map((r) => (
@@ -231,7 +250,12 @@ function CommentItem({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-4 text-sm">
             <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
-            {c.rate != null && <><Stars value={c.rate} /><span className="font-medium text-foreground">{c.rate}/5</span></>}
+            {c.rate != null && (
+              <span className="inline-flex items-center gap-1">
+                <span className="font-medium text-foreground">{c.rate}/5</span>
+                <span className="inline-flex items-center align-middle"><Stars value={c.rate} /></span>
+              </span>
+            )}
             <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>
           </div>
           <div className="mt-1 text-xs text-muted-foreground">ثبت‌شده در {formatDate(c.create_date)}</div>
