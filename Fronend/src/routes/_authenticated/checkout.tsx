@@ -1,165 +1,203 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
-import { CreditCard, MapPin, CheckCircle } from "lucide-react";
-import { useCart } from "@/hooks/use-cart";
-import { Button } from "@/components/ui/button";
-import { createOrder } from "@/lib/shop/api";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useAuth } from "@/hooks/use-auth";
+import { useCart } from "@/hooks/use-cart";
+import { createOrder, getOrderQuote, simulateOrderPayment } from "@/lib/shop/api";
+import type { OrderQuote } from "@/lib/shop/types";
+import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/_authenticated/checkout")({
-  component: CheckoutPage,
-});
+export const Route = createFileRoute("/_authenticated/checkout")({ component: CheckoutPage });
 
 function CheckoutPage() {
+  const { isAuthenticated, isLoading } = useAuth();
   const { items, total, clearCart } = useCart();
   const router = useRouter();
-  const createOrderFn = useServerFn(createOrder);
+  const submitOrder = useServerFn(createOrder);
+  const fetchQuote = useServerFn(getOrderQuote);
+  const payTestOrder = useServerFn(simulateOrderPayment);
+  const [quote, setQuote] = useState<OrderQuote | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  const [orderId, setOrderId] = useState<number | null>(null);
+  const [canSimulatePayment, setCanSimulatePayment] = useState(false);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState("");
+  const formatPrice = (value: number) => new Intl.NumberFormat("fa-IR").format(value);
 
-  const formatPrice = (price: number) => new Intl.NumberFormat("fa-IR").format(price);
+  useEffect(() => {
+    if (!isAuthenticated || items.length === 0) {
+      setQuote(null);
+      setQuoteLoading(false);
+      return;
+    }
+    let active = true;
+    setQuoteLoading(true);
+    fetchQuote({ data: { items: items.map((item) => ({ variant_id: item.variant.id, quantity: item.quantity })) } })
+      .then((result) => { if (active) { setQuote(result); setError(""); } })
+      .catch((err) => {
+        if (active) {
+          setQuote(null);
+          setError(err instanceof Error ? err.message : "محاسبه مبلغ سفارش ناموفق بود.");
+        }
+      })
+      .finally(() => { if (active) setQuoteLoading(false); });
+    return () => { active = false; };
+  }, [fetchQuote, isAuthenticated, items]);
 
-  if (items.length === 0 && !done) {
-    router.navigate({ to: "/cart" });
-    return null;
-  }
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setError("");
     setLoading(true);
-
-    const formData = new FormData(e.currentTarget);
-    const shippingAddress = String(formData.get("address"));
-
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
     try {
-      await createOrderFn({
+      const order = await submitOrder({
         data: {
-          items: items.map((item) => ({
-            variant_id: item.variant.id,
-            quantity: item.quantity,
-          })),
+          items: items.map((item) => ({ variant_id: item.variant.id, quantity: item.quantity })),
           shipping_address: {
-            province: "",
-            city: "نامشخص",
-            postal_code: String(formData.get("postal") || ""),
-            exact_address: shippingAddress,
-            phone: String(formData.get("phone") || ""),
+            province: String(form.get("province") || ""),
+            city: String(form.get("city") || ""),
+            postal_code: String(form.get("postal_code") || ""),
+            exact_address: String(form.get("exact_address") || ""),
+            phone: String(form.get("phone") || ""),
           },
         },
       });
+      setOrderId(order.id);
+      setCanSimulatePayment(Boolean(order.can_simulate_payment));
       clearCart();
-      setDone(true);
+      formElement.reset();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "ثبت سفارش ناموفق بود");
+      setError(err instanceof Error ? err.message : "ثبت سفارش ناموفق بود.");
     } finally {
       setLoading(false);
     }
-  };
-
-  if (done) {
-    return (
-      <div className="container-shop flex min-h-[50vh] flex-col items-center justify-center py-12 text-center" dir="rtl">
-        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success/10">
-          <CheckCircle className="h-10 w-10 text-success" />
-        </div>
-        <h1 className="mt-6 text-2xl font-bold text-foreground">سفارش شما ثبت شد</h1>
-        <p className="mt-2 text-muted-foreground">با تشکر از خرید شما. وضعیت سفارش را در صفحه سفارش‌ها پیگیری کنید.</p>
-        <Button className="mt-6" asChild>
-          <a href="/orders">مشاهده سفارش‌ها</a>
-        </Button>
-      </div>
-    );
   }
 
-  return (
-    <div className="container-shop py-8" dir="rtl">
-      <h1 className="text-3xl font-bold text-foreground">تکمیل خرید</h1>
+  async function simulatePayment() {
+    if (orderId === null || paymentLoading) return;
+    setPaymentLoading(true);
+    setPaymentMessage("");
+    setError("");
+    try {
+      const paidOrder = await payTestOrder({ data: { orderId } });
+      setCanSimulatePayment(Boolean(paidOrder.can_simulate_payment));
+      setPaymentMessage(paidOrder.is_paid ? "پرداخت آزمایشی موفق بود؛ فروش این محصول در مرتب‌سازی پرفروش‌ترین‌ها محاسبه می‌شود." : "وضعیت سفارش به‌روزرسانی شد.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "پرداخت آزمایشی ناموفق بود.");
+    } finally {
+      setPaymentLoading(false);
+    }
+  }
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <form onSubmit={handleSubmit} className="space-y-6 rounded-xl border border-border bg-card p-6">
-            <div className="flex items-center gap-3 border-b border-border pb-4">
-              <MapPin className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">آدرس ارسال</h2>
-            </div>
+  if (isLoading) return <div className="container-shop py-12">در حال بررسی حساب کاربری...</div>;
+  if (!isAuthenticated) {
+    void router.navigate({ to: "/login", search: { redirect: "/checkout" } });
+    return null;
+  }
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2 sm:col-span-2">
-                <label htmlFor="address" className="text-sm font-medium">
-                  آدرس کامل
-                </label>
-                <textarea
-                  id="address"
-                  name="address"
-                  required
-                  rows={4}
-                  className="w-full rounded-md border border-input bg-background px-4 py-2 text-sm outline-none ring-ring focus-visible:ring-1"
-                  placeholder="استان، شهر، خیابان، پلاک، واحد"
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="postal" className="text-sm font-medium">
-                  کد پستی
-                </label>
-                <input
-                  id="postal"
-                  name="postal" required
-                  type="text"
-                  className="w-full rounded-md border border-input bg-background px-4 py-2 text-sm outline-none ring-ring focus-visible:ring-1"
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="phone" className="text-sm font-medium">
-                  شماره تماس
-                </label>
-                <input
-                  id="phone"
-                  name="phone" required
-                  type="tel"
-                  className="w-full rounded-md border border-input bg-background px-4 py-2 text-sm outline-none ring-ring focus-visible:ring-1"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 border-b border-border pb-4 pt-4">
-              <CreditCard className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">روش پرداخت</h2>
-            </div>
-
-            <div className="rounded-lg border border-input bg-secondary/30 p-4">
-              <p className="text-sm text-muted-foreground">
-                در این نسخه پرداخت آنلاین به درگاه متصل نیست. سفارش شما ثبت و از طریق پشتیبانی پیگیری می‌شود.
-              </p>
-            </div>
-
-            <Button type="submit" className="w-full" size="lg" disabled={loading}>
-              {loading ? "در حال ثبت..." : `پرداخت ${formatPrice(total)} تومان`}
-            </Button>
-          </form>
-        </div>
-
-        <div className="h-fit rounded-xl border border-border bg-card p-6">
-          <h2 className="text-lg font-semibold text-foreground">خلاصه سفارش</h2>
-          <div className="mt-4 space-y-3">
-            {items.map((item) => (
-              <div key={item.variant.id} className="flex justify-between text-sm">
-                <span className="text-muted-foreground">
-                  {item.product.name}{item.variant.attribute_values.length ? ` (${item.variant.attribute_values.map((value) => `${value.title}: ${value.value}`).join("، ")})` : ""} × {item.quantity}
-                </span>
-                <span className="font-medium">
-                  {formatPrice(item.variant.price * item.quantity)} تومان
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 border-t border-border pt-4">
-            <div className="flex justify-between text-lg font-bold text-foreground">
-              <span>مجموع</span>
-              <span>{formatPrice(total)} تومان</span>
-            </div>
-          </div>
+  if (orderId !== null) {
+    return <div dir="rtl" className="container-shop mx-auto max-w-xl py-16 text-center">
+      <div className="rounded-2xl border border-border bg-card p-8">
+        <h1 className="text-2xl font-bold">سفارش ثبت شد</h1>
+        <p className="mt-3 text-muted-foreground">شماره سفارش: {orderId}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{canSimulatePayment ? "درگاه واقعی متصل نیست؛ برای آزمایش شمارش فروش می‌توانید پرداخت توسعه را شبیه‌سازی کنید." : "سفارش ثبت شده است. درگاه پرداخت واقعی هنوز متصل نیست."}</p>
+        {paymentMessage && <p role="status" className="mt-3 rounded-md bg-green-500/10 p-3 text-sm text-green-700">{paymentMessage}</p>}
+        {error && <p role="alert" className="mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+        {canSimulatePayment && <Button className="mt-5" onClick={simulatePayment} disabled={paymentLoading}>{paymentLoading ? "در حال شبیه‌سازی پرداخت..." : "پرداخت آزمایشی (محیط توسعه)"}</Button>}
+        <div className="mt-6 flex justify-center gap-3">
+          <Button asChild><Link to="/orders">مشاهده سفارش‌ها</Link></Button>
+          <Button variant="outline" asChild><Link to="/products">ادامه خرید</Link></Button>
         </div>
       </div>
+    </div>;
+  }
+
+  if (items.length === 0) return <div dir="rtl" className="container-shop py-16 text-center">
+    <h1 className="text-2xl font-bold">سبد خرید خالی است</h1>
+    <Button className="mt-5" asChild><Link to="/products">مشاهده محصولات</Link></Button>
+  </div>;
+
+  const staleProductError = error.includes("محصول") && (error.includes("وجود ندارد") || error.includes("غیرفعال"));
+
+  return <div dir="rtl" className="container-shop mx-auto max-w-3xl py-10">
+    <h1 className="text-3xl font-bold">تکمیل سفارش</h1>
+    <div className="mt-6 grid gap-8 md:grid-cols-[1fr_280px]">
+      <form onSubmit={submit} className="space-y-4 rounded-xl border border-border bg-card p-6">
+        <h2 className="text-lg font-semibold">اطلاعات ارسال</h2>
+        <label className="block space-y-2 text-sm font-medium">استان
+          <input name="province" className="w-full rounded-md border border-input bg-background px-3 py-2 font-normal" />
+        </label>
+        <label className="block space-y-2 text-sm font-medium">شهر
+          <input name="city" required className="w-full rounded-md border border-input bg-background px-3 py-2 font-normal" />
+        </label>
+        <label className="block space-y-2 text-sm font-medium">کد پستی
+          <input name="postal_code" required inputMode="numeric" className="w-full rounded-md border border-input bg-background px-3 py-2 font-normal" />
+        </label>
+        <label className="block space-y-2 text-sm font-medium">آدرس دقیق
+          <textarea name="exact_address" required rows={3} className="w-full rounded-md border border-input bg-background px-3 py-2 font-normal" />
+        </label>
+        <label className="block space-y-2 text-sm font-medium">شماره تماس
+          <input name="phone" required type="tel" className="w-full rounded-md border border-input bg-background px-3 py-2 font-normal" />
+        </label>
+        {error && <div role="alert" className="space-y-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+          <p>{error}</p>
+          {staleProductError && <div>
+            <p>احتمالاً سبد خرید از اطلاعات قدیمی مرورگر ساخته شده است. سبد را خالی کنید و محصولات را دوباره از فروشگاه اضافه کنید.</p>
+            <Button type="button" variant="outline" onClick={() => { clearCart(); setError(""); setQuote(null); }}>خالی کردن سبد خرید</Button>
+          </div>}
+        </div>}
+        <Button type="submit" className="w-full" disabled={loading || quoteLoading || !quote}>{loading ? "در حال ثبت سفارش..." : quoteLoading ? "در حال بررسی قیمت..." : "ثبت سفارش"}</Button>
+      </form>
+      <aside className="h-fit rounded-xl border border-border bg-card p-5">
+        <h2 className="font-semibold">خلاصه سفارش</h2>
+        {quoteLoading && <p className="mt-3 text-sm text-muted-foreground">در حال محاسبه قیمت روز محصولات...</p>}
+        <div className="mt-4 space-y-3 text-sm">
+          {items.map((item) => {
+            const quoted = quote?.items.find((line) => line.variant_id === item.variant.id);
+            return <div key={item.variant.id} className="flex justify-between gap-3">
+              <div className="min-w-0">
+                <span className="block">{quoted?.name ?? item.product.name} × {item.quantity}</span>
+                {quoted && quoted.line_discount > 0 && (
+                  <span className="mt-1 block text-xs text-green-700">
+                    تخفیف: {formatPrice(quoted.line_discount)} تومان
+                  </span>
+                )}
+              </div>
+              <div className="whitespace-nowrap text-left">
+                {quoted && quoted.regular_unit_price > quoted.unit_price && (
+                  <span className="block text-xs text-muted-foreground line-through">
+                    {formatPrice(quoted.regular_unit_price * item.quantity)}
+                  </span>
+                )}
+                <span>{formatPrice(quoted?.line_total ?? item.variant.price * item.quantity)} تومان</span>
+              </div>
+            </div>;
+          })}
+        </div>
+        <div className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
+          {quote && quote.discount_total > 0 && (
+            <>
+              <div className="flex justify-between">
+                <span>جمع قبل از تخفیف</span>
+                <span className="line-through text-muted-foreground">{formatPrice(quote.original_subtotal)} تومان</span>
+              </div>
+              <div className="flex justify-between text-green-700">
+                <span>مجموع تخفیف</span>
+                <span>− {formatPrice(quote.discount_total)} تومان</span>
+              </div>
+            </>
+          )}
+          <div className="flex justify-between"><span>جمع محصولات پس از تخفیف</span><span>{formatPrice(quote?.subtotal ?? total)} تومان</span></div>
+          <div className="flex justify-between"><span>هزینه ارسال</span><span>{formatPrice(quote?.shipping_cost ?? 0)} تومان</span></div>
+        </div>
+        <div className="mt-3 flex justify-between border-t border-border pt-3 font-bold">
+          <span>مبلغ نهایی</span><span>{formatPrice(quote?.total ?? total)} تومان</span>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">مبلغ و موجودی در سمت سرور بررسی می‌شوند. موجودی سفارش پرداخت‌نشده برای ۱۵ دقیقه رزرو می‌شود.</p>
+      </aside>
     </div>
-  );
+  </div>;
 }
