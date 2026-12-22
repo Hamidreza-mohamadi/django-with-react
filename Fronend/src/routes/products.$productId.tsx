@@ -253,7 +253,7 @@ function ProductDetailPage() {
         })()}
       </nav>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         {/* ستون محتوا: تصویر شناور در سمت راست، متن‌ها دور آن جریان دارند */}
         <div className="min-w-0">
           {/* تصاویر */}
