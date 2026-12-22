@@ -17,7 +17,7 @@ export function ProductComments({ productId }: { productId: number }) {
   const { data: comments } = useSuspenseQuery(commentsQueryOptions(productId));
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [text, setText] = useState("");
-  const [rate, setRate] = useState(5);
+  const [rate, setRate] = useState(0);
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -43,10 +43,10 @@ export function ProductComments({ productId }: { productId: number }) {
     setSubmitting(true);
     try {
       await createProductComment({
-        data: { product: productId, text: text.trim(), rate: replyTo ? null : rate, parent: replyTo },
+        data: { product: productId, text: text.trim(), rate: replyTo || rate === 0 ? null : rate, parent: replyTo },
       });
       setText("");
-      setRate(5);
+      setRate(0);
       setReplyTo(null);
       await qc.invalidateQueries({ queryKey: ["products", "comments", productId] });
       setSuccess("نظر شما با موفقیت ثبت شد.");
@@ -229,7 +229,7 @@ function CommentItem({
     <article className={`rounded-lg pb-6 ${isReply ? "border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800" : "border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-4 text-sm">
             <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
             {c.rate != null && <><Stars value={c.rate} /><span className="font-medium text-foreground">{c.rate}/5</span></>}
             <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>
