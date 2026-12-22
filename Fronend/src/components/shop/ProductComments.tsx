@@ -263,8 +263,10 @@ function CommentItem({
                 )}
                 <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>
               </div>
-          <div className="mt-1 text-xs text-muted-foreground">ثبت‌شده در {formatDate(c.create_date)}</div>
-          <p className="mt-4 text-sm leading-7 text-foreground">{c.text}</p>
+              <div className="mt-1 text-xs text-muted-foreground">ثبت‌شده در {formatDate(c.create_date)}</div>
+              <p className="mt-4 text-sm leading-7 text-foreground">{c.text}</p>
+            </div>
+          </div>
         </div>
         <button
           type="button"
