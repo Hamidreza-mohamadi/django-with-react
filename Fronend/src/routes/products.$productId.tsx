@@ -23,10 +23,29 @@ const productQueryOptions = (slug: string, previewId?: number) =>
       if (!previewId) {
         const raw = detail as unknown as Product & { category?: Product["category"] | Product["category"][]; brand?: string | number | null };
         const rawCategory = Array.isArray(raw.category) ? raw.category[0] : raw.category;
+        const categoryOptions = options.categories ?? [];
+        const buildCategory = (categoryId: number, seen = new Set<number>()): Product["category"] => {
+          if (seen.has(categoryId)) return undefined;
+          const item = categoryOptions.find((option) => option.id === categoryId);
+          if (!item) return undefined;
+          const nextSeen = new Set(seen).add(categoryId);
+          const parent = item.parent == null ? undefined : buildCategory(item.parent, nextSeen);
+          return {
+            id: item.id,
+            name: item.title,
+            title: item.title,
+            slug: item.slug,
+            is_active: item.is_active,
+            parent,
+          };
+        };
+        const category = rawCategory
+          ? buildCategory(rawCategory.id) ?? { ...rawCategory, name: rawCategory.name || rawCategory.title || "" }
+          : undefined;
         const brandOption = options.brands.find((item) => String(item.id) === String(raw.brand));
         return {
           ...raw,
-          category: rawCategory ? { ...rawCategory, name: rawCategory.name || rawCategory.title || "" } : undefined,
+          category,
           brand: brandOption?.title || (typeof raw.brand === "string" ? raw.brand : undefined),
         } as Product;
       }
@@ -42,11 +61,24 @@ const productQueryOptions = (slug: string, previewId?: number) =>
           .filter((value) => variant.attribute_values.includes(value.id))
           .map((value) => ({ id: value.id, attribute_id: value.attribute_id, title: value.attribute__title, value: value.value })),
       }));
-      const categoryOption = (options.categories ?? []).find((item) => detail.category_ids.includes(item.id));
-      const category = categoryOption ? {
-        id: categoryOption.id, name: categoryOption.title, title: categoryOption.title,
-        slug: categoryOption.slug, is_active: categoryOption.is_active,
-      } : undefined;
+      const categoryOptions = options.categories ?? [];
+      const buildCategory = (categoryId: number, seen = new Set<number>()): Product["category"] => {
+        if (seen.has(categoryId)) return undefined;
+        const item = categoryOptions.find((option) => option.id === categoryId);
+        if (!item) return undefined;
+        const nextSeen = new Set(seen).add(categoryId);
+        const parent = item.parent == null ? undefined : buildCategory(item.parent, nextSeen);
+        return {
+          id: item.id,
+          name: item.title,
+          title: item.title,
+          slug: item.slug,
+          is_active: item.is_active,
+          parent,
+        };
+      };
+      const categoryOption = categoryOptions.find((item) => detail.category_ids.includes(item.id));
+      const category = categoryOption ? buildCategory(categoryOption.id) : undefined;
       const stock = variants.filter((variant) => variant.is_active).reduce((total, variant) => total + variant.stock, 0);
       const price = variants.filter((variant) => variant.is_active).reduce((lowest, variant) => Math.min(lowest, variant.price), Number.POSITIVE_INFINITY);
       const firstVariantValues = variants.find((variant) => variant.is_active)?.attribute_values ?? [];
@@ -168,22 +200,30 @@ function ProductDetailPage() {
       {isPreview && <div className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-900">پیش‌نمایش محصول — این صفحه فقط برای بررسی مدیران است و محصول هنوز لزوماً در فروشگاه منتشر نشده است.</div>}
       <div className="container-shop py-5" dir="rtl">
       {/* مسیر دسته‌بندی */}
-      <nav className="mb-7 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-secondary/40 px-5 py-4 text-[15px] text-muted-foreground">
+      <nav className="mb-7 flex flex-wrap items-center gap-x-3 gap-y-2 bg-white py-3 text-[15px] text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-sky-500">خانه</Link>
         <span className="text-muted-foreground/40">›</span>
         <Link to="/products" className="transition-colors hover:text-sky-500">دسته‌بندی</Link>
-        {product.category && (
-          <>
-            <span className="text-muted-foreground/40">›</span>
-            <Link
-              to="/products"
-              search={{ category: product.category.slug }}
-              className="font-medium text-foreground transition-colors hover:text-sky-500"
-            >
-              {product.category.title}
-            </Link>
-          </>
-        )}
+        {product.category && (() => {
+          const ancestors: NonNullable<Product["category"]>[] = [];
+          let current: Product["category"] = product.category;
+          while (current) {
+            ancestors.unshift(current);
+            current = current.parent;
+          }
+          return ancestors.map((category) => (
+            <span key={category.id} className="contents">
+              <span className="text-muted-foreground/40">›</span>
+              <Link
+                to="/products"
+                search={{ category: category.slug }}
+                className={`transition-colors hover:text-sky-500 ${category.id === product.category?.id ? "font-medium text-foreground" : ""}`}
+              >
+                {category.title || category.name}
+              </Link>
+            </span>
+          ));
+        })()}
       </nav>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
