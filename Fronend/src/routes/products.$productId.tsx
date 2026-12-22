@@ -178,8 +178,11 @@ function ProductDetailPage() {
 
   if (!product) throw notFound();
 
-  const rating = product.rating ?? 0;
-  const reviewsCount = comments.length || product.reviews_count || 0;
+  const ratedComments = comments.filter((comment) => !comment.parent && comment.rate != null && Number.isFinite(comment.rate) && comment.rate >= 1 && comment.rate <= 5);
+  const rating = ratedComments.length
+    ? ratedComments.reduce((sum, comment) => sum + (comment.rate ?? 0), 0) / ratedComments.length
+    : product.rating ?? 0;
+  const reviewsCount = comments.filter((comment) => comment.is_approved).length || product.reviews_count || 0;
   const discountPercent =
     comparePrice && comparePrice > displayPrice
       ? Math.round(((comparePrice - displayPrice) / comparePrice) * 100)
@@ -260,9 +263,8 @@ function ProductDetailPage() {
           <h1 className="mt-8 text-2xl font-bold text-foreground md:mt-10 md:text-3xl">{product.name}</h1>
 
           {product.category && (
-            <div className="mt-3 text-sm">
+            <div className="mt-5 text-sm">
               <span className="text-muted-foreground">
-                دسته‌بندی:{" "}
                 <Link
                   to="/products"
                   search={{ category: product.category.slug }}
@@ -275,18 +277,14 @@ function ProductDetailPage() {
           )}
 
           {product.brand && (
-            <div className="mt-1.5 text-sm">
+            <div className="mt-3.5 text-sm">
               <span className="text-muted-foreground">
-                برند: <span className="font-medium text-foreground">{product.brand}</span>
+                <span className="font-medium text-foreground">{product.brand}</span>
               </span>
             </div>
           )}
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-            <StarRating rating={rating} size="md" count={reviewsCount} />
-
-            <span className="text-muted-foreground/40">|</span>
-
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
             <button
               type="button"
               onClick={scrollToComments}
@@ -294,6 +292,10 @@ function ProductDetailPage() {
             >
               {formatPrice(reviewsCount)} نظر
             </button>
+
+            <span className="text-muted-foreground/40">|</span>
+
+            <StarRating rating={rating} size="md" />
           </div>
 
 
