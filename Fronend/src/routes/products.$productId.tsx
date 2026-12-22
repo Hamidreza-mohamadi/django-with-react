@@ -43,8 +43,18 @@ const productQueryOptions = (slug: string, previewId?: number) =>
           ? buildCategory(rawCategory.id) ?? { ...rawCategory, name: rawCategory.name || rawCategory.title || "" }
           : undefined;
         const brandOption = options.brands.find((item) => String(item.id) === String(raw.brand));
-        const variantValues = raw.variants?.find((variant) => variant.is_active)?.attribute_values ?? [];
-        const specs = variantValues.map((value) => ({ label: value.title, value: value.value }));
+        const variantValues = (raw.variants ?? [])
+          .filter((variant) => variant.is_active)
+          .flatMap((variant) => variant.attribute_values ?? []);
+        const specs = Array.from(
+          variantValues.reduce((grouped, item) => {
+            const values = grouped.get(item.title) ?? [];
+            if (!values.includes(item.value)) values.push(item.value);
+            grouped.set(item.title, values);
+            return grouped;
+          }, new Map<string, string[]>()).entries(),
+          ([label, values]) => ({ label, value: values.join("، ") }),
+        );
         return {
           ...raw,
           category,
@@ -84,7 +94,18 @@ const productQueryOptions = (slug: string, previewId?: number) =>
       const category = categoryOption ? buildCategory(categoryOption.id) : undefined;
       const stock = variants.filter((variant) => variant.is_active).reduce((total, variant) => total + variant.stock, 0);
       const price = variants.filter((variant) => variant.is_active).reduce((lowest, variant) => Math.min(lowest, variant.price), Number.POSITIVE_INFINITY);
-      const firstVariantValues = variants.find((variant) => variant.is_active)?.attribute_values ?? [];
+      const allVariantValues = variants
+        .filter((variant) => variant.is_active)
+        .flatMap((variant) => variant.attribute_values ?? []);
+      const specs = Array.from(
+        allVariantValues.reduce((grouped, item) => {
+          const values = grouped.get(item.title) ?? [];
+          if (!values.includes(item.value)) values.push(item.value);
+          grouped.set(item.title, values);
+          return grouped;
+        }, new Map<string, string[]>()).entries(),
+        ([label, values]) => ({ label, value: values.join("، ") }),
+      );
       return {
         id: detail.id ?? previewId,
         name: detail.title,
@@ -100,7 +121,7 @@ const productQueryOptions = (slug: string, previewId?: number) =>
         rating: detail.average_rating ?? 0,
         reviews_count: 0,
         variants,
-        specs: firstVariantValues.map((value) => ({ label: value.title, value: value.value })),
+        specs,
         created_at: detail.created_date,
       } as unknown as Product;
     },
@@ -333,11 +354,11 @@ function ProductDetailPage() {
 
             {!!product.specs?.length && (
             <div className="mt-8 lg:clear-right">
-              <h2 className="text-sm font-bold text-foreground">ویژگی‌ها</h2>
-              <table className="mt-2 w-full text-sm">
+              <h2 className="text-sm font-bold text-foreground">ویژگی‌های محصول</h2>
+              <table className="mt-2 w-full border-collapse text-sm">
                 <tbody>
                   {product.specs.map((spec, i) => (
-                    <tr key={spec.label} className={i % 2 ? "bg-secondary/20" : ""}>
+                    <tr key={spec.label} className={i % 2 ? "bg-secondary/20" : "border-b border-border/50"}>
                       <th className="w-40 px-3 py-2.5 text-right font-medium text-muted-foreground">
                         {spec.label}
                       </th>
