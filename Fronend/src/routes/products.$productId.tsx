@@ -220,6 +220,10 @@ function ProductDetailPage() {
 
   const scrollToComments = () => {
     document.getElementById("comments")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const scrollToSpecs = () => {
+    document.getElementById("product-specs")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }; 
 
   return (
@@ -322,7 +326,15 @@ function ProductDetailPage() {
 
             <StarRating rating={rating} size="md" />
           </div>
-
+          {!!product.specs?.length && (
+            <button
+              type="button"
+              onClick={scrollToSpecs}
+              className="mt-2 text-sm font-medium text-sky-500 hover:underline"
+            >
+              مشخصات محصول
+            </button>
+          )}
 
           {availableVariants.length > 1 && (
             <div className="mt-8">
@@ -353,8 +365,8 @@ function ProductDetailPage() {
           </div>
 
             {!!product.specs?.length && (
-            <div className="mt-8 lg:clear-right">
-              <h2 className="text-sm font-bold text-foreground">ویژگی‌های محصول</h2>
+            <div id="product-specs" className="mt-8 scroll-mt-28 lg:clear-right">
+              <h2 className="text-sm font-bold text-foreground">مشخصات</h2>
               <table className="mt-2 w-full border-collapse text-sm">
                 <tbody>
                   {product.specs.map((spec, i) => (
