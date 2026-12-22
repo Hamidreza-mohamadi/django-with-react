@@ -20,7 +20,8 @@ export function StarRating({ rating, count, size = "sm" }: StarRatingProps) {
               <Star className={`${starClass} text-muted-foreground/30`} />
               <span
                 className="absolute inset-0 overflow-hidden"
-                style={{ width: `${fill * 100}%` }}
+                style={{ clipPath: `inset(0 ${100 - fill * 100}% 0 0)` }}
+                aria-hidden="true"
               >
                 <Star className={`${starClass} fill-yellow-400 text-yellow-400`} />
               </span>
