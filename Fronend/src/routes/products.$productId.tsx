@@ -358,9 +358,9 @@ function ProductDetailPage() {
               <table className="mt-2 w-full border-collapse text-sm">
                 <tbody>
                   {product.specs.map((spec, i) => (
-                    <tr key={spec.label} className={i % 2 ? "bg-secondary/20" : "border-b border-border/50"}>
+                    <tr key={spec.label} className="">
                       <th className="w-40 px-3 py-2.5 text-right font-medium text-muted-foreground">
-                        {spec.label}
+                        {spec.label}:
                       </th>
                       <td className="px-3 py-2.5 text-foreground">
                         {spec.value}
