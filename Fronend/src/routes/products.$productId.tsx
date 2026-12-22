@@ -208,7 +208,7 @@ function ProductDetailPage() {
             )}
           </div>
 
-          <h1 className="text-2xl font-bold text-foreground md:text-3xl">{product.name}</h1>
+          <h1 className="mt-4 text-2xl font-bold text-foreground md:mt-5 md:text-3xl">{product.name}</h1>
 
           {product.category && (
             <div className="mt-3 text-sm">
@@ -248,7 +248,7 @@ function ProductDetailPage() {
           </div>
 
 
-          {availableVariants.length > 0 && (
+          {availableVariants.length > 1 && (
             <div className="mt-8">
               <h2 className="text-sm font-bold text-foreground">انتخاب تنوع محصول</h2>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -298,7 +298,7 @@ function ProductDetailPage() {
 
           {/* محصولات پیشنهادی */}
           {suggestions.length > 0 && (
-            <section className="mt-10 border-t border-border pt-8">
+            <section className="mt-10 border-t border-border pt-8 lg:clear-right">
               <h2 className="text-xl font-bold text-foreground">محصولات پیشنهادی</h2>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {suggestions.map((item) => (
