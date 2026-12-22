@@ -230,7 +230,11 @@ function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "lg" }) {
         return (
           <span key={n} className="relative inline-block">
             <Star className={`${starSize} text-muted-foreground/30`} />
-            <span className="absolute inset-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
+            <span
+              className="absolute inset-0 overflow-hidden"
+              style={{ clipPath: `inset(0 ${100 - fill * 100}% 0 0)` }}
+              aria-hidden="true"
+            >
               <Star className={`${starSize} fill-yellow-400 text-yellow-400`} />
             </span>
           </span>
