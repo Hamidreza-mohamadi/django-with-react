@@ -43,10 +43,13 @@ const productQueryOptions = (slug: string, previewId?: number) =>
           ? buildCategory(rawCategory.id) ?? { ...rawCategory, name: rawCategory.name || rawCategory.title || "" }
           : undefined;
         const brandOption = options.brands.find((item) => String(item.id) === String(raw.brand));
+        const variantValues = raw.variants?.find((variant) => variant.is_active)?.attribute_values ?? [];
+        const specs = variantValues.map((value) => ({ label: value.title, value: value.value }));
         return {
           ...raw,
           category,
           brand: brandOption?.title || (typeof raw.brand === "string" ? raw.brand : undefined),
+          specs: specs.length ? specs : raw.specs,
         } as Product;
       }
       const variants = (detail.variants ?? []).map((variant) => ({
