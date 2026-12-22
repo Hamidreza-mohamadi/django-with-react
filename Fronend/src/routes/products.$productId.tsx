@@ -309,7 +309,7 @@ function ProductDetailPage() {
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+          <div className="mt-4 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-sm">
             <button
               type="button"
               onClick={scrollToComments}
