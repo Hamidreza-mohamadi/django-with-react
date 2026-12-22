@@ -57,6 +57,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
             "slug": product.slug,
             "price": self.get_unit_price(obj),
             "image": image,
+            "variants_count": product.variants.count(),
         }
 
     def get_variant(self, obj):
@@ -65,7 +66,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
         return {
             "id": obj.variant_id,
             "sku": obj.sku_snapshot or obj.variant.sku,
-            "title": obj.variant_title_snapshot or obj.variant.title,
+            "title": obj.variant_title_snapshot or obj.variant.display_title,
             "attributes": obj.variant_attributes_snapshot,
         }
 
