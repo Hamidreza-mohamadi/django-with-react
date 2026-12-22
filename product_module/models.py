@@ -160,6 +160,15 @@ class ProductVariant(models.Model):
         verbose_name_plural = "تنوع‌های محصول"
 
     @property
+    def display_title(self):
+        """Customer-facing variant title, falling back to its first attribute."""
+        title = (self.title or "").strip()
+        if title:
+            return title
+        first_value = self.attributes.select_related("attribute").order_by("attribute__title", "id").first()
+        return f"{first_value.attribute.title}: {first_value.value}" if first_value else ""
+
+    @property
     def effective_price(self):
         now = timezone.now()
         discount = self.discounted
