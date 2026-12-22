@@ -248,16 +248,21 @@ function CommentItem({
     <article className={`rounded-lg pb-6 ${isReply ? "border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800" : "border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
-            {c.rate != null && (
-              <span className="inline-flex items-center gap-1">
-                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}/5</span>
-                <span className="inline-flex items-center align-middle"><Stars value={c.rate} /></span>
-              </span>
-            )}
-            <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>
-          </div>
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-label="عکس پروفایل کاربر">
+              <span className="text-sm font-semibold">{c.user.trim().charAt(0) || "؟"}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-4 text-sm">
+                <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
+                {c.rate != null && (
+                  <span className="inline-flex items-center gap-1">
+                    <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}/5</span>
+                    <span className="inline-flex items-center align-middle"><Stars value={c.rate} /></span>
+                  </span>
+                )}
+                <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>
+              </div>
           <div className="mt-1 text-xs text-muted-foreground">ثبت‌شده در {formatDate(c.create_date)}</div>
           <p className="mt-4 text-sm leading-7 text-foreground">{c.text}</p>
         </div>
