@@ -252,7 +252,7 @@ function CommentItem({
             <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
             {c.rate != null && (
               <span className="inline-flex items-center gap-1">
-                <span className="font-medium text-foreground">{c.rate}/5</span>
+                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}/5</span>
                 <span className="inline-flex items-center align-middle"><Stars value={c.rate} /></span>
               </span>
             )}
