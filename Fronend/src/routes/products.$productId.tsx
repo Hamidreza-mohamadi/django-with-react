@@ -265,12 +265,13 @@ function ProductDetailPage() {
           {product.category && (
             <div className="mt-5 text-sm">
               <span className="text-muted-foreground">
+                <span className="text-muted-foreground">دسته بندی: </span>
                 <Link
                   to="/products"
                   search={{ category: product.category.slug }}
                   className="font-medium text-sky-500 hover:underline"
                 >
-                  دسته بندی: {product.category.name}
+                  {product.category.name}
                 </Link>
               </span>
             </div>
@@ -330,14 +331,14 @@ function ProductDetailPage() {
             {!!product.specs?.length && (
             <div className="mt-8 lg:clear-right">
               <h2 className="text-sm font-bold text-foreground">ویژگی‌ها</h2>
-              <table className="mt-2 w-full overflow-hidden border border-border text-sm">
+              <table className="mt-2 w-full text-sm">
                 <tbody>
                   {product.specs.map((spec, i) => (
-                    <tr key={spec.label} className={i % 2 ? "bg-secondary/40" : ""}>
-                      <th className="w-40 border-b border-border px-4 py-2.5 text-right font-medium text-muted-foreground">
+                    <tr key={spec.label} className={i % 2 ? "bg-secondary/20" : ""}>
+                      <th className="w-40 px-3 py-2.5 text-right font-medium text-muted-foreground">
                         {spec.label}
                       </th>
-                      <td className="border-b border-border px-4 py-2.5 text-foreground">
+                      <td className="px-3 py-2.5 text-foreground">
                         {spec.value}
                       </td>
                     </tr>
