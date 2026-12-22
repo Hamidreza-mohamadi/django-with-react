@@ -270,7 +270,7 @@ function ProductDetailPage() {
                   search={{ category: product.category.slug }}
                   className="font-medium text-sky-500 hover:underline"
                 >
-                  {product.category.name}
+                  دسته بندی: {product.category.name}
                 </Link>
               </span>
             </div>
@@ -279,7 +279,7 @@ function ProductDetailPage() {
           {product.brand && (
             <div className="mt-3.5 text-sm">
               <span className="text-muted-foreground">
-                <span className="font-medium text-foreground">{product.brand}</span>
+                <span className="font-medium text-foreground">برند: {product.brand}</span>
               </span>
             </div>
           )}
