@@ -45,6 +45,7 @@ export interface Product {
   specs?: { label: string; value: string }[];
   attribute_values?: { id: number; attribute_id: number; title: string; value: string }[];
   variants?: ProductVariant[];
+  variants_count?: number;
   updated_at?: string;
 }
 
