@@ -74,7 +74,7 @@ export function ProductComments({ productId }: { productId: number }) {
             {avgRate > 0 ? (
               <>
                 <div className="text-5xl font-semibold tracking-tight text-foreground">{avgRate.toFixed(1)}</div>
-                <Stars value={Math.round(avgRate)} size="lg" />
+                <Stars value={avgRate} size="lg" />
                 <div className="mt-2 text-sm text-muted-foreground">
                   {new Intl.NumberFormat("fa-IR").format(totalRatings)} نظر
                 </div>
@@ -94,7 +94,7 @@ export function ProductComments({ productId }: { productId: number }) {
               return (
                 <div key={rating} className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="w-4 shrink-0 text-center">{rating}</span>
-                  <Star className="h-3.5 w-3.5 shrink-0 fill-yellow-400 text-yellow-400" />
+                  <Star className="h-3.5 w-3.5 shrink-0 fill-gray-400 text-gray-400" />
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                     <div
                       className="h-full rounded-full bg-green-500 transition-all"
@@ -221,14 +221,21 @@ export function ProductComments({ productId }: { productId: number }) {
 }
 
 function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "lg" }) {
+  const starSize = size === "lg" ? "h-5 w-5" : "h-4 w-4";
+  const safeValue = Math.max(0, Math.min(5, value));
   return (
     <div className="flex flex-row-reverse items-center">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Star
-          key={n}
-          className={`${size === "lg" ? "h-5 w-5" : "h-4 w-4"} ${n <= value ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`}
-        />
-      ))}
+      {[1, 2, 3, 4, 5].map((n) => {
+        const fill = Math.max(0, Math.min(1, safeValue - (n - 1)));
+        return (
+          <span key={n} className="relative inline-block">
+            <Star className={`${starSize} text-muted-foreground/30`} />
+            <span className="absolute inset-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
+              <Star className={`${starSize} fill-yellow-400 text-yellow-400`} />
+            </span>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -257,7 +264,7 @@ function CommentItem({
                 <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
                 {c.rate != null && (
                   <span className="inline-flex items-center gap-1">
-                    <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}/5</span>
+                    <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}</span>
                     <span className="inline-flex items-center align-middle"><Stars value={c.rate} /></span>
                   </span>
                 )}
