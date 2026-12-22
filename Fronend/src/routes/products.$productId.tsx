@@ -16,11 +16,20 @@ const productQueryOptions = (slug: string, previewId?: number) =>
   queryOptions({
     queryKey: ["products", "detail", slug, previewId ?? null],
     queryFn: async () => {
-      if (!previewId) return getProduct({ data: { slug } });
       const [detail, options] = await Promise.all([
-        getManagedProduct({ data: { productId: previewId } }),
+        previewId ? getManagedProduct({ data: { productId: previewId } }) : getProduct({ data: { slug } }),
         getProductAdminOptions(),
       ]);
+      if (!previewId) {
+        const raw = detail as unknown as Product & { category?: Product["category"] | Product["category"][]; brand?: string | number | null };
+        const rawCategory = Array.isArray(raw.category) ? raw.category[0] : raw.category;
+        const brandOption = options.brands.find((item) => String(item.id) === String(raw.brand));
+        return {
+          ...raw,
+          category: rawCategory ? { ...rawCategory, name: rawCategory.name || rawCategory.title || "" } : undefined,
+          brand: brandOption?.title || (typeof raw.brand === "string" ? raw.brand : undefined),
+        } as Product;
+      }
       const variants = (detail.variants ?? []).map((variant) => ({
         id: variant.id ?? 0,
         title: variant.title,
@@ -208,7 +217,7 @@ function ProductDetailPage() {
             )}
           </div>
 
-          <h1 className="mt-4 text-2xl font-bold text-foreground md:mt-5 md:text-3xl">{product.name}</h1>
+          <h1 className="mt-8 text-2xl font-bold text-foreground md:mt-10 md:text-3xl">{product.name}</h1>
 
           {product.category && (
             <div className="mt-3 text-sm">
