@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Count, IntegerField, Max, Min, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -196,9 +197,29 @@ class ProductCommentListCreateView(APIView):
             data=request.data, context={"product": product}
         )
         serializer.is_valid(raise_exception=True)
-        comment = serializer.save(
-            product=product, user=request.user, is_approved=True
-        )
+        parent = serializer.validated_data.get("parent")
+        rate = serializer.validated_data.get("rate")
+        if rate is not None and parent is not None:
+            return Response({"detail": "امتیاز فقط برای نظر اصلی ثبت می‌شود."}, status=status.HTTP_400_BAD_REQUEST)
+        if rate is not None and not OrderItem.objects.filter(
+            product=product, order__user=request.user, order__is_paid=True
+        ).exists():
+            return Response({"detail": "فقط کاربری که این محصول را خریده است می‌تواند امتیاز بدهد."}, status=status.HTTP_403_FORBIDDEN)
+
+        with transaction.atomic():
+            previous_rating = None
+            if rate is not None:
+                previous_rating = ProductComment.objects.filter(
+                    product=product, user=request.user, parent__isnull=True,
+                    rate__isnull=False,
+                ).order_by("-create_date", "-id").first()
+            comment = serializer.save(
+                product=product, user=request.user, is_approved=True,
+                rate=None if previous_rating else rate,
+            )
+            if previous_rating:
+                previous_rating.rate = rate
+                previous_rating.save(update_fields=["rate"])
         return Response(
             ProductCommentSerializer(comment).data,
             status=status.HTTP_201_CREATED,
