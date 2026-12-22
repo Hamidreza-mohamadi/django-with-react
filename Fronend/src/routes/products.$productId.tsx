@@ -359,7 +359,7 @@ function ProductDetailPage() {
                 <tbody>
                   {product.specs.map((spec, i) => (
                     <tr key={spec.label} className={i % 2 === 0 ? "bg-muted/50" : "bg-muted/15"}>
-                      <th className="w-40 px-3 py-2.5 text-right font-medium text-muted-foreground">
+                      <th className="w-40 px-3 py-2.5 text-right font-medium text-zinc-700 dark:text-zinc-300">
                         {spec.label}:
                       </th>
                       <td className="px-3 py-2.5 text-foreground">
