@@ -19,7 +19,7 @@ export function StarRating({ rating, count, size = "sm" }: StarRatingProps) {
             <span key={i} className="relative inline-block">
               <Star className={`${starClass} text-muted-foreground/30`} />
               <span
-                className="absolute inset-0 overflow-hidden"
+                className="absolute inset-y-0 left-0 right-auto overflow-hidden"
                 style={{ width: `${fill * 100}%` }}
               >
                 <Star className={`${starClass} fill-yellow-400 text-yellow-400`} />
