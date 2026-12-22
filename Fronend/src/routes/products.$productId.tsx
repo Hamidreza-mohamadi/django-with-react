@@ -330,7 +330,7 @@ function ProductDetailPage() {
             <button
               type="button"
               onClick={scrollToSpecs}
-              className="mt-2 text-sm font-medium text-sky-500 hover:underline"
+              className="mt-3.5 text-sm font-medium text-foreground hover:underline"
             >
               مشخصات محصول
             </button>
@@ -366,7 +366,7 @@ function ProductDetailPage() {
 
             {!!product.specs?.length && (
             <div id="product-specs" className="mt-8 scroll-mt-28 lg:clear-right">
-              <h2 className="text-sm font-bold text-foreground">مشخصات</h2>
+              <h2 className="text-sm font-bold text-foreground">مشخصات محصول:</h2>
               <table className="mt-2 w-full border-collapse text-sm">
                 <tbody>
                   {product.specs.map((spec, i) => (
