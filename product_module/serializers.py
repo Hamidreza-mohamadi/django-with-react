@@ -130,6 +130,7 @@ class ProductAttributeSerializer(serializers.ModelSerializer):
 
 
 class ProductVariantSerializer(serializers.ModelSerializer):
+    title = serializers.SerializerMethodField()
     attribute_values = ProductAttributeSerializer(source="attributes", many=True, read_only=True)
     stock = serializers.IntegerField(source="inventory", read_only=True)
     regular_price = serializers.IntegerField(source="price", read_only=True)
@@ -138,6 +139,9 @@ class ProductVariantSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductVariant
         fields = ["id", "title", "sku", "price", "regular_price", "stock", "is_active", "attribute_values"]
+
+    def get_title(self, obj):
+        return obj.display_title
 
     def get_price(self, obj):
         return obj.effective_price
@@ -244,6 +248,11 @@ class ProductAdminVariantSerializer(serializers.ModelSerializer):
         model = ProductVariant
         fields = ["id", "title", "sku", "price", "inventory", "is_active", "attribute_values"]
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["title"] = instance.display_title
+        return data
+
 
 class ProductAdminDetailSerializer(serializers.ModelSerializer):
     description = serializers.CharField(required=False, allow_blank=True)
@@ -317,6 +326,9 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
             attributes = variant_data.pop("attributes", [])
             variant = ProductVariant.objects.create(product=product, **variant_data)
             variant.attributes.set(attributes)
+            if not (variant.title or "").strip() and variant.display_title:
+                variant.title = variant.display_title
+                variant.save(update_fields=["title"])
         return product
 
     def update(self, instance, validated_data):
@@ -343,6 +355,9 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
                 else:
                     variant = ProductVariant.objects.create(product=instance, **variant_data)
                 variant.attributes.set(attributes)
+                if not (variant.title or "").strip() and variant.display_title:
+                    variant.title = variant.display_title
+                    variant.save(update_fields=["title"])
                 submitted_ids.append(variant.pk)
             instance.variants.exclude(pk__in=submitted_ids).delete()
         return instance
