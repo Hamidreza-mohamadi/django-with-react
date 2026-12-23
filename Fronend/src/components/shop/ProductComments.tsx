@@ -320,17 +320,15 @@ function CommentItem({
   isReply?: boolean;
 }) {
   return (
-    <article className={isReply
-      ? "rounded-lg border border-[#eeeeee] bg-[#f5f6f7] p-4 dark:border-[#383838] dark:bg-[#202020]"
-      : "rounded-lg border border-border bg-card p-4"} dir="rtl">
+    <article className={`rounded-lg pb-6 ${isReply ? "border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800" : "border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-medium text-primary">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-medium text-primary">
             {(c.user || "ک").charAt(0).toUpperCase()}
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-sm font-medium">{c.user}</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="text-sm font-semibold">{c.user}</span>
               {!c.is_deleted && c.rate != null && (
                 <span className="inline-flex items-center gap-1">
                   <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}</span>
@@ -339,7 +337,7 @@ function CommentItem({
               )}
               {!c.is_deleted && <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>}
             </div>
-            <p className="text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
           </div>
         </div>
         {!c.is_deleted && (
@@ -348,15 +346,17 @@ function CommentItem({
           </button>
         )}
       </div>
-      <p className="mt-3 text-sm leading-relaxed">{c.text}</p>
-      {!c.is_deleted && (
-        <div className="mt-3 flex justify-start" dir="ltr">
-          <button type="button" onClick={onReply} className="flex items-center gap-1 text-xs text-primary hover:underline" dir="rtl">
-            <CornerDownLeft className="h-3 w-3" />
-            پاسخ
-          </button>
-        </div>
-      )}
+      <div className={isReply ? "mr-12 mt-3" : "mr-12 mt-3"}>
+        <p className="text-sm leading-relaxed">{c.text}</p>
+        {!c.is_deleted && (
+          <div className="mt-3 flex justify-start" dir="ltr">
+            <button type="button" onClick={onReply} className="flex items-center gap-1 text-xs text-primary hover:underline" dir="rtl">
+              <CornerDownLeft className="h-3 w-3" />
+              پاسخ
+            </button>
+          </div>
+        )}
+      </div>
     </article>
   );
 }
