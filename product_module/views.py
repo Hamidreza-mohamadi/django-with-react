@@ -182,10 +182,27 @@ class ProductCommentListCreateView(APIView):
         product = Product.objects.filter(pk=product_id, is_active=True).first()
         if product is None:
             return Response({"detail": "محصول پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
-        comments = ProductComment.objects.filter(
-            product=product, status=ProductComment.Status.APPROVED, is_deleted=False
-        ).select_related("user", "parent").order_by("create_date", "id")
-        return Response(ProductCommentSerializer(comments, many=True).data)
+        rows = list(ProductComment.objects.filter(product=product).values_list("id", "parent_id", "status", "is_deleted"))
+        parent_map = {comment_id: parent_id for comment_id, parent_id, _status, _deleted in rows}
+        status_map = {comment_id: comment_status for comment_id, _parent, comment_status, _deleted in rows}
+        deleted_map = {comment_id: is_deleted for comment_id, _parent, _status, is_deleted in rows}
+        placeholder_ids = set()
+        for comment_id, _parent, comment_status, is_deleted in rows:
+            if comment_status != ProductComment.Status.APPROVED or is_deleted:
+                continue
+            current_parent_id = parent_map.get(comment_id)
+            visited = set()
+            while current_parent_id and current_parent_id not in visited:
+                visited.add(current_parent_id)
+                if status_map.get(current_parent_id) != ProductComment.Status.APPROVED or deleted_map.get(current_parent_id, False):
+                    placeholder_ids.add(current_parent_id)
+                current_parent_id = parent_map.get(current_parent_id)
+        comments = ProductComment.objects.filter(product=product).filter(
+            Q(status=ProductComment.Status.APPROVED, is_deleted=False) | Q(id__in=placeholder_ids)
+        ).select_related("user", "parent__user").order_by("create_date", "id")
+        return Response(ProductCommentSerializer(
+            comments, many=True, context={"public_placeholder_ids": placeholder_ids}
+        ).data)
 
     def post(self, request, product_id):
         if not request.user.is_authenticated:
