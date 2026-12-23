@@ -208,7 +208,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
 class ProductCommentSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
-    text = serializers.SerializerMethodField()
+    text = serializers.CharField(required=True, allow_blank=False, max_length=500)
     is_deleted = serializers.SerializerMethodField()
     rate = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=5)
 
@@ -225,10 +225,13 @@ class ProductCommentSerializer(serializers.ModelSerializer):
             return "کاربر حذف‌شده"
         return obj.user.username
 
-    def get_text(self, obj):
-        if obj.is_deleted or (obj.status != ProductComment.Status.APPROVED and obj.pk in self.context.get("public_placeholder_ids", set())):
-            return "این دیدگاه حذف شده است"
-        return obj.text or ""
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        is_placeholder = instance.status != ProductComment.Status.APPROVED and instance.pk in self.context.get("public_placeholder_ids", set())
+        if instance.is_deleted or is_placeholder:
+            data["text"] = "این دیدگاه حذف شده است"
+            data["user"] = "کاربر حذف‌شده"
+        return data
 
     def validate_text(self, value):
         value = (value or "").strip()
