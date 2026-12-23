@@ -213,8 +213,8 @@ class ProductCommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductComment
-        fields = ["id", "product", "user", "text", "create_date", "is_approved", "parent", "rate"]
-        read_only_fields = ["id", "product", "user", "create_date", "is_approved"]
+        fields = ["id", "product", "user", "text", "create_date", "is_approved", "status", "is_deleted", "parent", "rate"]
+        read_only_fields = ["id", "product", "user", "create_date", "is_approved", "status", "is_deleted"]
 
     def validate_text(self, value):
         value = (value or "").strip()
@@ -227,9 +227,67 @@ class ProductCommentSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         parent = attrs.get("parent")
         product = self.context["product"]
-        if parent and (parent.product_id != product.id or not parent.is_approved or parent.parent_id is not None):
-            raise serializers.ValidationError({"parent": "پاسخ فقط به نظر اصلیِ تأییدشده همین محصول مجاز است."})
+        if parent and (parent.product_id != product.id or parent.status != ProductComment.Status.APPROVED or parent.is_deleted):
+            raise serializers.ValidationError({"parent": "پاسخ فقط به دیدگاه تأییدشده همین محصول مجاز است."})
         return attrs
+
+
+class ProductCommentModerationSerializer(serializers.ModelSerializer):
+    is_deleted = serializers.BooleanField(required=False)
+
+    class Meta:
+        model = ProductComment
+        fields = ("status", "is_deleted")
+
+    def validate_status(self, value):
+        if value not in (ProductComment.Status.PENDING, ProductComment.Status.APPROVED, ProductComment.Status.REJECTED):
+            raise serializers.ValidationError("وضعیت دیدگاه معتبر نیست.")
+        return value
+
+    def update(self, instance, validated_data):
+        if "status" in validated_data:
+            instance.status = validated_data["status"]
+            instance.is_approved = instance.status == ProductComment.Status.APPROVED
+        if "is_deleted" in validated_data:
+            instance.is_deleted = validated_data["is_deleted"]
+        instance.save()
+        return instance
+
+
+class ProductCommentAdminSerializer(serializers.ModelSerializer):
+    user = serializers.SerializerMethodField()
+    text = serializers.CharField(read_only=True)
+    product_title = serializers.CharField(source="product.title", read_only=True)
+    product_slug = serializers.CharField(source="product.slug", read_only=True)
+    replies = serializers.SerializerMethodField()
+    parent_user = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductComment
+        fields = ("id", "product", "product_title", "product_slug", "user", "text", "parent", "parent_user", "is_deleted", "status", "is_approved", "rate", "create_date", "replies")
+        read_only_fields = fields
+
+    def get_user(self, obj):
+        return {
+            "id": obj.user_id,
+            "username": obj.user.username,
+            "first_name": obj.user.first_name,
+            "last_name": obj.user.last_name,
+        }
+
+    def get_parent_user(self, obj):
+        if not obj.parent_id:
+            return None
+        return {
+            "id": obj.parent.user_id,
+            "username": obj.parent.user.username,
+            "first_name": obj.parent.user.first_name,
+            "last_name": obj.parent.user.last_name,
+        }
+
+    def get_replies(self, obj):
+        replies = obj.children.select_related("user", "product", "parent__user").order_by("create_date", "id")
+        return ProductCommentAdminSerializer(replies, many=True, context=self.context).data
 
 
 class ProductAdminVariantSerializer(serializers.ModelSerializer):
