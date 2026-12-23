@@ -14,8 +14,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from product_module.filters import ProductFilter
-from product_module.models import Attribute, AttributeValue, Category, Product, ProductComment, ProductGallery, ProductVisit
-from product_module.serializers import CategorySerializer, ProductSerializer, ProductAdminDetailSerializer, ProductCommentSerializer, ProductCommentAdminSerializer, ProductCommentModerationSerializer
+from product_module.models import Attribute, AttributeValue, Category, Product, ProductComment, ProductCommentReport, ProductGallery, ProductVisit
+from product_module.serializers import CategorySerializer, ProductSerializer, ProductAdminDetailSerializer, ProductCommentSerializer, ProductCommentAdminSerializer, ProductCommentModerationSerializer, ProductCommentReportCreateSerializer, ProductCommentReportAdminSerializer
 from order_module.models import OrderItem
 
 
@@ -756,3 +756,81 @@ class ProductAdminAttributeValueDeleteView(APIView):
             return Response({"detail": "این مقدار در تنوع یک یا چند محصول استفاده شده و قابل حذف نیست."}, status=status.HTTP_400_BAD_REQUEST)
         value.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProductCommentReportCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        comment = ProductComment.objects.filter(
+            pk=pk, status=ProductComment.Status.APPROVED, is_deleted=False
+        ).select_related("user").first()
+        if comment is None:
+            return Response({"detail": "دیدگاه پیدا نشد یا قابل گزارش نیست."}, status=status.HTTP_404_NOT_FOUND)
+        if comment.user_id == request.user.id:
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError("نمی‌توانید دیدگاه خودتان را گزارش کنید.")
+        if ProductCommentReport.objects.filter(comment=comment, reporter=request.user).exists():
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError("این دیدگاه را قبلاً گزارش کرده‌اید.")
+        serializer = ProductCommentReportCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        from django.db import IntegrityError, transaction
+        try:
+            with transaction.atomic():
+                report = serializer.save(comment=comment, reporter=request.user)
+        except IntegrityError:
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError("این دیدگاه را قبلاً گزارش کرده‌اید.")
+        return Response({"id": report.id, "detail": "گزارش شما ثبت شد و برای بررسی ارسال شد."}, status=status.HTTP_201_CREATED)
+
+
+class ProductCommentReportListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_product_admin(request.user)
+        reports = ProductCommentReport.objects.select_related(
+            "comment__product", "comment__user", "reporter"
+        ).order_by("-created_at", "-id")
+        selected_status = request.query_params.get("status", "pending")
+        if selected_status in ProductCommentReport.Status.values:
+            reports = reports.filter(status=selected_status)
+        elif selected_status != "all":
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"status": "وضعیت گزارش معتبر نیست."})
+        search = request.query_params.get("search", "").strip()
+        if search:
+            reports = reports.filter(
+                Q(reason__icontains=search)
+                | Q(comment__text__icontains=search)
+                | Q(reporter__username__icontains=search)
+                | Q(comment__product__title__icontains=search)
+            )
+        paginator = ProductAdminListPagination()
+        paginator.page_size = 20
+        page = paginator.paginate_queryset(reports, request, view=self)
+        return paginator.get_paginated_response(ProductCommentReportAdminSerializer(page, many=True).data)
+
+
+class ProductCommentReportDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        _require_product_admin(request.user)
+        report = ProductCommentReport.objects.filter(pk=pk).first()
+        if report is None:
+            return Response({"detail": "گزارش پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        selected_status = request.data.get("status")
+        if selected_status not in (
+            ProductCommentReport.Status.REVIEWED,
+            ProductCommentReport.Status.DISMISSED,
+            ProductCommentReport.Status.PENDING,
+        ):
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"status": "وضعیت گزارش معتبر نیست."})
+        report.status = selected_status
+        report.reviewed_by = request.user if selected_status != ProductCommentReport.Status.PENDING else None
+        report.reviewed_at = timezone.now() if selected_status != ProductCommentReport.Status.PENDING else None
+        report.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+        return Response(ProductCommentReportAdminSerializer(report).data)
