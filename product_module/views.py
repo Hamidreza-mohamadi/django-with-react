@@ -348,7 +348,7 @@ class ProductAdminCommentsView(APIView):
         reply_queryset = ProductComment.objects.select_related("user", "product", "parent__user")
         if selected_status in ProductComment.Status.values:
             reply_queryset = reply_queryset.filter(is_deleted=False)
-        roots = ProductComment.objects.filter(product__is_active=True, parent__isnull=True, id__in=root_ids)
+        roots = ProductComment.objects.filter(parent__isnull=True, id__in=root_ids)
         if selected_status in ProductComment.Status.values:
             roots = roots.filter(is_deleted=False)
         roots = roots.select_related("product", "user").prefetch_related(
