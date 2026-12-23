@@ -12,9 +12,9 @@ import type { ManagedProductComment } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/_authenticated/admin-product-comments")({
   validateSearch: (search: Record<string, unknown>) => ({
-    product: typeof search.article === "string" && /^\\d+$/.test(search.product)
+    product: typeof search.product === "string" && /^\\d+$/.test(search.product)
       ? Number(search.product)
-      : typeof search.article === "number" && Number.isInteger(search.product) ? search.article : undefined,
+      : typeof search.product === "number" && Number.isInteger(search.product) ? search.product : undefined,
   }),
   component: AdminProductCommentsPage,
 });
@@ -37,7 +37,7 @@ function AdminProductCommentsPage() {
   const [expandedReplies, setExpandedReplies] = useState<Set<number>>(() => new Set());
 
   const commentsQuery = useQuery({
-    queryKey: ["cms", "comments", { product, statusFilter, search, page }],
+    queryKey: ["cms", "product-comments", { product, statusFilter, search, page }],
     queryFn: () => getManagedProductComments({
       data: { product, status: statusFilter, search: search.trim(), page, page_size: 20 },
     }),
@@ -45,7 +45,7 @@ function AdminProductCommentsPage() {
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["cms", "product-comments"] });
-    queryClient.invalidateQueries({ queryKey: ["cms", "comment-reports"] });
+    
   };
   const statusMutation = useMutation({
     mutationFn: ({ commentId, status, is_deleted }: { commentId: number; status?: "pending" | "approved" | "rejected"; is_deleted?: boolean }) =>
@@ -53,8 +53,8 @@ function AdminProductCommentsPage() {
     onSuccess: refresh,
   });
   const deleteMutation = useMutation({
-    mutationFn: ({ commentId, cascade }: { commentId: number; cascade?: boolean }) =>
-      deleteManagedProductComment({ data: { commentId, cascade } }),
+    mutationFn: ({ commentId }: { commentId: number }) =>
+      deleteManagedProductComment({ data: { commentId } }),
     onSuccess: refresh,
   });
 
@@ -212,7 +212,7 @@ function AdminProductCommentsPage() {
               {product ? `دیدگاه‌های محصول با شناسه #${product}` : "مدیریت و بررسی دیدگاه‌های تمام محصول‌ها"}
             </p>
           </div>
-          {article && <a href="/admin-product-comments" className="text-sm text-primary hover:underline">نمایش همه محصول‌ها</a>}
+          {product && <a href="/admin-product-comments" className="text-sm text-primary hover:underline">نمایش همه محصولات</a>}
         </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
