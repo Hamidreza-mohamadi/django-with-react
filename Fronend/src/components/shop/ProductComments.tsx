@@ -1,6 +1,6 @@
 import { useSuspenseQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 import { MessageCircle, Star, CornerDownLeft, Flag, MoreVertical } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getProductComments, createProductComment, reportProductComment } from "@/lib/shop/api";
 import { Button } from "@/components/ui/button";
 import type { ProductComment } from "@/lib/shop/types";
@@ -308,7 +308,19 @@ function CommentItem({
   isAuthenticated: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutsideClick = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handleOutsideClick);
+    return () => document.removeEventListener("pointerdown", handleOutsideClick);
+  }, [menuOpen]);
   const [reportReason, setReportReason] = useState("");
   const [reportError, setReportError] = useState("");
   const [reportSuccess, setReportSuccess] = useState("");
@@ -353,7 +365,7 @@ function CommentItem({
           </div>
         </div>
         {!c.is_deleted && (
-          <div className="relative shrink-0">
+          <div ref={menuRef} className="relative shrink-0">
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
