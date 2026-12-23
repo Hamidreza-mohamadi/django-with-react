@@ -27,7 +27,6 @@ export function ProductComments({ productId }: { productId: number }) {
   const approvedComments = comments.filter((comment) => comment.is_approved || comment.is_deleted);
   const visibleApprovedCount = approvedComments.filter((comment) => comment.is_approved && !comment.is_deleted).length;
   const topLevel = approvedComments.filter((c) => !c.parent);
-  const repliesOf = (id: number) => approvedComments.filter((c) => c.parent === id);
   const ratedComments = approvedComments.filter((c) => !c.is_deleted && c.is_approved && !c.parent && c.rate != null && Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
   const totalRatings = ratedComments.length;
   const avgRate =
