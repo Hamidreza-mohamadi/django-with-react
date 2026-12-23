@@ -158,6 +158,7 @@ class ProductSerializer(serializers.ModelSerializer):
     views = serializers.IntegerField(read_only=True)
     sales_count = serializers.IntegerField(read_only=True)
     variants = ProductVariantSerializer(many=True, read_only=True)
+    product_attributes = serializers.SerializerMethodField()
     gallery_images = serializers.SerializerMethodField()
     images = serializers.SerializerMethodField()
 
@@ -167,6 +168,9 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_description(self, obj):
         return sanitize_product_description(obj.description)
+
+    def get_product_attributes(self, obj):
+        return [{"id": attribute.id, "title": attribute.title} for attribute in obj.attributes.all()]
 
     def get_gallery_images(self, obj):
         request = self.context.get("request")
