@@ -60,6 +60,7 @@ const productQueryOptions = (slug: string, previewId?: number) =>
           category,
           brand: brandOption?.title || (typeof raw.brand === "string" ? raw.brand : undefined),
           specs: specs.length ? specs : raw.specs,
+          attribute_names: (raw.product_attributes ?? []).map((attribute: { title: string }) => attribute.title),
         } as Product;
       }
       const variants = (detail.variants ?? []).map((variant) => ({
@@ -122,6 +123,9 @@ const productQueryOptions = (slug: string, previewId?: number) =>
         reviews_count: 0,
         variants,
         specs,
+        attribute_names: (detail.product_attribute_ids ?? [])
+          .map((id) => options.attributes.find((attribute) => attribute.id === id)?.title)
+          .filter((title): title is string => Boolean(title)),
         created_at: detail.created_date,
       } as unknown as Product;
     },
@@ -194,6 +198,14 @@ function ProductDetailPage() {
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const availableVariants = (product.variants ?? []).filter((variant) => variant.is_active);
   const selectedVariant = availableVariants.find((variant) => variant.id === selectedVariantId) ?? availableVariants.find((variant) => variant.stock > 0) ?? availableVariants[0];
+  const selectedVariantSpecs = selectedVariant
+    ? (product.attribute_names?.length
+        ? product.attribute_names.map((label) => ({
+            label,
+            value: selectedVariant.attribute_values.find((item) => item.title === label)?.value?.trim() || "—",
+          }))
+        : selectedVariant.attribute_values.map((item) => ({ label: item.title, value: item.value?.trim() || "—" })))
+    : product.specs ?? [];
   const displayPrice = selectedVariant?.price ?? product.price;
   const comparePrice = selectedVariant && selectedVariant.regular_price > displayPrice
     ? selectedVariant.regular_price
@@ -326,7 +338,7 @@ function ProductDetailPage() {
 
             <StarRating rating={rating} size="md" />
           </div>
-          {!!product.specs?.length && (
+          {!!selectedVariantSpecs.length && (
             <button
               type="button"
               onClick={scrollToSpecs}
@@ -364,12 +376,12 @@ function ProductDetailPage() {
             <div className="product-rich-description prose prose-sm mt-2 max-w-none text-muted-foreground [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_li]:my-1 [&_a]:text-primary [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:bg-muted [&_th]:p-2 [&_td]:border [&_td]:border-border [&_td]:p-2 [&_blockquote]:border-r-4 [&_blockquote]:border-primary [&_blockquote]:bg-muted/50 [&_blockquote]:px-4 [&_blockquote]:py-2" dangerouslySetInnerHTML={{ __html: product.description || "" }} />
           </div>
 
-            {!!product.specs?.length && (
+            {!!selectedVariantSpecs.length && (
             <div id="product-specs" className="mt-8 scroll-mt-28 lg:clear-right">
               <h2 className="text-sm font-bold text-foreground">مشخصات محصول:</h2>
               <table className="mt-2 w-full border-collapse text-sm">
                 <tbody>
-                  {product.specs.map((spec, i) => (
+                  {selectedVariantSpecs.map((spec, i) => (
                     <tr key={spec.label} className={i % 2 === 0 ? "bg-muted/50" : "bg-muted/15"}>
                       <th className="w-40 px-3 py-2.5 text-right font-medium text-zinc-700 dark:text-zinc-300">
                         {spec.label}:
