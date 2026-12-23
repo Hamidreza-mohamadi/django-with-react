@@ -70,7 +70,7 @@ export function ProductComments({ productId }: { productId: number }) {
   };
 
   return (
-    <section className="mt-16 border-t border-border pt-12" dir="rtl">
+    <section id="comments" className="mt-16 border-t border-border pt-12" dir="rtl">
       <div className="mb-8 flex items-center gap-2 text-xl font-bold">
         <MessageCircle className="h-5 w-5" />
         <h2>نظرات و امتیازها ({visibleApprovedCount})</h2>
