@@ -1137,6 +1137,43 @@ export const deleteManagedProductGalleryImage = createServerFn({ method: "POST" 
   });
 
 
+export interface ManagedProductCommentReport {
+  id: number;
+  comment: number;
+  comment_text: string;
+  comment_status: "pending" | "approved" | "rejected";
+  comment_is_deleted: boolean;
+  comment_user: string;
+  product_title: string;
+  product_slug: string;
+  reporter: { id: number; username: string; first_name?: string; last_name?: string };
+  reason: string;
+  status: "pending" | "reviewed" | "dismissed";
+  created_at: string;
+  reviewed_at: string | null;
+}
+export interface ManagedProductCommentReportsPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ManagedProductCommentReport[];
+}
+export const reportProductComment = createServerFn({ method: "POST" })
+  .validator((data: { commentId: number; reason?: string }) => data)
+  .handler(async ({ data }) => djangoFetch<{ id: number; detail: string }>(`/products/comments/${data.commentId}/report/`, { method: "POST", body: JSON.stringify({ reason: data.reason ?? "" }) }));
+export const getProductCommentReports = createServerFn({ method: "GET" })
+  .validator((data: { page?: number; status?: "pending" | "reviewed" | "dismissed" | "all"; search?: string }) => data)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams();
+    if (data.page) params.set("page", String(data.page));
+    if (data.status) params.set("status", data.status);
+    if (data.search) params.set("search", data.search);
+    return djangoFetch<ManagedProductCommentReportsPage>(`/products/manage/comment-reports/?${params.toString()}`);
+  });
+export const updateProductCommentReport = createServerFn({ method: "POST" })
+  .validator((data: { reportId: number; status: "pending" | "reviewed" | "dismissed" }) => data)
+  .handler(async ({ data }) => djangoFetch<ManagedProductCommentReport>(`/products/manage/comment-reports/${data.reportId}/`, { method: "PATCH", body: JSON.stringify({ status: data.status }) }));
+
 export interface ManagedProductComment {
   id: number;
   product: number;
