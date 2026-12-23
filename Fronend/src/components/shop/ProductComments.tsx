@@ -24,7 +24,7 @@ export function ProductComments({ productId }: { productId: number }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const approvedComments = comments.filter((comment) => comment.is_approved);
+  const approvedComments = comments.filter((comment) => comment.is_approved && !comment.is_deleted);
   const topLevel = approvedComments.filter((c) => !c.parent);
   const repliesOf = (id: number) => approvedComments.filter((c) => c.parent === id);
   const ratedComments = approvedComments.filter((c) => !c.parent && c.rate != null && Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
@@ -60,6 +60,24 @@ export function ProductComments({ productId }: { productId: number }) {
 
   const formatDate = (d: string) =>
     new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(d));
+
+  const renderCommentTree = (comment: ProductComment, isReply = false): React.ReactNode => (
+    <div key={comment.id} className={isReply ? "mr-8 space-y-3 border-r-2 border-border pr-4" : "space-y-3"}>
+      <CommentItem
+        c={comment}
+        isReply={isReply}
+        formatDate={formatDate}
+        onReply={() => {
+          setReplyTo(comment.id);
+          requestAnimationFrame(() => {
+            commentInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            commentInputRef.current?.focus({ preventScroll: true });
+          });
+        }}
+      />
+      {repliesOf(comment.id).map((reply) => renderCommentTree(reply, true))}
+    </div>
+  );
 
   return (
     <section className="mt-16 border-t border-border pt-12" dir="rtl">
@@ -196,24 +214,7 @@ export function ProductComments({ productId }: { productId: number }) {
         {topLevel.length === 0 ? (
           <p className="text-sm text-muted-foreground">هنوز نظری ثبت نشده.</p>
         ) : (
-          topLevel.map((c) => (
-            <div key={c.id} className="space-y-3">
-              <CommentItem c={c} onReply={() => {
-                  setReplyTo(c.id);
-                  requestAnimationFrame(() => {
-                    commentInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                    commentInputRef.current?.focus({ preventScroll: true });
-                  });
-                }} formatDate={formatDate} />
-              {repliesOf(c.id).length > 0 && (
-                <div className="mr-8 space-y-3 border-r-2 border-border pr-4">
-                  {repliesOf(c.id).map((r) => (
-                    <CommentItem key={r.id} c={r} onReply={() => setReplyTo(c.id)} formatDate={formatDate} isReply />
-                  ))}
-                </div>
-              )}
-            </div>
-          ))
+          topLevel.map((comment) => renderCommentTree(comment, false))
         )}
       </div>
     </section>
