@@ -313,13 +313,23 @@ function CommentItem({
 
   useEffect(() => {
     if (!menuOpen) return;
-    const handleOutsideClick = (event: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+    const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
+      const target = event.target;
+      if (target instanceof Node && menuRef.current && !menuRef.current.contains(target)) {
         setMenuOpen(false);
       }
     };
-    document.addEventListener("pointerdown", handleOutsideClick);
-    return () => document.removeEventListener("pointerdown", handleOutsideClick);
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("click", handleOutsideClick, true);
+    document.addEventListener("touchstart", handleOutsideClick, true);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("click", handleOutsideClick, true);
+      document.removeEventListener("touchstart", handleOutsideClick, true);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, [menuOpen]);
   const [reportReason, setReportReason] = useState("");
   const [reportError, setReportError] = useState("");
