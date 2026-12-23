@@ -222,6 +222,8 @@ export interface ProductComment {
   text: string;
   create_date: string;
   is_approved: boolean;
+  status?: "pending" | "approved" | "rejected";
+  is_deleted?: boolean;
   parent?: number | null;
   rate: number | null;
   replies?: ProductComment[];
