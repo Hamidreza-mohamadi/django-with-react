@@ -130,8 +130,8 @@ admin.site.register(models.ProductGallery)
 
 @admin.register(models.ProductComment)
 class ProductCommentAdmin(admin.ModelAdmin):
-    list_display = ("id", "product", "user", "rate", "is_approved", "create_date")
-    list_filter = ("is_approved", "rate", "create_date")
+    list_display = ("id", "product", "user", "rate", "status", "is_deleted", "create_date")
+    list_filter = ("status", "is_deleted", "rate", "create_date")
     search_fields = ("text", "user__username", "product__title")
     autocomplete_fields = ("product", "user", "parent")
     readonly_fields = ("create_date",)
