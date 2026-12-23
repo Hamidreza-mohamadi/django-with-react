@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Clock3, MessageSquare, RotateCcw, Search, Trash2, X, ChevronDown, ChevronUp } from "lucide-react";
@@ -148,12 +148,12 @@ function AdminProductCommentsPage() {
     <article key={comment.id} className={`rounded-xl border border-border bg-card p-4 ${isReply ? "bg-muted/30" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <Link to="/users/$username" params={{ username: comment.user.username }} aria-label={`مشاهده پروفایل ${comment.user.username}`} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-semibold text-primary hover:ring-2 hover:ring-primary/40">
+          <span aria-label={`کاربر ${comment.user.username}`} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-semibold text-primary">
             {(comment.user.first_name || comment.user.username || "ک").charAt(0).toUpperCase()}
-          </Link>
+          </span>
           <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/users/$username" params={{ username: comment.user.username }} className="text-sm font-semibold hover:text-primary">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</Link>
+            <strong className="text-sm font-semibold">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</strong>
             {comment.is_deleted && <span className="rounded-full bg-destructive/10 px-2 py-1 text-[11px] font-medium text-destructive">این کامنت حذف شده است</span>}
             <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
               {statusLabels[comment.status]}
