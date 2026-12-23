@@ -1,7 +1,7 @@
 import { useSuspenseQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
-import { MessageCircle, Star, CornerDownLeft, MoreVertical } from "lucide-react";
+import { MessageCircle, Star, CornerDownLeft, Flag } from "lucide-react";
 import { useRef, useState } from "react";
-import { getProductComments, createProductComment } from "@/lib/shop/api";
+import { getProductComments, createProductComment, reportProductComment } from "@/lib/shop/api";
 import { Button } from "@/components/ui/button";
 import type { ProductComment } from "@/lib/shop/types";
 import { useAuth } from "@/hooks/use-auth";
@@ -211,6 +211,7 @@ export function ProductComments({ productId }: { productId: number }) {
               comments={approvedComments}
               formatDate={formatDate}
               onReply={handleReply}
+              isAuthenticated={isAuthenticated}
             />
           ))
         )}
@@ -265,11 +266,13 @@ function ProductCommentThread({
   comments,
   formatDate,
   onReply,
+  isAuthenticated,
 }: {
   comment: ProductComment;
   comments: ProductComment[];
   formatDate: (d: string) => string;
   onReply: (id: number) => void;
+  isAuthenticated: boolean;
 }) {
   const replies = flattenProductCommentReplies(comment, comments);
   const [expanded, setExpanded] = useState(false);
@@ -278,7 +281,7 @@ function ProductCommentThread({
 
   return (
     <div className="space-y-3">
-      <CommentItem c={comment} onReply={() => onReply(comment.id)} formatDate={formatDate} />
+      <CommentItem c={comment} onReply={() => onReply(comment.id)} formatDate={formatDate} isAuthenticated={isAuthenticated} />
       {replies.length > 0 && (
         <div className="mr-8">
           {!expanded ? (
@@ -288,7 +291,7 @@ function ProductCommentThread({
           ) : (
             <div className="space-y-3">
               {visibleReplies.map((reply) => (
-                <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} formatDate={formatDate} isReply />
+                <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} formatDate={formatDate} isReply isAuthenticated={isAuthenticated} />
               ))}
               <div className="flex flex-wrap items-center gap-4">
                 {visibleCount < replies.length && (
@@ -313,12 +316,37 @@ function CommentItem({
   onReply,
   formatDate,
   isReply,
+  isAuthenticated,
 }: {
   c: ProductComment;
   onReply: () => void;
   formatDate: (d: string) => string;
   isReply?: boolean;
+  isAuthenticated: boolean;
 }) {
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [reportSuccess, setReportSuccess] = useState("");
+  const [reporting, setReporting] = useState(false);
+
+  const submitReport = async () => {
+    if (!isAuthenticated || reporting) return;
+    setReporting(true);
+    setReportError("");
+    setReportSuccess("");
+    try {
+      const result = await reportProductComment({ data: { commentId: c.id, reason: reportReason.trim() } });
+      setReportSuccess(result.detail || "گزارش شما ثبت شد و برای بررسی ارسال شد.");
+      setReportOpen(false);
+      setReportReason("");
+    } catch (error) {
+      setReportError(error instanceof Error ? error.message : "ثبت گزارش انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setReporting(false);
+    }
+  };
+
   return (
     <article className={`bg-background pb-6 ${isReply ? "mr-auto w-[85%] border-b border-border pb-4" : "w-full border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-3">
@@ -341,8 +369,8 @@ function CommentItem({
           </div>
         </div>
         {!c.is_deleted && (
-          <button type="button" aria-label="گزینه‌های دیدگاه" title="گزینه‌های دیدگاه" className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-            <MoreVertical className="h-4 w-4" />
+          <button type="button" onClick={() => { setReportOpen((open) => !open); setReportError(isAuthenticated ? "" : "برای گزارش دیدگاه ابتدا وارد حساب کاربری شوید."); }} aria-label="گزارش دیدگاه" title="گزارش دیدگاه" className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Flag className="h-4 w-4" /> گزارش
           </button>
         )}
       </div>
@@ -357,6 +385,27 @@ function CommentItem({
           </div>
         )}
       </div>
+      {reportSuccess && <p role="status" className="mr-12 mt-2 text-xs text-green-700 dark:text-green-400">{reportSuccess}</p>}
+      {reportOpen && (
+        <div className="mr-12 mt-3 max-w-xl rounded-lg border border-border bg-muted/30 p-3">
+          <label className="mb-2 block text-xs font-medium" htmlFor={`product-comment-report-${c.id}`}>دلیل گزارش (اختیاری)</label>
+          <textarea
+            id={`product-comment-report-${c.id}`}
+            value={reportReason}
+            onChange={(event) => setReportReason(event.target.value)}
+            maxLength={1000}
+            rows={2}
+            placeholder="توضیح دهید چرا این دیدگاه را گزارش می‌کنید..."
+            className="w-full rounded-md border border-input bg-background p-2 text-sm outline-none focus:ring-1 focus:ring-ring"
+            disabled={!isAuthenticated || reporting}
+          />
+          {reportError && <p role="alert" className="mt-2 text-xs text-destructive">{reportError}</p>}
+          <div className="mt-2 flex justify-end gap-2">
+            <Button type="button" size="sm" variant="ghost" onClick={() => { setReportOpen(false); setReportError(""); }}>انصراف</Button>
+            {isAuthenticated && <Button type="button" size="sm" onClick={submitReport} disabled={reporting}>{reporting ? "در حال ارسال..." : "ارسال گزارش"}</Button>}
+          </div>
+        </div>
+      )}
     </article>
   );
 }
