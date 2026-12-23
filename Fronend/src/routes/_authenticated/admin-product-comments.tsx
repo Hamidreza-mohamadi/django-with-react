@@ -12,7 +12,7 @@ import type { ManagedProductComment } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/_authenticated/admin-product-comments")({
   validateSearch: (search: Record<string, unknown>) => ({
-    product: typeof search.product === "string" && /^\\d+$/.test(search.product)
+    product: typeof search.product === "string" && /^\d+$/.test(search.product)
       ? Number(search.product)
       : typeof search.product === "number" && Number.isInteger(search.product) ? search.product : undefined,
   }),
@@ -33,13 +33,14 @@ function AdminProductCommentsPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected" | "deleted">("all");
   const [search, setSearch] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState(product ? String(product) : "");
   const [page, setPage] = useState(1);
   const [expandedReplies, setExpandedReplies] = useState<Set<number>>(() => new Set());
 
   const commentsQuery = useQuery({
-    queryKey: ["cms", "product-comments", { product, statusFilter, search, page }],
+    queryKey: ["cms", "product-comments", { product, selectedProduct, statusFilter, search, page }],
     queryFn: () => getManagedProductComments({
-      data: { product, status: statusFilter, search: search.trim(), page, page_size: 20 },
+      data: { product: selectedProduct ? Number(selectedProduct) : product, status: statusFilter, search: search.trim(), page, page_size: 20 },
     }),
   });
 
@@ -76,7 +77,7 @@ function AdminProductCommentsPage() {
     const hasReplies = flattenReplies(comment).length > 0;
     const message = hasReplies
       ? "این دیدگاه حذف می‌شود، اما پاسخ‌ها باقی می‌مانند و به‌جای متن و مشخصات نویسنده عبارت «این دیدگاه حذف شده است» نمایش داده می‌شود. ادامه می‌دهید؟"
-      : "این دیدگاه برای همیشه حذف شود؟";
+      : "این دیدگاه به حالت حذف‌شده منتقل شود؟";
     if (!window.confirm(message)) return;
     deleteMutation.mutate({ commentId: comment.id });
   };
@@ -157,6 +158,7 @@ function AdminProductCommentsPage() {
             <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
               {statusLabels[comment.status]}
             </span>
+            {comment.rate != null && <span className="rounded-full bg-amber-100 px-2 py-1 text-[11px] font-medium text-amber-800">امتیاز {comment.rate} از ۵</span>}
             {productInfo && (
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span>محصول: <strong className="text-foreground">{productInfo.title}</strong></span>
@@ -237,6 +239,10 @@ function AdminProductCommentsPage() {
             <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="جست‌وجو در متن، نام کاربر یا نام محصول" className="w-full rounded-md border border-input bg-background py-2 pr-9 pl-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
           </div>
+          <select value={selectedProduct} onChange={(event) => { setSelectedProduct(event.target.value); setPage(1); }} className="rounded-md border border-input bg-background px-3 py-2 text-sm md:w-64">
+            <option value="">همه محصولات</option>
+            {data?.products.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
           <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as typeof statusFilter); setPage(1); }} className="rounded-md border border-input bg-background px-3 py-2 text-sm">
             <option value="all">همه وضعیت‌ها</option>
             <option value="pending">در انتظار تأیید</option>
