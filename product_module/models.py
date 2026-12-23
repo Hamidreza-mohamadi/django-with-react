@@ -255,15 +255,30 @@ class ProductComment(models.Model):
     user = models.ForeignKey(User, verbose_name='کاربر', on_delete=models.CASCADE)
     text = models.TextField(max_length=500, verbose_name="متن کامنت", blank=True, null=True)
     create_date = models.DateTimeField(auto_now_add=True, verbose_name="تاریخ ارسال کامنت")
+    class Status(models.TextChoices):
+        PENDING = "pending", "در انتظار تأیید"
+        APPROVED = "approved", "تأییدشده"
+        REJECTED = "rejected", "ردشده"
+
     is_approved = models.BooleanField(default=True, verbose_name='مورد تایید')
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True, verbose_name="وضعیت")
+    is_deleted = models.BooleanField(default=False, db_index=True, verbose_name="دیدگاه حذف‌شده")
     parent = models.ForeignKey('ProductComment', verbose_name='کامنت والد', null=True, blank=True,
                                related_name='children', on_delete=models.CASCADE)
     rate = models.IntegerField(verbose_name='نمره به محصول', null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        if self.status:
+            self.is_approved = self.status == self.Status.APPROVED
+        else:
+            self.status = self.Status.APPROVED if self.is_approved else self.Status.PENDING
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.user.username
 
     class Meta:
+        ordering = ["create_date", "id"]
         verbose_name = "کامنت"
         verbose_name_plural = "کامنت ها"
 
