@@ -228,6 +228,334 @@ export interface FileRoutesByFullPath {
   '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
   '/admin-comments': typeof AuthenticatedAdminCommentsRoute
   '/admin-product-comments': typeof AuthenticatedAdminProductCommentsRoute
+  '/admin-product-comments': typeof AuthenticatedAdminProductCommentsRoute
+  '/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
+  '/admin-users': typeof AuthenticatedAdminUsersRoute
+  '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
+  '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
+  '/products/$productId': typeof ProductsProductIdRoute
+  '/articles/': typeof ArticlesIndexRoute
+  '/products/': typeof ProductsIndexRoute
+  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/cart': typeof CartRoute
+  '/contact': typeof ContactRoute
+  '/favorites': typeof FavoritesRoute
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
+  '/register': typeof RegisterRoute
+  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/checkout': typeof AuthenticatedCheckoutRoute
+  '/orders': typeof AuthenticatedOrdersRoute
+  '/admin-articles': typeof AuthenticatedAdminArticlesRoute
+  '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
+  '/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/admin-product-comments': typeof AuthenticatedAdminProductCommentsRoute
+  '/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
+  '/admin-users': typeof AuthenticatedAdminUsersRoute
+  '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
+  '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
+  '/admin-attributes': typeof AuthenticatedAdminAttributesRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
+  '/products/$productId': typeof ProductsProductIdRoute
+  '/articles': typeof ArticlesIndexRoute
+  '/products': typeof ProductsIndexRoute
+  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/about': typeof AboutRoute
+  '/articles': typeof ArticlesRouteWithChildren
+  '/cart': typeof CartRoute
+  '/contact': typeof ContactRoute
+  '/favorites': typeof FavoritesRoute
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
+  '/products': typeof ProductsRouteWithChildren
+  '/register': typeof RegisterRoute
+  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
+  '/_authenticated/orders': typeof AuthenticatedOrdersRoute
+  '/_authenticated/admin-articles': typeof AuthenticatedAdminArticlesRoute
+  '/_authenticated/admin-product-editor/$productId': typeof AuthenticatedAdminProductEditorProductIdRoute
+  '/_authenticated/admin-products': typeof AuthenticatedAdminProductsRoute
+  '/_authenticated/admin-category-manager': typeof AuthenticatedAdminCategoryManagerRoute
+  '/_authenticated/admin-attributes': typeof AuthenticatedAdminAttributesRoute
+  '/_authenticated/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
+  '/_authenticated/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/_authenticated/admin-product-comments': typeof AuthenticatedAdminProductCommentsRoute
+  '/_authenticated/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
+  '/_authenticated/admin-users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
+  '/_authenticated/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
+  '/products/$productId': typeof ProductsProductIdRoute
+  '/articles/': typeof ArticlesIndexRoute
+  '/products/': typeof ProductsIndexRoute
+  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/articles'
+    | '/cart'
+    | '/contact'
+    | '/favorites'
+    | '/login'
+    | '/mcp'
+    | '/products'
+    | '/register'
+    | '/.mcp/list-tools'
+    | '/.well-known/oauth-protected-resource'
+    | '/checkout'
+    | '/orders'
+    | '/admin-articles'
+    | '/admin-product-editor/$productId'
+    | '/admin-products'
+    | '/admin-category-manager'
+    | '/admin-attributes'
+    | '/admin-taxonomies'
+/* eslint-disable */
+
+// @ts-nocheck
+
+// noinspection JSUnusedGlobalSymbols
+
+// This file was automatically generated by TanStack Router.
+// You should NOT make any changes in this file as it will be overwritten.
+// Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
+
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as ArticlesRouteImport } from './routes/articles'
+import { Route as CartRouteImport } from './routes/cart'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FavoritesRouteImport } from './routes/favorites'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as McpRouteImport } from './routes/mcp'
+import { Route as ProductsRouteImport } from './routes/products'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated/checkout'
+import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
+import { Route as AuthenticatedAdminArticlesRouteImport } from './routes/_authenticated/admin-articles'
+import { Route as AuthenticatedAdminProductEditorProductIdRouteImport } from './routes/_authenticated/admin-product-editor.$productId'
+import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin-products'
+import { Route as AuthenticatedAdminCategoryManagerRouteImport } from './routes/_authenticated/admin-category-manager'
+import { Route as AuthenticatedAdminAttributesRouteImport } from './routes/_authenticated/admin-attributes'
+import { Route as AuthenticatedAdminTaxonomiesRouteImport } from './routes/_authenticated/admin-taxonomies'
+import { Route as AuthenticatedAdminCommentsRouteImport } from './routes/_authenticated/admin-comments'
+import { Route as AuthenticatedAdminProductCommentsRouteImport } from './routes/_authenticated/admin-product-comments'
+import { Route as AuthenticatedAdminCommentReportsRouteImport } from './routes/_authenticated/admin-comment-reports'
+import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin-users'
+import { Route as AuthenticatedAdminUsersUserIdRouteImport } from './routes/_authenticated/admin-users.$userId'
+import { Route as AuthenticatedAdminArticleEditorArticleIdRouteImport } from './routes/_authenticated/admin-article-editor.$articleId'
+import { Route as ArticlesIndexRouteImport } from './routes/articles.index'
+import { Route as ArticlesSlugRouteImport } from './routes/articles.$slug'
+import { Route as ProductsIndexRouteImport } from './routes/products.index'
+import { Route as ProductsProductIdRouteImport } from './routes/products.$productId'
+import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticlesRoute = ArticlesRouteImport.update({
+  id: '/articles',
+  path: '/articles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FavoritesRoute = FavoritesRouteImport.update({
+  id: '/favorites',
+  path: '/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductsRoute = ProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Char91DotmcpChar93ListToolsRoute =
+  Char91DotmcpChar93ListToolsRouteImport.update({
+    id: '/.mcp/list-tools',
+    path: '/.mcp/list-tools',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedCheckoutRoute = AuthenticatedCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedOrdersRoute = AuthenticatedOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminArticlesRoute = AuthenticatedAdminArticlesRouteImport.update({
+  id: '/admin-articles',
+  path: '/admin-articles',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminProductEditorProductIdRoute = AuthenticatedAdminProductEditorProductIdRouteImport.update({
+  id: '/admin-product-editor/$productId',
+  path: '/admin-product-editor/$productId',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminProductsRoute = AuthenticatedAdminProductsRouteImport.update({
+  id: '/admin-products',
+  path: '/admin-products',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminCategoryManagerRoute = AuthenticatedAdminCategoryManagerRouteImport.update({
+  id: '/admin-category-manager',
+  path: '/admin-category-manager',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminAttributesRoute = AuthenticatedAdminAttributesRouteImport.update({
+  id: '/admin-attributes',
+  path: '/admin-attributes',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminCommentsRoute = AuthenticatedAdminCommentsRouteImport.update({
+  id: '/admin-comments',
+  path: '/admin-comments',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminProductCommentsRoute = AuthenticatedAdminProductCommentsRouteImport.update({
+  id: '/admin-product-comments',
+  path: '/admin-product-comments',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminCommentReportsRoute = AuthenticatedAdminCommentReportsRouteImport.update({
+  id: '/admin-comment-reports',
+  path: '/admin-comment-reports',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
+  id: '/admin-users',
+  path: '/admin-users',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminUsersUserIdRoute = AuthenticatedAdminUsersUserIdRouteImport.update({
+  id: '/admin-users/$userId',
+  path: '/admin-users/$userId',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminTaxonomiesRoute = AuthenticatedAdminTaxonomiesRouteImport.update({
+  id: '/admin-taxonomies',
+  path: '/admin-taxonomies',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminArticleEditorArticleIdRoute = AuthenticatedAdminArticleEditorArticleIdRouteImport.update({
+  id: '/admin-article-editor/$articleId',
+  path: '/admin-article-editor/$articleId',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ArticlesRoute,
+} as any)
+const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ArticlesRoute,
+} as any)
+const ProductsIndexRoute = ProductsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProductsRoute,
+} as any)
+const ProductsProductIdRoute = ProductsProductIdRouteImport.update({
+  id: '/$productId',
+  path: '/$productId',
+  getParentRoute: () => ProductsRoute,
+} as any)
+const Char91DotmcpChar93InvokeToolToolRoute =
+  Char91DotmcpChar93InvokeToolToolRouteImport.update({
+    id: '/.mcp/invoke-tool/$tool',
+    path: '/.mcp/invoke-tool/$tool',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/articles': typeof ArticlesRouteWithChildren
+  '/cart': typeof CartRoute
+  '/contact': typeof ContactRoute
+  '/favorites': typeof FavoritesRoute
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
+  '/products': typeof ProductsRouteWithChildren
+  '/register': typeof RegisterRoute
+  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/checkout': typeof AuthenticatedCheckoutRoute
+  '/orders': typeof AuthenticatedOrdersRoute
+  '/admin-articles': typeof AuthenticatedAdminArticlesRoute
+  '/admin-product-editor/$productId': typeof AuthenticatedAdminProductEditorProductIdRoute
+  '/admin-products': typeof AuthenticatedAdminProductsRoute
+  '/admin-category-manager': typeof AuthenticatedAdminCategoryManagerRoute
+  '/admin-attributes': typeof AuthenticatedAdminAttributesRoute
+  '/admin-taxonomies': typeof AuthenticatedAdminTaxonomiesRoute
+  '/admin-comments': typeof AuthenticatedAdminCommentsRoute
+  '/admin-product-comments': typeof AuthenticatedAdminProductCommentsRoute
+  '/admin-product-comments': typeof AuthenticatedAdminProductCommentsRoute
   '/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
   '/admin-users': typeof AuthenticatedAdminUsersRoute
   '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
