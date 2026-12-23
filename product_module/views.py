@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, IntegerField, Max, Min, OuterRef, Q, Subquery, Sum, Value
+from django.db.models import Count, IntegerField, Max, Min, OuterRef, Prefetch, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import generics, status
@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 
 from product_module.filters import ProductFilter
 from product_module.models import Attribute, AttributeValue, Category, Product, ProductComment, ProductGallery, ProductVisit
-from product_module.serializers import CategorySerializer, ProductSerializer, ProductAdminDetailSerializer, ProductCommentSerializer
+from product_module.serializers import CategorySerializer, ProductSerializer, ProductAdminDetailSerializer, ProductCommentSerializer, ProductCommentAdminSerializer, ProductCommentModerationSerializer
 from order_module.models import OrderItem
 
 
@@ -183,7 +183,7 @@ class ProductCommentListCreateView(APIView):
         if product is None:
             return Response({"detail": "محصول پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
         comments = ProductComment.objects.filter(
-            product=product, is_approved=True
+            product=product, status=ProductComment.Status.APPROVED, is_deleted=False
         ).select_related("user", "parent").order_by("create_date", "id")
         return Response(ProductCommentSerializer(comments, many=True).data)
 
@@ -214,7 +214,8 @@ class ProductCommentListCreateView(APIView):
                     rate__isnull=False,
                 ).order_by("-create_date", "-id").first()
             comment = serializer.save(
-                product=product, user=request.user, is_approved=True,
+                product=product, user=request.user, is_approved=False,
+                status=ProductComment.Status.PENDING, is_deleted=False,
                 rate=None if previous_rating else rate,
             )
             if previous_rating:
@@ -291,56 +292,76 @@ class ProductAdminCommentsView(APIView):
 
     def get(self, request):
         _require_product_admin(request.user)
-        comments = ProductComment.objects.select_related("product", "user", "parent", "parent__user").order_by("-create_date", "-id")
+        comments = ProductComment.objects.select_related("product", "user", "parent", "parent__user")
+        product_id = request.query_params.get("product")
+        if product_id:
+            if not product_id.isdigit():
+                from rest_framework.exceptions import ValidationError
+                raise ValidationError({"product": "شناسه محصول معتبر نیست."})
+            comments = comments.filter(product_id=int(product_id))
+
+        stats = comments.filter(is_deleted=False).values("status").annotate(total=Count("id"))
+        counts = {
+            "pending": 0, "approved": 0, "rejected": 0,
+            "deleted": comments.filter(is_deleted=True).count(), "total": 0,
+            "rated": comments.filter(is_deleted=False, status=ProductComment.Status.APPROVED, rate__isnull=False).count(),
+        }
+        for item in stats:
+            counts[item["status"]] = item["total"]
+            counts["total"] += item["total"]
+
+        matching = comments
+        selected_status = request.query_params.get("status")
+        if selected_status == "deleted":
+            matching = matching.filter(is_deleted=True)
+        elif selected_status in ProductComment.Status.values:
+            matching = matching.filter(status=selected_status, is_deleted=False)
+        elif selected_status == "replies":
+            matching = matching.filter(parent__isnull=False, is_deleted=False)
+        elif selected_status == "top":
+            matching = matching.filter(parent__isnull=True, is_deleted=False)
+
         search = request.query_params.get("search", "").strip()
         if search:
-            comments = comments.filter(
+            matching = matching.filter(
                 Q(text__icontains=search)
                 | Q(user__username__icontains=search)
                 | Q(user__first_name__icontains=search)
                 | Q(user__last_name__icontains=search)
                 | Q(product__title__icontains=search)
             )
-        product_id = request.query_params.get("product")
-        if product_id:
-            comments = comments.filter(product_id=product_id)
-        selected_status = request.query_params.get("status", "all")
-        if selected_status == "pending":
-            comments = comments.filter(is_approved=False)
-        elif selected_status == "approved":
-            comments = comments.filter(is_approved=True)
-        elif selected_status == "replies":
-            comments = comments.filter(parent__isnull=False)
-        elif selected_status == "top":
-            comments = comments.filter(parent__isnull=True)
+
+        matched_ids = set(matching.values_list("id", flat=True))
+        parent_map = dict(ProductComment.objects.values_list("id", "parent_id"))
+        root_ids = set()
+        for comment_id in matched_ids:
+            current_id = comment_id
+            visited = set()
+            while current_id and current_id not in visited:
+                visited.add(current_id)
+                parent_id = parent_map.get(current_id)
+                if parent_id is None:
+                    root_ids.add(current_id)
+                    break
+                current_id = parent_id
+
+        reply_queryset = ProductComment.objects.select_related("user", "product", "parent__user")
+        if selected_status in ProductComment.Status.values:
+            reply_queryset = reply_queryset.filter(is_deleted=False)
+        roots = ProductComment.objects.filter(product__is_active=True, parent__isnull=True, id__in=root_ids)
+        if selected_status in ProductComment.Status.values:
+            roots = roots.filter(is_deleted=False)
+        roots = roots.select_related("product", "user").prefetch_related(
+            Prefetch("children", queryset=reply_queryset.order_by("create_date", "id"))
+        ).order_by("-create_date", "-id")
 
         paginator = ProductAdminListPagination()
         paginator.page_size = 20
-        page = paginator.paginate_queryset(comments, request, view=self)
-        results = [{
-            "id": comment.pk,
-            "text": comment.text or "",
-            "create_date": comment.create_date,
-            "is_approved": comment.is_approved,
-            "rate": comment.rate,
-            "parent": comment.parent_id,
-            "parent_text": comment.parent.text if comment.parent_id else None,
-            "parent_user": comment.parent.user.username if comment.parent_id else None,
-            "product": {"id": comment.product_id, "title": comment.product.title, "slug": comment.product.slug},
-            "user": {
-                "id": comment.user_id,
-                "username": comment.user.username,
-                "first_name": comment.user.first_name,
-                "last_name": comment.user.last_name,
-            },
-        } for comment in page]
-        response = paginator.get_paginated_response(results)
-        response.data["stats"] = {
-            "total": ProductComment.objects.count(),
-            "pending": ProductComment.objects.filter(is_approved=False).count(),
-            "approved": ProductComment.objects.filter(is_approved=True).count(),
-            "rated": ProductComment.objects.filter(rate__isnull=False).count(),
-        }
+        page = paginator.paginate_queryset(roots, request, view=self)
+        response = paginator.get_paginated_response(
+            ProductCommentAdminSerializer(page, many=True, context={"request": request}).data
+        )
+        response.data["stats"] = counts
         response.data["products"] = list(Product.objects.order_by("title").values("id", "title")[:300])
         return response
 
@@ -349,18 +370,21 @@ class ProductAdminCommentsView(APIView):
         comment = ProductComment.objects.filter(pk=pk).first()
         if comment is None:
             return Response({"detail": "دیدگاه پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
-        if "is_approved" in request.data:
-            comment.is_approved = bool(request.data["is_approved"])
-            comment.save(update_fields=["is_approved"])
-        return Response({"id": comment.pk, "is_approved": comment.is_approved})
+        serializer = ProductCommentModerationSerializer(comment, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        comment = serializer.save()
+        return Response(ProductCommentAdminSerializer(comment).data)
 
     def delete(self, request, pk):
         _require_product_admin(request.user)
         comment = ProductComment.objects.filter(pk=pk).first()
         if comment is None:
             return Response({"detail": "دیدگاه پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
-        comment.delete()
+        if not comment.is_deleted:
+            comment.is_deleted = True
+            comment.save(update_fields=["is_deleted"])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class ProductAdminListView(APIView):
     permission_classes = [IsAuthenticated]
