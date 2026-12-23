@@ -284,6 +284,84 @@ def _require_product_admin(user):
         raise PermissionDenied("شما مجوز دسترسی به مدیریت محصولات را ندارید.")
 
 
+
+
+class ProductAdminCommentsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_product_admin(request.user)
+        comments = ProductComment.objects.select_related("product", "user", "parent", "parent__user").order_by("-create_date", "-id")
+        search = request.query_params.get("search", "").strip()
+        if search:
+            comments = comments.filter(
+                Q(text__icontains=search)
+                | Q(user__username__icontains=search)
+                | Q(user__first_name__icontains=search)
+                | Q(user__last_name__icontains=search)
+                | Q(product__title__icontains=search)
+            )
+        product_id = request.query_params.get("product")
+        if product_id:
+            comments = comments.filter(product_id=product_id)
+        selected_status = request.query_params.get("status", "all")
+        if selected_status == "pending":
+            comments = comments.filter(is_approved=False)
+        elif selected_status == "approved":
+            comments = comments.filter(is_approved=True)
+        elif selected_status == "replies":
+            comments = comments.filter(parent__isnull=False)
+        elif selected_status == "top":
+            comments = comments.filter(parent__isnull=True)
+
+        paginator = ProductAdminListPagination()
+        paginator.page_size = 20
+        page = paginator.paginate_queryset(comments, request, view=self)
+        results = [{
+            "id": comment.pk,
+            "text": comment.text or "",
+            "create_date": comment.create_date,
+            "is_approved": comment.is_approved,
+            "rate": comment.rate,
+            "parent": comment.parent_id,
+            "parent_text": comment.parent.text if comment.parent_id else None,
+            "parent_user": comment.parent.user.username if comment.parent_id else None,
+            "product": {"id": comment.product_id, "title": comment.product.title, "slug": comment.product.slug},
+            "user": {
+                "id": comment.user_id,
+                "username": comment.user.username,
+                "first_name": comment.user.first_name,
+                "last_name": comment.user.last_name,
+            },
+        } for comment in page]
+        response = paginator.get_paginated_response(results)
+        response.data["stats"] = {
+            "total": ProductComment.objects.count(),
+            "pending": ProductComment.objects.filter(is_approved=False).count(),
+            "approved": ProductComment.objects.filter(is_approved=True).count(),
+            "rated": ProductComment.objects.filter(rate__isnull=False).count(),
+        }
+        response.data["products"] = list(Product.objects.order_by("title").values("id", "title")[:300])
+        return response
+
+    def patch(self, request, pk):
+        _require_product_admin(request.user)
+        comment = ProductComment.objects.filter(pk=pk).first()
+        if comment is None:
+            return Response({"detail": "دیدگاه پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        if "is_approved" in request.data:
+            comment.is_approved = bool(request.data["is_approved"])
+            comment.save(update_fields=["is_approved"])
+        return Response({"id": comment.pk, "is_approved": comment.is_approved})
+
+    def delete(self, request, pk):
+        _require_product_admin(request.user)
+        comment = ProductComment.objects.filter(pk=pk).first()
+        if comment is None:
+            return Response({"detail": "دیدگاه پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        comment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 class ProductAdminListView(APIView):
     permission_classes = [IsAuthenticated]
 
