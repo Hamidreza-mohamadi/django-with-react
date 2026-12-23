@@ -25,6 +25,7 @@ export function ProductComments({ productId }: { productId: number }) {
   const [success, setSuccess] = useState("");
 
   const approvedComments = comments.filter((comment) => comment.is_approved || comment.is_deleted);
+  const visibleApprovedCount = approvedComments.filter((comment) => comment.is_approved && !comment.is_deleted).length;
   const topLevel = approvedComments.filter((c) => !c.parent);
   const repliesOf = (id: number) => approvedComments.filter((c) => c.parent === id);
   const ratedComments = approvedComments.filter((c) => !c.is_deleted && c.is_approved && !c.parent && c.rate != null && Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
@@ -83,7 +84,7 @@ export function ProductComments({ productId }: { productId: number }) {
     <section className="mt-16 border-t border-border pt-12" dir="rtl">
       <div className="mb-8 flex items-center gap-2 text-xl font-bold">
         <MessageCircle className="h-5 w-5" />
-        <h2>نظرات و امتیازها ({approvedComments.length})</h2>
+        <h2>نظرات و امتیازها ({visibleApprovedCount})</h2>
       </div>
 
       <div className="mb-10 border-y border-border py-7">
@@ -267,7 +268,7 @@ function CommentItem({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-4 text-sm">
                 <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
-                {c.rate != null && (
+                {!c.is_deleted && c.rate != null && (
                   <span className="inline-flex items-center gap-1">
                     <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}</span>
                     <span className="inline-flex items-center align-middle"><Stars value={c.rate} /></span>
