@@ -62,23 +62,13 @@ export function ProductComments({ productId }: { productId: number }) {
   const formatDate = (d: string) =>
     new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(d));
 
-  const renderCommentTree = (comment: ProductComment, isReply = false): React.ReactNode => (
-    <div key={comment.id} className={isReply ? "mr-8 space-y-3 border-r-2 border-border pr-4" : "space-y-3"}>
-      <CommentItem
-        c={comment}
-        isReply={isReply}
-        formatDate={formatDate}
-        onReply={() => {
-          setReplyTo(comment.id);
-          requestAnimationFrame(() => {
-            commentInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-            commentInputRef.current?.focus({ preventScroll: true });
-          });
-        }}
-      />
-      {repliesOf(comment.id).map((reply) => renderCommentTree(reply, true))}
-    </div>
-  );
+  const handleReply = (commentId: number) => {
+    setReplyTo(commentId);
+    requestAnimationFrame(() => {
+      commentInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      commentInputRef.current?.focus({ preventScroll: true });
+    });
+  };
 
   return (
     <section className="mt-16 border-t border-border pt-12" dir="rtl">
@@ -215,7 +205,15 @@ export function ProductComments({ productId }: { productId: number }) {
         {topLevel.length === 0 ? (
           <p className="text-sm text-muted-foreground">هنوز نظری ثبت نشده.</p>
         ) : (
-          topLevel.map((comment) => renderCommentTree(comment, false))
+          topLevel.map((comment) => (
+            <ProductCommentThread
+              key={comment.id}
+              comment={comment}
+              comments={approvedComments}
+              formatDate={formatDate}
+              onReply={handleReply}
+            />
+          ))
         )}
       </div>
     </section>
@@ -246,6 +244,71 @@ function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "lg" }) {
   );
 }
 
+function flattenProductCommentReplies(comment: ProductComment, allComments: ProductComment[]): ProductComment[] {
+  const replies: ProductComment[] = [];
+  const collect = (parentId: number) => {
+    const children = allComments.filter((item) => item.parent === parentId);
+    for (const child of children) {
+      if (child.is_approved && !child.is_deleted && child.status !== "pending" && child.status !== "rejected") {
+        replies.push(child);
+      }
+      collect(child.id);
+    }
+  };
+  collect(comment.id);
+  return replies.sort((a, b) =>
+    new Date(a.create_date).getTime() - new Date(b.create_date).getTime() || a.id - b.id
+  );
+}
+
+function ProductCommentThread({
+  comment,
+  comments,
+  formatDate,
+  onReply,
+}: {
+  comment: ProductComment;
+  comments: ProductComment[];
+  formatDate: (d: string) => string;
+  onReply: (id: number) => void;
+}) {
+  const replies = flattenProductCommentReplies(comment, comments);
+  const [expanded, setExpanded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(3);
+  const visibleReplies = replies.slice(0, visibleCount);
+
+  return (
+    <div className="space-y-3">
+      <CommentItem c={comment} onReply={() => onReply(comment.id)} formatDate={formatDate} />
+      {replies.length > 0 && (
+        <div className="mr-8">
+          {!expanded ? (
+            <button type="button" onClick={() => setExpanded(true)} className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+              نمایش پاسخ‌ها ({replies.length.toLocaleString("fa-IR")})
+            </button>
+          ) : (
+            <div className="space-y-3">
+              {visibleReplies.map((reply) => (
+                <CommentItem key={reply.id} c={reply} onReply={() => onReply(reply.id)} formatDate={formatDate} isReply />
+              ))}
+              <div className="flex flex-wrap items-center gap-4">
+                {visibleCount < replies.length && (
+                  <button type="button" onClick={() => setVisibleCount((count) => Math.min(count + 3, replies.length))} className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+                    نمایش پاسخ‌های بیشتر ({(replies.length - visibleCount).toLocaleString("fa-IR")} باقی‌مانده)
+                  </button>
+                )}
+                <button type="button" onClick={() => setExpanded(false)} className="text-xs text-muted-foreground transition-colors hover:text-foreground">
+                  بستن پاسخ‌ها
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CommentItem({
   c,
   onReply,
@@ -258,49 +321,43 @@ function CommentItem({
   isReply?: boolean;
 }) {
   return (
-    <article className={`rounded-lg pb-6 ${isReply ? "border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800" : "border-b border-border"}`} dir="rtl">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-label="عکس پروفایل کاربر">
-              <span className="text-sm font-semibold">{c.user.trim().charAt(0) || "؟"}</span>
+    <article className={isReply
+      ? "rounded-lg border border-[#eeeeee] bg-[#f5f6f7] p-4 dark:border-[#383838] dark:bg-[#202020]"
+      : "rounded-lg border border-border bg-card p-4"} dir="rtl">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-medium text-primary">
+            {(c.user || "ک").charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-sm font-medium">{c.user}</span>
+              {!c.is_deleted && c.rate != null && (
+                <span className="inline-flex items-center gap-1">
+                  <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}</span>
+                  <Stars value={c.rate} />
+                </span>
+              )}
+              {!c.is_deleted && <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>}
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="max-w-24 truncate font-medium text-foreground">{c.user}</span>
-                {!c.is_deleted && c.rate != null && (
-                  <span className="inline-flex items-center gap-1">
-                    <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}</span>
-                    <span className="inline-flex items-center align-middle"><Stars value={c.rate} /></span>
-                  </span>
-                )}
-                <span className="text-xs font-medium text-green-600 dark:text-green-400">خریدار</span>
-              </div>
-              <div className="mt-1 text-xs text-muted-foreground">ثبت‌شده در {formatDate(c.create_date)}</div>
-              <p className="mt-4 text-sm leading-7 text-foreground">{c.text}</p>
-            </div>
+            <p className="text-xs text-muted-foreground">{formatDate(c.create_date)}</p>
           </div>
         </div>
-        <button
-          type="button"
-          aria-label="گزارش نظر"
-          title="گزارش نظر"
-          className="shrink-0 rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-        >
-          <MoreVertical className="h-5 w-5" />
-        </button>
+        {!c.is_deleted && (
+          <button type="button" aria-label="گزینه‌های دیدگاه" title="گزینه‌های دیدگاه" className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <MoreVertical className="h-4 w-4" />
+          </button>
+        )}
       </div>
-
-      <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
-        {!c.is_deleted && <button
-          type="button"
-          onClick={onReply}
-          className="mr-auto flex items-center gap-1 text-primary hover:underline"
-        >
-          <CornerDownLeft className="h-3 w-3" />
-          پاسخ
-        </button>}
-      </div>
+      <p className="mt-3 text-sm leading-relaxed">{c.text}</p>
+      {!c.is_deleted && (
+        <div className="mt-3 flex justify-start" dir="ltr">
+          <button type="button" onClick={onReply} className="flex items-center gap-1 text-xs text-primary hover:underline" dir="rtl">
+            <CornerDownLeft className="h-3 w-3" />
+            پاسخ
+          </button>
+        </div>
+      )}
     </article>
   );
 }
