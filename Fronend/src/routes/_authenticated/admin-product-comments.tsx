@@ -1,134 +1,322 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Clock3, MessageSquare, Search, Star, Trash2, X, Package, UserRound } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock3, MessageSquare, RotateCcw, Search, Trash2, X, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getManagedProductComments, moderateProductComment, deleteManagedProductComment } from "@/lib/shop/api";
+import {
+  getManagedProductComments,
+  moderateProductComment,
+  deleteManagedProductComment,
+} from "@/lib/shop/api";
 import type { ManagedProductComment } from "@/lib/shop/api";
 
-export const Route = createFileRoute("/_authenticated/admin-product-comments")({ component: AdminProductCommentsPage });
+export const Route = createFileRoute("/_authenticated/admin-product-comments")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    product: typeof search.article === "string" && /^\\d+$/.test(search.product)
+      ? Number(search.product)
+      : typeof search.article === "number" && Number.isInteger(search.product) ? search.article : undefined,
+  }),
+  component: AdminProductCommentsPage,
+});
 
-const formatDate = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-const formatNumber = (value: number) => new Intl.NumberFormat("fa-IR").format(value);
-const fullName = (user: ManagedProductComment["user"]) => [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username;
+const statusLabels = {
+  pending: "در انتظار تأیید",
+  approved: "تأییدشده",
+  rejected: "عدم تأیید",
+} as const;
+
+const formatDate = (value: string) =>
+  new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
 function AdminProductCommentsPage() {
+  const { product } = Route.useSearch();
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<"all" | "pending" | "approved" | "replies" | "top">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected" | "deleted">("all");
   const [search, setSearch] = useState("");
-  const [product, setProduct] = useState("");
   const [page, setPage] = useState(1);
-  const query = useQuery({
-    queryKey: ["cms", "product-comments", { status, search, product, page }],
-    queryFn: () => getManagedProductComments({ data: { status, search: search.trim(), product: product ? Number(product) : undefined, page } }),
+  const [expandedReplies, setExpandedReplies] = useState<Set<number>>(() => new Set());
+
+  const commentsQuery = useQuery({
+    queryKey: ["cms", "comments", { product, statusFilter, search, page }],
+    queryFn: () => getManagedProductComments({
+      data: { product, status: statusFilter, search: search.trim(), page, page_size: 20 },
+    }),
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["cms", "product-comments"] });
-  const moderate = useMutation({
-    mutationFn: ({ commentId, is_approved }: { commentId: number; is_approved: boolean }) => moderateProductComment({ data: { commentId, is_approved } }),
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["cms", "product-comments"] });
+    queryClient.invalidateQueries({ queryKey: ["cms", "comment-reports"] });
+  };
+  const statusMutation = useMutation({
+    mutationFn: ({ commentId, status, is_deleted }: { commentId: number; status?: "pending" | "approved" | "rejected"; is_deleted?: boolean }) =>
+      moderateProductComment({ data: { commentId, status, is_deleted } }),
     onSuccess: refresh,
   });
-  const remove = useMutation({
-    mutationFn: (commentId: number) => deleteManagedProductComment({ data: { commentId } }),
+  const deleteMutation = useMutation({
+    mutationFn: ({ commentId, cascade }: { commentId: number; cascade?: boolean }) =>
+      deleteManagedProductComment({ data: { commentId, cascade } }),
     onSuccess: refresh,
   });
-  const data = query.data;
-  const pages = Math.max(1, Math.ceil((data?.count ?? 0) / 20));
-  const busy = moderate.isPending || remove.isPending;
+
+  const data = commentsQuery.data;
+  const pageCount = Math.max(1, Math.ceil((data?.count ?? 0) / 20));
+  const busy = statusMutation.isPending || deleteMutation.isPending;
+  const mutationError = statusMutation.error ?? deleteMutation.error;
+
+  const changeStatus = (comment: ManagedProductComment, status: "pending" | "approved" | "rejected") => {
+    statusMutation.mutate({ commentId: comment.id, status });
+  };
+
+  const restoreComment = (comment: ManagedProductComment) => {
+    if (!window.confirm("این دیدگاه از حالت حذف‌شده خارج و دوباره بازیابی شود؟")) return;
+    statusMutation.mutate({ commentId: comment.id, is_deleted: false });
+  };
+
+  const removeComment = (comment: ManagedProductComment) => {
+    const hasReplies = flattenReplies(comment).length > 0;
+    const message = hasReplies
+      ? "این دیدگاه حذف می‌شود، اما پاسخ‌ها باقی می‌مانند و به‌جای متن و مشخصات نویسنده عبارت «این دیدگاه حذف شده است» نمایش داده می‌شود. ادامه می‌دهید؟"
+      : "این دیدگاه برای همیشه حذف شود؟";
+    if (!window.confirm(message)) return;
+    deleteMutation.mutate({ commentId: comment.id });
+  };
+
+  const flattenReplies = (comment: ManagedProductComment): ManagedProductComment[] => {
+    const replies: ManagedProductComment[] = [];
+    const collect = (items: ManagedProductComment[]) => {
+      for (const item of items) {
+        replies.push(item);
+        collect(item.replies ?? []);
+      }
+    };
+    collect(comment.replies ?? []);
+    return replies.sort((a, b) =>
+      new Date(a.create_date).getTime() - new Date(b.create_date).getTime() || a.id - b.id
+    );
+  };
+
+  /*
+   * روش قبلی نمایش تو‌در‌تو؛ برای بازگشت به نمایش سلسله‌مراتبی، تابع قبلی را از کامنت خارج کنید.
+   *
+   * const renderComment = (comment: ManagedProductComment, isReply = false) => (
+   *   <article key={comment.id} className={`rounded-xl border border-border bg-card p-4 ${isReply ? "bg-muted/30" : ""}`}>
+   *     <div className="flex flex-wrap items-start justify-between gap-3">
+   *       <div className="min-w-0">
+   *         <div className="flex flex-wrap items-center gap-2">
+   *           <strong className="text-sm">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</strong>
+   *              *           <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
+   *             {statusLabels[comment.status]}
+   *           </span>
+   *           {isReply && <span className="text-xs text-muted-foreground">پاسخ به {comment.parent_user ? ([comment.parent_user.first_name, comment.parent_user.last_name].filter(Boolean).join(" ") || comment.parent_user.username) : "دیدگاه #" + comment.parent}</span>}
+   *         </div>
+   *         <p className="mt-1 text-xs text-muted-foreground">{formatDate(comment.create_date)}</p>
+   *       </div>
+   *       <div className="flex flex-wrap items-center gap-2">
+   *         {!comment.is_deleted && comment.status !== "approved" && (
+   *           <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "approved")} title="تأیید دیدگاه">
+   *             <Check className="ml-1 h-4 w-4" /> تأیید
+   *           </Button>
+   *         )}
+   *         {!comment.is_deleted && comment.status !== "rejected" && (
+   *           <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "rejected")} title="عدم تأیید دیدگاه">
+   *             <X className="ml-1 h-4 w-4" /> عدم تأیید
+   *           </Button>
+   *         )}
+   *         {!comment.is_deleted && comment.status === "rejected" && (
+   *           <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "pending")} title="بازگردانی به صف بررسی">
+   *             <RotateCcw className="ml-1 h-4 w-4" /> بازگردانی
+   *           </Button>
+   *         )}
+   *         <Button size="sm" variant="ghost" disabled={busy} onClick={() => removeComment(comment)} title="حذف دیدگاه">
+   *           <Trash2 className="h-4 w-4 text-destructive" />
+   *         </Button>
+   *       </div>
+   *     </div>
+   *     <p className="mt-4 whitespace-pre-wrap text-sm leading-7">{comment.text}</p>
+   *     {comment.replies?.length > 0 && (
+   *       <div className={isReply ? "-mx-4 mt-4 space-y-3" : "mr-3 mt-4 space-y-3 border-r-2 border-border pr-4"}>
+   *         {!isReply && <p className="text-xs font-semibold text-muted-foreground">پاسخ‌ها ({comment.replies.length})</p>}
+   *         {comment.replies.map((reply) => renderComment(reply, true))}
+   *       </div>
+   *     )}
+   *   </article>
+   * );
+   */
+
+  const renderComment = (comment: ManagedProductComment, isReply = false, productInfo?: { title: string; slug: string; id: number }) => (
+    <article key={comment.id} className={`rounded-xl border border-border bg-card p-4 ${isReply ? "bg-muted/30" : ""}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <Link to="/users/$username" params={{ username: comment.user.username }} aria-label={`مشاهده پروفایل ${comment.user.username}`} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-semibold text-primary hover:ring-2 hover:ring-primary/40">
+            {(comment.user.first_name || comment.user.username || "ک").charAt(0).toUpperCase()}
+          </Link>
+          <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/users/$username" params={{ username: comment.user.username }} className="text-sm font-semibold hover:text-primary">{[comment.user.first_name, comment.user.last_name].filter(Boolean).join(" ") || comment.user.username}</Link>
+            {comment.is_deleted && <span className="rounded-full bg-destructive/10 px-2 py-1 text-[11px] font-medium text-destructive">این کامنت حذف شده است</span>}
+            <span className={`rounded-full px-2 py-1 text-[11px] ${comment.status === "pending" ? "bg-amber-100 text-amber-800" : comment.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
+              {statusLabels[comment.status]}
+            </span>
+            {productInfo && (
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>محصول: <strong className="text-foreground">{productInfo.title}</strong></span>
+                <a href={`/products/${productInfo.slug}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">مشاهده محصول</a>
+              </span>
+            )}
+            {isReply && <span className="text-xs text-muted-foreground">پاسخ به {comment.parent_user ? ([comment.parent_user.first_name, comment.parent_user.last_name].filter(Boolean).join(" ") || comment.parent_user.username) : "دیدگاه #" + comment.parent}</span>}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{formatDate(comment.create_date)}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {!comment.is_deleted && comment.status !== "approved" && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "approved")} title="تأیید دیدگاه">
+              <Check className="ml-1 h-4 w-4" /> تأیید
+            </Button>
+          )}
+          {!comment.is_deleted && comment.status !== "rejected" && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "rejected")} title="عدم تأیید دیدگاه">
+              <X className="ml-1 h-4 w-4" /> عدم تأیید
+            </Button>
+          )}
+          {!comment.is_deleted && comment.status === "rejected" && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus(comment, "pending")} title="بازگردانی به صف بررسی">
+              <RotateCcw className="ml-1 h-4 w-4" /> بازگردانی
+            </Button>
+          )}
+          {comment.is_deleted ? (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => restoreComment(comment)} title="بازگردانی دیدگاه از حالت حذف‌شده">
+              <RotateCcw className="ml-1 h-4 w-4" /> بازگردانی از حذف
+            </Button>
+          ) : (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => removeComment(comment)} title="حذف دیدگاه">
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          )}
+        </div>
+      </div>
+      <p className={`mt-4 whitespace-pre-wrap text-sm leading-7 ${comment.is_deleted ? "text-muted-foreground" : ""}`}>{comment.text}</p>
+    </article>
+  );
 
   return (
     <main dir="rtl" className="min-h-screen bg-background">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <header className="flex flex-wrap items-start justify-between gap-4">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">مدیریت نظرات محصولات</h1>
-            <p className="mt-2 text-sm text-muted-foreground">بررسی، تأیید و مدیریت نظرها و امتیازهای ثبت‌شده برای محصولات فروشگاه.</p>
+            <h1 className="text-2xl font-bold">مدیریت دیدگاه‌ها</h1>
+            <Link to="/admin-comment-reports" className="mt-2 inline-flex items-center gap-2 text-sm text-primary hover:underline">
+              <MessageSquare className="h-4 w-4" /> مشاهده گزارش‌های دیدگاه
+            </Link>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {product ? `دیدگاه‌های محصول با شناسه #${product}` : "مدیریت و بررسی دیدگاه‌های تمام محصول‌ها"}
+            </p>
           </div>
-          <div className="rounded-lg border border-border bg-card px-4 py-2 text-sm text-muted-foreground">کل نظرات: <strong className="text-foreground">{formatNumber(data?.count ?? 0)}</strong></div>
-        </header>
+          {article && <a href="/admin-product-comments" className="text-sm text-primary hover:underline">نمایش همه محصول‌ها</a>}
+        </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {([
-            ["total", "همه نظرات", MessageSquare, "text-foreground"],
-            ["pending", "در انتظار بررسی", Clock3, "text-amber-600"],
-            ["approved", "تأییدشده", Check, "text-emerald-600"],
-            ["rated", "دارای امتیاز", Star, "text-amber-500"],
-          ] as const).map(([key, label, Icon, color]) => (
-            <div key={key} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between text-sm text-muted-foreground"><span>{label}</span><Icon className={`h-4 w-4 ${color}`} /></div>
-              <p className="mt-2 text-2xl font-bold tabular-nums">{formatNumber(data?.stats[key] ?? 0)}</p>
+            ["total", "همه دیدگاه‌ها", MessageSquare],
+            ["pending", "در انتظار تأیید", Clock3],
+            ["approved", "تأییدشده", Check],
+            ["rejected", "عدم تأیید", X],
+            ["deleted", "حذف‌شده", Trash2],
+          ] as const).map(([key, label, Icon]) => (
+            <div key={key} className="rounded-lg border border-border bg-card p-2">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                {label}<Icon className="h-3.5 w-3.5" />
+              </div>
+              <p className="mt-1 text-xl font-bold tabular-nums">{new Intl.NumberFormat("fa-IR").format(data?.stats[key] ?? 0)}</p>
             </div>
           ))}
         </div>
 
-        <section className="mt-6 rounded-xl border border-border bg-card p-4">
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_240px]">
-            <div className="relative">
-              <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="جست‌وجوی متن نظر، نام کاربر یا محصول..." className="w-full rounded-lg border border-input bg-background py-2.5 pr-9 pl-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
-            </div>
-            <select value={product} onChange={(e) => { setProduct(e.target.value); setPage(1); }} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm">
-              <option value="">همه محصولات</option>
-              {data?.products.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-            </select>
+        <div className="mt-7 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 md:flex-row">
+          <div className="relative flex-1">
+            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="جست‌وجو در متن، نام کاربر یا نام محصول" className="w-full rounded-md border border-input bg-background py-2 pr-9 pl-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {([
-              ["all", "همه"],
-              ["pending", "در انتظار بررسی"],
-              ["approved", "تأییدشده"],
-              ["top", "نظرات اصلی"],
-              ["replies", "پاسخ‌ها"],
-            ] as const).map(([value, label]) => (
-              <button key={value} onClick={() => { setStatus(value); setPage(1); }} className={`rounded-lg px-3 py-2 text-sm transition ${status === value ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{label}</button>
-            ))}
-          </div>
-        </section>
-
-        {(moderate.isError || remove.isError) && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{(moderate.error ?? remove.error) instanceof Error ? (moderate.error ?? remove.error)?.message : "عملیات انجام نشد."}</p>}
-
-        <div className="mt-5 space-y-3">
-          {query.isLoading ? <p className="py-12 text-center text-sm text-muted-foreground">در حال بارگذاری نظرات...</p>
-            : query.isError ? <p role="alert" className="py-12 text-center text-sm text-destructive">بارگذاری نظرات ناموفق بود.</p>
-            : data?.results.length ? data.results.map((comment) => (
-              <article key={comment.id} className="rounded-xl border border-border bg-card p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><UserRound className="h-5 w-5" /></span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <strong className="text-sm">{fullName(comment.user)}</strong>
-                        <span className="text-xs text-muted-foreground">@{comment.user.username}</span>
-                        <span className={`rounded-full px-2 py-1 text-[11px] ${comment.is_approved ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{comment.is_approved ? "تأییدشده" : "در انتظار بررسی"}</span>
-                        {comment.parent && <span className="rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground">پاسخ به نظر #{formatNumber(comment.parent)}</span>}
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{formatDate(comment.create_date)}</p>
-                    </div>
-                  </div>
-                  {comment.rate != null && <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-sm font-semibold text-amber-700"><Star className="h-4 w-4 fill-current" /> {formatNumber(comment.rate)} از ۵</span>}
-                </div>
-
-                {comment.parent_text && <div className="mr-3 mt-4 border-r-2 border-border pr-3 text-xs leading-6 text-muted-foreground">نظر والد ({comment.parent_user || "کاربر"}): {comment.parent_text}</div>}
-                <p className="mt-4 whitespace-pre-wrap text-sm leading-7">{comment.text}</p>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-                  <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><Package className="h-4 w-4" /> {comment.product.title}</span>
-                  <div className="flex flex-wrap gap-2">
-                    {comment.is_approved
-                      ? <Button size="sm" variant="outline" disabled={busy} onClick={() => moderate.mutate({ commentId: comment.id, is_approved: false })}><X className="ml-1 h-4 w-4" /> لغو تأیید</Button>
-                      : <Button size="sm" disabled={busy} onClick={() => moderate.mutate({ commentId: comment.id, is_approved: true })}><Check className="ml-1 h-4 w-4" /> تأیید نظر</Button>}
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm("این نظر و پاسخ‌های وابسته به آن حذف می‌شوند. ادامه می‌دهید؟")) remove.mutate(comment.id); }}><Trash2 className="ml-1 h-4 w-4 text-destructive" /> حذف</Button>
-                  </div>
-                </div>
-              </article>
-            )) : <div className="rounded-xl border border-dashed border-border py-12 text-center text-sm text-muted-foreground">نظری با این فیلترها پیدا نشد.</div>}
+          <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as typeof statusFilter); setPage(1); }} className="rounded-md border border-input bg-background px-3 py-2 text-sm">
+            <option value="all">همه وضعیت‌ها</option>
+            <option value="pending">در انتظار تأیید</option>
+            <option value="approved">تأییدشده</option>
+            <option value="rejected">عدم تأیید</option>
+            <option value="deleted">حذف‌شده</option>
+          </select>
         </div>
 
-        <footer className="mt-6 flex items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">صفحه {formatNumber(page)} از {formatNumber(pages)} · {formatNumber(data?.count ?? 0)} نظر</p>
+        {statusMutation.isError || deleteMutation.isError ? (
+          <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+            {mutationError instanceof Error
+              ? mutationError.message
+              : "عملیات انجام نشد. دوباره تلاش کنید."}
+          </p>
+        ) : null}
+
+        <div className="mt-5 space-y-4">
+          {commentsQuery.isLoading ? (
+            <p className="py-12 text-center text-sm text-muted-foreground">در حال دریافت دیدگاه‌ها...</p>
+          ) : commentsQuery.isError ? (
+            <p role="alert" className="py-12 text-center text-sm text-destructive">دریافت دیدگاه‌ها با خطا مواجه شد.</p>
+          ) : data?.results.length ? (
+            data.results.map((comment) => (
+              <div key={comment.id} className="space-y-2">
+                {renderComment(comment, false, { title: comment.product_title, slug: comment.product_slug, id: comment.product })}
+                {flattenReplies(comment).length > 0 && (() => {
+                  const replies = flattenReplies(comment);
+                  const pendingReplies = replies.filter((reply) => reply.status === "pending");
+                  const otherReplies = replies.filter((reply) => reply.status !== "pending");
+                  const isExpanded = expandedReplies.has(comment.id);
+                  return (
+                    <div className="mr-3 space-y-3 pr-4">
+                      {pendingReplies.length > 0 && (
+                        <div className="space-y-3">
+                          <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">پاسخ‌های در انتظار تأیید ({pendingReplies.length})</p>
+                          {pendingReplies.map((reply) => renderComment(reply, true))}
+                        </div>
+                      )}
+                      {otherReplies.length > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedReplies((current) => {
+                              const next = new Set(current);
+                              if (next.has(comment.id)) next.delete(comment.id);
+                              else next.add(comment.id);
+                              return next;
+                            })}
+                            aria-expanded={isExpanded}
+                            className="inline-flex items-center gap-2 py-2 text-sm font-medium text-primary hover:underline"
+                          >
+                            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" /> }
+                            {isExpanded ? "بستن پاسخ‌ها" : "مشاهده پاسخ‌های دیگر (" + otherReplies.length + ")"}
+                          </button>
+                          {isExpanded && <div className="space-y-3">{otherReplies.map((reply) => renderComment(reply, true))}</div>}
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            ))
+          ) : (
+            <div className="rounded-xl border border-dashed border-border py-12 text-center text-sm text-muted-foreground">دیدگاهی با این شرایط پیدا نشد.</div>
+          )}
+        </div>
+
+        <div className="mt-6 flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">صفحه {new Intl.NumberFormat("fa-IR").format(page)} از {new Intl.NumberFormat("fa-IR").format(pageCount)}</p>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" disabled={page <= 1 || query.isFetching} onClick={() => setPage((p) => p - 1)}><ChevronRight className="ml-1 h-4 w-4" /> قبلی</Button>
-            <Button size="sm" variant="outline" disabled={page >= pages || query.isFetching} onClick={() => setPage((p) => p + 1)}>بعدی <ChevronLeft className="mr-1 h-4 w-4" /></Button>
+            <Button variant="outline" size="sm" disabled={page <= 1 || commentsQuery.isFetching} onClick={() => setPage((value) => value - 1)}>
+              <ChevronRight className="ml-1 h-4 w-4" /> قبلی
+            </Button>
+            <Button variant="outline" size="sm" disabled={page >= pageCount || commentsQuery.isFetching} onClick={() => setPage((value) => value + 1)}>
+              بعدی <ChevronLeft className="mr-1 h-4 w-4" />
+            </Button>
           </div>
-        </footer>
+        </div>
+
       </div>
     </main>
   );
