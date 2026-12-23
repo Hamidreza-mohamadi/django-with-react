@@ -320,15 +320,15 @@ function CommentItem({
   isReply?: boolean;
 }) {
   return (
-    <article className={`rounded-lg pb-6 ${isReply ? "border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800" : "border-b border-border"}`} dir="rtl">
+    <article className={`bg-background pb-6 ${isReply ? "border-b border-border pb-4" : "border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-medium text-primary">
+          <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 font-medium text-primary ${isReply ? "h-7 w-7 text-xs" : "h-9 w-9 text-sm"}`}>
             {(c.user || "ک").charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="text-sm font-semibold">{c.user}</span>
+              <span className={`${isReply ? "text-xs" : "text-sm"} font-semibold`}>{c.user}</span>
               {!c.is_deleted && c.rate != null && (
                 <span className="inline-flex items-center gap-1">
                   <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{c.rate}</span>
@@ -347,7 +347,7 @@ function CommentItem({
         )}
       </div>
       <div className={isReply ? "mr-12 mt-3" : "mr-12 mt-3"}>
-        <p className="text-sm leading-relaxed">{c.text}</p>
+        <p className={`${isReply ? "text-xs" : "text-sm"} leading-relaxed`}>{c.text}</p>
         {!c.is_deleted && (
           <div className="mt-3 flex justify-start" dir="ltr">
             <button type="button" onClick={onReply} className="flex items-center gap-1 text-xs text-primary hover:underline" dir="rtl">
