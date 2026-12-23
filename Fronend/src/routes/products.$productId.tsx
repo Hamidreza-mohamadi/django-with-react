@@ -330,7 +330,7 @@ function ProductDetailPage() {
             <button
               type="button"
               onClick={scrollToSpecs}
-              className="mt-3.5 text-sm font-medium text-foreground hover:underline"
+              className="mt-3.5 text-sm font-medium text-zinc-700 hover:text-zinc-900 hover:underline dark:text-zinc-300 dark:hover:text-zinc-100"
             >
               مشخصات محصول
             </button>
