@@ -209,12 +209,16 @@ class ProductSerializer(serializers.ModelSerializer):
 class ProductCommentSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
     text = serializers.SerializerMethodField()
+    is_deleted = serializers.SerializerMethodField()
     rate = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=5)
 
     class Meta:
         model = ProductComment
         fields = ["id", "product", "user", "text", "create_date", "is_approved", "status", "is_deleted", "parent", "rate"]
         read_only_fields = ["id", "product", "user", "create_date", "is_approved", "status", "is_deleted"]
+
+    def get_is_deleted(self, obj):
+        return obj.is_deleted or (obj.status != ProductComment.Status.APPROVED and obj.pk in self.context.get("public_placeholder_ids", set()))
 
     def get_user(self, obj):
         if obj.is_deleted or (obj.status != ProductComment.Status.APPROVED and obj.pk in self.context.get("public_placeholder_ids", set())):
