@@ -24,4 +24,8 @@ class Migration(migrations.Migration):
             field=models.BooleanField(db_index=True, default=False, verbose_name="دیدگاه حذف‌شده"),
         ),
         migrations.RunPython(migrate_comment_status, migrations.RunPython.noop),
+        migrations.AlterModelOptions(
+            name="productcomment",
+            options={"ordering": ["create_date", "id"], "verbose_name": "کامنت", "verbose_name_plural": "کامنت ها"},
+        ),
     ]
