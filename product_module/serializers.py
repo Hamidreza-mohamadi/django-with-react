@@ -207,14 +207,24 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class ProductCommentSerializer(serializers.ModelSerializer):
-    user = serializers.CharField(source="user.username", read_only=True)
-    text = serializers.CharField(max_length=500, required=True, allow_blank=False, trim_whitespace=True)
+    user = serializers.SerializerMethodField()
+    text = serializers.SerializerMethodField()
     rate = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=5)
 
     class Meta:
         model = ProductComment
         fields = ["id", "product", "user", "text", "create_date", "is_approved", "status", "is_deleted", "parent", "rate"]
         read_only_fields = ["id", "product", "user", "create_date", "is_approved", "status", "is_deleted"]
+
+    def get_user(self, obj):
+        if obj.is_deleted or (obj.status != ProductComment.Status.APPROVED and obj.pk in self.context.get("public_placeholder_ids", set())):
+            return "کاربر حذف‌شده"
+        return obj.user.username
+
+    def get_text(self, obj):
+        if obj.is_deleted or (obj.status != ProductComment.Status.APPROVED and obj.pk in self.context.get("public_placeholder_ids", set())):
+            return "این دیدگاه حذف شده است"
+        return obj.text or ""
 
     def validate_text(self, value):
         value = (value or "").strip()
