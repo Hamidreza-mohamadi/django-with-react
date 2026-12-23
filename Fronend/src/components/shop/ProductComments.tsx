@@ -1,5 +1,5 @@
 import { useSuspenseQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
-import { MessageCircle, Star, CornerDownLeft, Flag } from "lucide-react";
+import { MessageCircle, Star, CornerDownLeft, Flag, MoreVertical } from "lucide-react";
 import { useRef, useState } from "react";
 import { getProductComments, createProductComment, reportProductComment } from "@/lib/shop/api";
 import { Button } from "@/components/ui/button";
@@ -324,7 +324,7 @@ function CommentItem({
   isReply?: boolean;
   isAuthenticated: boolean;
 }) {
-  const [reportOpen, setReportOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);\n  const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reportError, setReportError] = useState("");
   const [reportSuccess, setReportSuccess] = useState("");
@@ -369,9 +369,34 @@ function CommentItem({
           </div>
         </div>
         {!c.is_deleted && (
-          <button type="button" onClick={() => { setReportOpen((open) => !open); setReportError(isAuthenticated ? "" : "برای گزارش دیدگاه ابتدا وارد حساب کاربری شوید."); }} aria-label="گزارش دیدگاه" title="گزارش دیدگاه" className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
-            <Flag className="h-4 w-4" /> گزارش
-          </button>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label="گزینه‌های دیدگاه"
+              aria-expanded={menuOpen}
+              title="گزینه‌های دیدگاه"
+              className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </button>
+            {menuOpen && (
+              <div className="absolute left-0 top-full z-20 mt-1 min-w-32 rounded-md border border-border bg-popover p-1 shadow-md">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setReportOpen((open) => !open);
+                    setReportError(isAuthenticated ? "" : "برای گزارش دیدگاه ابتدا وارد حساب کاربری شوید.");
+                  }}
+                  className="flex w-full items-center gap-2 rounded px-3 py-2 text-right text-xs text-foreground hover:bg-muted"
+                >
+                  <Flag className="h-3.5 w-3.5" />
+                  گزارش دیدگاه
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
       <div className={isReply ? "mr-12 mt-3" : "mr-12 mt-3"}>
