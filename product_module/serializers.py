@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 import re
 from rest_framework import serializers
 
-from .models import Attribute, AttributeValue, Category, Product, ProductComment, ProductGallery, ProductVariant
+from .models import Attribute, AttributeValue, Category, Product, ProductComment, ProductCommentReport, ProductGallery, ProductVariant
 
 
 
@@ -440,3 +440,30 @@ class ProductAdminDetailSerializer(serializers.ModelSerializer):
                 submitted_ids.append(variant.pk)
             instance.variants.exclude(pk__in=submitted_ids).delete()
         return instance
+
+
+class ProductCommentReportCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductCommentReport
+        fields = ("reason",)
+
+    def validate_reason(self, value):
+        return value.strip()
+
+
+class ProductCommentReportAdminSerializer(serializers.ModelSerializer):
+    reporter = serializers.SerializerMethodField()
+    comment_text = serializers.CharField(source="comment.text", read_only=True)
+    product_title = serializers.CharField(source="comment.product.title", read_only=True)
+    product_slug = serializers.CharField(source="comment.product.slug", read_only=True)
+    comment_status = serializers.CharField(source="comment.status", read_only=True)
+    comment_is_deleted = serializers.BooleanField(source="comment.is_deleted", read_only=True)
+    comment_user = serializers.CharField(source="comment.user.username", read_only=True)
+
+    class Meta:
+        model = ProductCommentReport
+        fields = ("id", "comment", "comment_text", "comment_status", "comment_is_deleted", "comment_user", "product_title", "product_slug", "reporter", "reason", "status", "created_at", "reviewed_at")
+        read_only_fields = fields
+
+    def get_reporter(self, obj):
+        return {"id": obj.reporter_id, "username": obj.reporter.get_username(), "first_name": obj.reporter.first_name, "last_name": obj.reporter.last_name}
