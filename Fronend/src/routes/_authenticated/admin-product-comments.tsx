@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Clock3, MessageSquare, RotateCcw, Search, Trash2, X, ChevronDown, ChevronUp } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock3, Flag, MessageSquare, RotateCcw, Search, Trash2, X, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getManagedProductComments,
@@ -207,6 +207,7 @@ function AdminProductCommentsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">مدیریت دیدگاه‌ها</h1>
+            <a href="/admin-product-comment-reports" className="mt-2 inline-flex items-center gap-2 text-sm text-primary hover:underline"><Flag className="h-4 w-4" /> مشاهده گزارش‌های دیدگاه محصولات</a>
             <p className="mt-2 text-sm text-muted-foreground">
               {selectedProduct ? `دیدگاه‌های محصول با شناسه #${selectedProduct}` : "مدیریت و بررسی دیدگاه‌های تمام محصولات"}
             </p>
