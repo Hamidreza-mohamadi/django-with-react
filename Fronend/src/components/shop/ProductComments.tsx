@@ -320,7 +320,7 @@ function CommentItem({
   isReply?: boolean;
 }) {
   return (
-    <article className={`bg-background pb-6 ${isReply ? "mr-auto w-[85%] border-b border-border pb-4" : "w-full border-b border-border"}`} dir="rtl">
+    <article className={`bg-background pb-6 ${isReply ? "ml-auto w-[85%] border-b border-border pb-4" : "w-full border-b border-border"}`} dir="rtl">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 font-medium text-primary ${isReply ? "h-7 w-7 text-xs" : "h-9 w-9 text-sm"}`}>
