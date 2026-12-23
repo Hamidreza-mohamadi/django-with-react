@@ -137,6 +137,10 @@ class ProductCommentAdmin(admin.ModelAdmin):
     readonly_fields = ("create_date",)
     ordering = ("-create_date",)
 
+    def save_model(self, request, obj, form, change):
+        obj.is_approved = obj.status == models.ProductComment.Status.APPROVED
+        super().save_model(request, obj, form, change)
+
 admin.site.register(models.Discount)
 admin.site.register(models.Attribute)
 
