@@ -1135,3 +1135,38 @@ export const deleteManagedProductGalleryImage = createServerFn({ method: "POST" 
       throw new Error(formatApiError(error));
     }
   });
+
+
+export interface ManagedProductComment {
+  id: number;
+  text: string;
+  create_date: string;
+  is_approved: boolean;
+  rate: number | null;
+  parent: number | null;
+  parent_text: string | null;
+  parent_user: string | null;
+  product: { id: number; title: string; slug: string };
+  user: { id: number; username: string; first_name: string; last_name: string };
+}
+export interface ManagedProductCommentsPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ManagedProductComment[];
+  stats: { total: number; pending: number; approved: number; rated: number };
+  products: { id: number; title: string }[];
+}
+export const getManagedProductComments = createServerFn({ method: "GET" })
+  .validator((data: { page?: number; search?: string; status?: "all" | "pending" | "approved" | "replies" | "top"; product?: number }) => data)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(data)) if (value !== undefined && value !== "") params.set(key, String(value));
+    return djangoFetch<ManagedProductCommentsPage>(`/products/manage/comments/?${params.toString()}`);
+  });
+export const moderateProductComment = createServerFn({ method: "POST" })
+  .validator((data: { commentId: number; is_approved: boolean }) => data)
+  .handler(async ({ data }) => djangoFetch<{ id: number; is_approved: boolean }>(`/products/manage/comments/${data.commentId}/`, { method: "PATCH", body: JSON.stringify({ is_approved: data.is_approved }) }));
+export const deleteManagedProductComment = createServerFn({ method: "POST" })
+  .validator((data: { commentId: number }) => data)
+  .handler(async ({ data }) => djangoFetch<void>(`/products/manage/comments/${data.commentId}/`, { method: "DELETE" }));
