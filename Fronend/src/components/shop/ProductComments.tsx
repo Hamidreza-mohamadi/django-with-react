@@ -24,10 +24,10 @@ export function ProductComments({ productId }: { productId: number }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const approvedComments = comments.filter((comment) => comment.is_approved && !comment.is_deleted);
+  const approvedComments = comments.filter((comment) => comment.is_approved || comment.is_deleted);
   const topLevel = approvedComments.filter((c) => !c.parent);
   const repliesOf = (id: number) => approvedComments.filter((c) => c.parent === id);
-  const ratedComments = approvedComments.filter((c) => !c.parent && c.rate != null && Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
+  const ratedComments = approvedComments.filter((c) => !c.is_deleted && c.is_approved && !c.parent && c.rate != null && Number.isFinite(c.rate) && c.rate >= 1 && c.rate <= 5);
   const totalRatings = ratedComments.length;
   const avgRate =
     totalRatings > 0 ? ratedComments.reduce((sum, c) => sum + (c.rate ?? 0), 0) / totalRatings : 0;
@@ -291,14 +291,14 @@ function CommentItem({
       </div>
 
       <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
-        <button
+        {!c.is_deleted && <button
           type="button"
           onClick={onReply}
           className="mr-auto flex items-center gap-1 text-primary hover:underline"
         >
           <CornerDownLeft className="h-3 w-3" />
           پاسخ
-        </button>
+        </button>}
       </div>
     </article>
   );
