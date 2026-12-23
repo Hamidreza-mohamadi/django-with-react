@@ -40,7 +40,7 @@ function AdminProductCommentsPage() {
   const commentsQuery = useQuery({
     queryKey: ["cms", "product-comments", { product, selectedProduct, statusFilter, search, page }],
     queryFn: () => getManagedProductComments({
-      data: { product: selectedProduct ? Number(selectedProduct) : product, status: statusFilter, search: search.trim(), page, page_size: 20 },
+      data: { product: selectedProduct ? Number(selectedProduct) : undefined, status: statusFilter, search: search.trim(), page, page_size: 20 },
     }),
   });
 
@@ -207,11 +207,8 @@ function AdminProductCommentsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">مدیریت دیدگاه‌ها</h1>
-            <Link to="/admin-comment-reports" className="mt-2 inline-flex items-center gap-2 text-sm text-primary hover:underline">
-              <MessageSquare className="h-4 w-4" /> مشاهده گزارش‌های دیدگاه
-            </Link>
             <p className="mt-2 text-sm text-muted-foreground">
-              {product ? `دیدگاه‌های محصول با شناسه #${product}` : "مدیریت و بررسی دیدگاه‌های تمام محصول‌ها"}
+              {selectedProduct ? `دیدگاه‌های محصول با شناسه #${selectedProduct}` : "مدیریت و بررسی دیدگاه‌های تمام محصولات"}
             </p>
           </div>
           {product && <a href="/admin-product-comments" className="text-sm text-primary hover:underline">نمایش همه محصولات</a>}
