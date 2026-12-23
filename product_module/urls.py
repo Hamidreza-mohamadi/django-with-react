@@ -4,6 +4,8 @@ from product_module import views
 
 urlpatterns = [
     path("manage/", views.ProductAdminListView.as_view(), name="product-admin-list"),
+    path("manage/comments/", views.ProductAdminCommentsView.as_view(), name="product-admin-comments"),
+    path("manage/comments/<int:pk>/", views.ProductAdminCommentsView.as_view(), name="product-admin-comment-detail"),
     path("manage/options/", views.ProductAdminTaxonomyView.as_view(), name="product-admin-options"),
     path("manage/options/attributes/", views.ProductAdminAttributeSearchView.as_view(), name="product-admin-attribute-search"),
     path("manage/options/attributes/<int:pk>/", views.ProductAdminAttributeDeleteView.as_view(), name="product-admin-attribute-delete"),
