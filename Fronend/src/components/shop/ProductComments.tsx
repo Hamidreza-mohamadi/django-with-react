@@ -51,7 +51,7 @@ export function ProductComments({ productId }: { productId: number }) {
       setRate(0);
       setReplyTo(null);
       await qc.invalidateQueries({ queryKey: ["products", "comments", productId] });
-      setSuccess("نظر شما با موفقیت ثبت شد.");
+      setSuccess("نظر شما ثبت شد و پس از بررسی نمایش داده می‌شود.");
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "ثبت نظر انجام نشد. لطفاً دوباره تلاش کنید.");
     } finally {
