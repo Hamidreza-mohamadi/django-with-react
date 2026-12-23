@@ -43,6 +43,7 @@ export interface Product {
   views?: number;
   reviews_count?: number;
   specs?: { label: string; value: string }[];
+  attribute_names?: string[];
   attribute_values?: { id: number; attribute_id: number; title: string; value: string }[];
   variants?: ProductVariant[];
   variants_count?: number;
