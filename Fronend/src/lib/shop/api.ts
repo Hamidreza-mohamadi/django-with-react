@@ -1139,34 +1139,39 @@ export const deleteManagedProductGalleryImage = createServerFn({ method: "POST" 
 
 export interface ManagedProductComment {
   id: number;
+  product: number;
+  product_title: string;
+  product_slug: string;
   text: string;
-  create_date: string;
+  is_deleted?: boolean;
+  status: "pending" | "approved" | "rejected";
   is_approved: boolean;
   rate: number | null;
   parent: number | null;
-  parent_text: string | null;
-  parent_user: string | null;
-  product: { id: number; title: string; slug: string };
+  parent_user: { id: number; username: string; first_name?: string; last_name?: string } | null;
+  create_date: string;
   user: { id: number; username: string; first_name: string; last_name: string };
+  replies: ManagedProductComment[];
 }
 export interface ManagedProductCommentsPage {
   count: number;
   next: string | null;
   previous: string | null;
   results: ManagedProductComment[];
-  stats: { total: number; pending: number; approved: number; rated: number };
+  stats: { pending: number; approved: number; rejected: number; deleted: number; total: number; rated: number };
   products: { id: number; title: string }[];
 }
 export const getManagedProductComments = createServerFn({ method: "GET" })
-  .validator((data: { page?: number; search?: string; status?: "all" | "pending" | "approved" | "replies" | "top"; product?: number }) => data)
+  .validator((data: { page?: number; page_size?: number; search?: string; status?: "all" | "pending" | "approved" | "rejected" | "deleted"; product?: number }) => data)
   .handler(async ({ data }) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(data)) if (value !== undefined && value !== "") params.set(key, String(value));
     return djangoFetch<ManagedProductCommentsPage>(`/products/manage/comments/?${params.toString()}`);
   });
 export const moderateProductComment = createServerFn({ method: "POST" })
-  .validator((data: { commentId: number; is_approved: boolean }) => data)
-  .handler(async ({ data }) => djangoFetch<{ id: number; is_approved: boolean }>(`/products/manage/comments/${data.commentId}/`, { method: "PATCH", body: JSON.stringify({ is_approved: data.is_approved }) }));
+  .validator((data: { commentId: number; status?: "pending" | "approved" | "rejected"; is_deleted?: boolean }) => data)
+  .handler(async ({ data }) => djangoFetch<ManagedProductComment>(`/products/manage/comments/${data.commentId}/`, { method: "PATCH", body: JSON.stringify({ status: data.status, is_deleted: data.is_deleted }) }));
 export const deleteManagedProductComment = createServerFn({ method: "POST" })
   .validator((data: { commentId: number }) => data)
   .handler(async ({ data }) => djangoFetch<void>(`/products/manage/comments/${data.commentId}/`, { method: "DELETE" }));
+
