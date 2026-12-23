@@ -104,10 +104,7 @@ export function ProductComments({ productId }: { productId: number }) {
                   <span className="w-4 shrink-0 text-center">{rating}</span>
                   <Star className="h-3.5 w-3.5 shrink-0 fill-gray-400 text-gray-400" />
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-green-500 transition-all"
-                      style={{ width: `${percent}%` }}
-                    />
+                    <div className="h-full rounded-full bg-green-500 transition-all" style={{ width: `${percent}%` }} />
                   </div>
                   <span className="w-9 text-left tabular-nums">{percent}٪</span>
                 </div>
@@ -142,21 +139,11 @@ export function ProductComments({ productId }: { productId: number }) {
             <span className="text-sm text-muted-foreground">امتیاز شما:</span>
             <div className="flex items-center gap-1">
               <div className="flex flex-row-reverse items-center">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setRate(n)}
-                  aria-label={`${n} ستاره`}
-                  className="p-1"
-                >
-                  <Star
-                    className={`h-5 w-5 transition ${
-                      n <= rate ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
-                    }`}
-                  />
-                </button>
-              ))}
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} type="button" onClick={() => setRate(n)} aria-label={`${n} ستاره`} className="p-1">
+                    <Star className={`h-5 w-5 transition ${n <= rate ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"}`} />
+                  </button>
+                ))}
               </div>
               <button
                 type="button"
@@ -230,11 +217,7 @@ function Stars({ value, size = "sm" }: { value: number; size?: "sm" | "lg" }) {
         return (
           <span key={n} className="relative inline-block">
             <Star className={`${starSize} text-muted-foreground/30`} />
-            <span
-              className="absolute inset-0 overflow-hidden"
-              style={{ clipPath: `inset(0 ${100 - fill * 100}% 0 0)` }}
-              aria-hidden="true"
-            >
+            <span className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - fill * 100}% 0 0)` }} aria-hidden="true">
               <Star className={`${starSize} fill-yellow-400 text-yellow-400`} />
             </span>
           </span>
@@ -324,7 +307,8 @@ function CommentItem({
   isReply?: boolean;
   isAuthenticated: boolean;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [reportOpen, setReportOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reportError, setReportError] = useState("");
   const [reportSuccess, setReportSuccess] = useState("");
