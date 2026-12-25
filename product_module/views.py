@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, IntegerField, Max, Min, OuterRef, Prefetch, Q, Subquery, Sum, Value
+from django.db.models import Avg, Count, IntegerField, Max, Min, OuterRef, Prefetch, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import generics, status
@@ -173,6 +173,19 @@ class ProductDetailGeneric(generics.RetrieveAPIView):
                 visitor_key=visitor_key,
                 viewed_at=now,
             )
+
+
+def _refresh_product_rating(product_id):
+    """Persist the average of approved, active, top-level customer ratings."""
+    average = ProductComment.objects.filter(
+        product_id=product_id,
+        parent__isnull=True,
+        status=ProductComment.Status.APPROVED,
+        is_deleted=False,
+        rate__gte=1,
+        rate__lte=5,
+    ).aggregate(value=Avg("rate"))["value"]
+    Product.objects.filter(pk=product_id).update(rating=average)
 
 
 class ProductCommentListCreateView(APIView):
