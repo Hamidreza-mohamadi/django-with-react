@@ -12,7 +12,7 @@ export function StarRating({ rating, count, size = "sm" }: StarRatingProps) {
 
   return (
     <span className="flex items-center gap-1" dir="rtl">
-      <span className="flex items-center">
+      <span className="flex flex-row-reverse items-center">
         {[0, 1, 2, 3, 4].map((i) => {
           const fill = Math.max(0, Math.min(1, value - i));
           return (
