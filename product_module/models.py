@@ -104,7 +104,7 @@ class Product(models.Model):
     slug = models.SlugField(max_length=150, default="", unique=True, null=False, blank=True, db_index=True, verbose_name='عنوان در url')
     is_active = models.BooleanField(default=True, verbose_name='فعال یا غیرفعال')
     created_date = models.DateTimeField(auto_now_add=True)
-    rating = models.IntegerField(verbose_name='امتیاز محصول', blank=True, null=True)
+    rating = models.DecimalField(max_digits=3, decimal_places=2, verbose_name='امتیاز محصول', blank=True, null=True)
     favorited_by = models.ManyToManyField(User, related_name="favorite_products", blank=True, verbose_name="علاقه‌مندان")
 
 
