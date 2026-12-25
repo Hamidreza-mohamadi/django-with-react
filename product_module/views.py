@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Avg, Count, IntegerField, Max, Min, OuterRef, Prefetch, Q, Subquery, Sum, Value
+from django.db.models import Avg, Count, DecimalField, IntegerField, Max, Min, OuterRef, Prefetch, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import generics, status
@@ -127,7 +127,7 @@ class ProductListView(generics.ListAPIView):
                     output_field=IntegerField(),
                 ),
                 views=Count("productvisit__id", distinct=True),
-                rating_sort=Coalesce("rating", Value(0), output_field=IntegerField()),
+                rating_sort=Coalesce("rating", Value(0), output_field=DecimalField(max_digits=3, decimal_places=2)),
             )
             .distinct()
         )
