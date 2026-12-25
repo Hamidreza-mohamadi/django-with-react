@@ -251,6 +251,7 @@ class ProductCommentListCreateView(APIView):
             if previous_rating:
                 previous_rating.rate = rate
                 previous_rating.save(update_fields=["rate"])
+                _refresh_product_rating(product.id)
         return Response(
             ProductCommentSerializer(comment).data,
             status=status.HTTP_201_CREATED,
@@ -403,6 +404,7 @@ class ProductAdminCommentsView(APIView):
         serializer = ProductCommentModerationSerializer(comment, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         comment = serializer.save()
+        _refresh_product_rating(comment.product_id)
         return Response(ProductCommentAdminSerializer(comment).data)
 
     def delete(self, request, pk):
@@ -413,6 +415,7 @@ class ProductAdminCommentsView(APIView):
         if not comment.is_deleted:
             comment.is_deleted = True
             comment.save(update_fields=["is_deleted"])
+            _refresh_product_rating(comment.product_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
