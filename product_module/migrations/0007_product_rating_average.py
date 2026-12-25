@@ -36,4 +36,5 @@ class Migration(migrations.Migration):
                 verbose_name="امتیاز محصول",
             ),
         ),
+        migrations.RunPython(backfill_product_ratings, migrations.RunPython.noop),
     ]
