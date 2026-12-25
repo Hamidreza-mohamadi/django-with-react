@@ -214,10 +214,7 @@ function ProductDetailPage() {
 
   if (!product) throw notFound();
 
-  const ratedComments = comments.filter((comment) => comment.is_approved && !comment.parent && comment.rate != null && Number.isFinite(comment.rate) && comment.rate >= 1 && comment.rate <= 5);
-  const rating = ratedComments.length
-    ? ratedComments.reduce((sum, comment) => sum + (comment.rate ?? 0), 0) / ratedComments.length
-    : product.rating ?? 0;
+  const rating = product.rating ?? 0;
   const reviewsCount = comments.filter((comment) => comment.is_approved).length || product.reviews_count || 0;
   const discountPercent =
     comparePrice && comparePrice > displayPrice
