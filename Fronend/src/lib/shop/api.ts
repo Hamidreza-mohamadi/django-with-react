@@ -1212,3 +1212,44 @@ export const deleteManagedProductComment = createServerFn({ method: "POST" })
   .validator((data: { commentId: number }) => data)
   .handler(async ({ data }) => djangoFetch<void>(`/products/manage/comments/${data.commentId}/`, { method: "DELETE" }));
 
+
+
+export type AdminCustomerInsight = {
+  id: number;
+  username: string;
+  full_name: string;
+  email: string;
+  paid_order_count: number;
+  total_spent: number;
+  last_paid_order: string | null;
+};
+export type AdminCustomerOrder = {
+  id: number;
+  status: string;
+  status_label: string;
+  is_paid: boolean;
+  created_at: string;
+  pay_date: string | null;
+  total: number;
+  items_count: number;
+};
+export type AdminCustomerInsightsPage = {
+  results: AdminCustomerInsight[];
+  count: number;
+  page: number;
+  page_size: number;
+  next: boolean;
+  previous: boolean;
+  stats: { paid_order_count: number; paid_revenue: number; customer_count: number };
+  selected_user_id: number | null;
+  orders: AdminCustomerOrder[];
+};
+export const getAdminCustomerInsights = createServerFn({ method: "GET" })
+  .validator((data: { search?: string; page?: number; user_id?: number } = {}) => data)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams();
+    if (data.search) params.set("search", data.search);
+    if (data.page) params.set("page", String(data.page));
+    if (data.user_id) params.set("user_id", String(data.user_id));
+    return djangoFetch<AdminCustomerInsightsPage>(`/orders/manage/customer-insights/?${params.toString()}`);
+  });
