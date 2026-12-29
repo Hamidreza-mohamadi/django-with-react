@@ -1,8 +1,10 @@
 from django.urls import path
-from .views import AdminCustomerInsightsView, CancelOrderView, OrderDetailView, OrderListCreateView, OrderQuoteView, SimulateOrderPaymentView
+from .views import AdminCustomerInsightsView, AdminOrderShippingView, CancelOrderView, OrderDetailView, OrderListCreateView, OrderQuoteView, SimulateOrderPaymentView
 
 urlpatterns = [
     path("manage/customer-insights/", AdminCustomerInsightsView.as_view(), name="admin-customer-insights"),
+    path("manage/shipping/", AdminOrderShippingView.as_view(), name="admin-order-shipping"),
+    path("manage/shipping/<int:pk>/", AdminOrderShippingView.as_view(), name="admin-order-shipping-detail"),
     path("quote/", OrderQuoteView.as_view(), name="order-quote"),
     path("", OrderListCreateView.as_view(), name="order-list-create"),
     path("<int:pk>/", OrderDetailView.as_view(), name="order-detail"),
