@@ -86,7 +86,7 @@ function AuthenticatedLayout() {
             <Link to="/admin-comment-reports" className={navClass(isActive("/admin-comment-reports"))}><Flag className="h-4 w-4 shrink-0" /> گزارش‌های دیدگاه</Link>
           </>}
           {!!permissions?.view_all && <Link to="/admin-taxonomies" className={navClass(isActive("/admin-taxonomies"))}><Tags className="h-4 w-4 shrink-0" /> مدیریت برچسب‌ها و دسته‌بندی‌ها</Link>}
-          {!!permissions?.manage_roles && <Link to="/admin-users" className={navClass(isActive("/admin-users"))}><Users className="h-4 w-4 shrink-0" /> مدیریت کاربران</Link>
+          {!!permissions?.manage_roles && <Link to="/admin-users" className={navClass(isActive("/admin-users"))}><Users className="h-4 w-4 shrink-0" /> مدیریت کاربران</Link>}
           {!!(permissions?.manage_roles || permissions?.is_admin) && <Link to="/admin-customer-insights" className={navClass(isActive("/admin-customer-insights"))}><ShoppingBag className="h-4 w-4 shrink-0" /> سفارش‌ها و ارزش مشتری</Link>}
           {!!permissions?.is_admin && <div className="my-3 border-t border-border" />}
           {!!permissions?.is_admin && <div className="px-4 pb-1 pt-1 text-xs font-semibold text-muted-foreground">فروشگاه</div>}
@@ -110,8 +110,8 @@ function AuthenticatedLayout() {
               <Link to="/admin-comment-reports" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-comment-reports") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>گزارش‌ها</Link>
             </>}
             {!!permissions?.view_all && <Link to="/admin-taxonomies" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-taxonomies") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>برچسب‌ها و دسته‌بندی‌ها</Link>}
-            {!!permissions?.manage_roles && <Link to="/admin-users" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-users") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>کاربران</Link>
-            {!!(permissions?.manage_roles || permissions?.is_admin) && <Link to="/admin-customer-insights" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-customer-insights") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>ارزش مشتری</Link>}}
+            {!!permissions?.manage_roles && <Link to="/admin-users" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-users") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>کاربران</Link>}
+            {!!(permissions?.manage_roles || permissions?.is_admin) && <Link to="/admin-customer-insights" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-customer-insights") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>ارزش مشتری</Link>}
             {!!permissions?.is_admin && <span className="shrink-0 px-2 py-2 text-[10px] font-semibold text-muted-foreground">فروشگاه</span>}
             {!!permissions?.is_admin && <Link to="/admin-products" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-products") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>محصولات</Link>}
             {!!permissions?.is_admin && <Link to="/admin-product-comments" className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${isActive("/admin-product-comments") ? "text-primary" : "text-muted-foreground hover:text-primary"}`}>نظرات محصولات</Link>}
