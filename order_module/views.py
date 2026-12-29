@@ -367,3 +367,96 @@ class AdminCustomerInsightsView(APIView):
             "selected_user_id": selected_user_id,
             "orders": orders,
         })
+
+
+class AdminOrderShippingView(APIView):
+    """List paid orders awaiting dispatch and record shipment information."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _allowed(self, user):
+        return bool(user.is_staff or user.is_superuser or getattr(user, "manage_users", False))
+
+    def get(self, request):
+        if not self._allowed(request.user):
+            return Response({"detail": "شما اجازه مدیریت ارسال سفارش‌ها را ندارید."}, status=status.HTTP_403_FORBIDDEN)
+        orders = (
+            Order.objects.filter(is_paid=True)
+            .exclude(status__in=[Order.Status.SHIPPED, Order.Status.DELIVERED, Order.Status.CANCELLED, Order.Status.EXPIRED])
+            .select_related("user", "postaladdress")
+            .prefetch_related("orderitem_set")
+            .order_by("created_at", "id")
+        )
+        results = []
+        for order in orders[:100]:
+            try:
+                address = order.postaladdress
+                address_data = {
+                    "province": address.province, "city": address.city,
+                    "postal_code": address.postal_code, "exact_address": address.exact_address,
+                    "phone": address.phone,
+                }
+            except PostalAddress.DoesNotExist:
+                address_data = None
+            results.append({
+                "id": order.id,
+                "status": order.status,
+                "status_label": order.get_status_display(),
+                "created_at": order.created_at,
+                "pay_date": order.pay_date,
+                "total": order.calculate_total_price(),
+                "customer": {
+                    "id": order.user_id,
+                    "name": order.user.get_full_name() or order.user.get_username(),
+                    "phone": address_data["phone"] if address_data else "",
+                },
+                "address": address_data,
+                "items": [{
+                    "name": item.product_name_snapshot or item.product.title,
+                    "variant": item.variant_title_snapshot,
+                    "quantity": item.quantity,
+                } for item in order.orderitem_set.all()],
+            })
+        return Response({"count": len(results), "results": results})
+
+    @transaction.atomic
+    def patch(self, request, pk=None):
+        if not self._allowed(request.user):
+            return Response({"detail": "شما اجازه مدیریت ارسال سفارش‌ها را ندارید."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            order = Order.objects.select_for_update().get(pk=pk)
+        except Order.DoesNotExist:
+            return Response({"detail": "سفارش پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        if not order.is_paid:
+            return Response({"detail": "برای سفارش پرداخت‌نشده امکان ثبت ارسال وجود ندارد."}, status=status.HTTP_400_BAD_REQUEST)
+
+        carrier = str(request.data.get("shipping_carrier", order.shipping_carrier)).strip()[:100]
+        tracking = str(request.data.get("tracking_number", order.tracking_number)).strip()[:150]
+        target_status = request.data.get("status", Order.Status.SHIPPED)
+        if target_status not in (Order.Status.SHIPPED, Order.Status.DELIVERED):
+            return Response({"detail": "وضعیت ارسال معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+        if target_status == Order.Status.SHIPPED and not (carrier or tracking):
+            return Response({"detail": "نام شرکت حمل‌ونقل یا کد رهگیری را وارد کنید."}, status=status.HTTP_400_BAD_REQUEST)
+
+        previous_status = order.status
+        order.shipping_carrier = carrier
+        order.tracking_number = tracking
+        if target_status == Order.Status.SHIPPED and not order.shipped_at:
+            order.shipped_at = timezone.now()
+        if target_status == Order.Status.DELIVERED:
+            if not order.shipped_at:
+                order.shipped_at = timezone.now()
+            order.delivered_at = timezone.now()
+        order.status = target_status
+        order.save(update_fields=["shipping_carrier", "tracking_number", "shipped_at", "delivered_at", "status", "updated_at"])
+        if previous_status != target_status:
+            OrderStatusHistory.objects.create(
+                order=order, from_status=previous_status, to_status=target_status,
+                changed_by=request.user,
+                note=("اطلاعات ارسال ثبت شد." if target_status == Order.Status.SHIPPED else "تحویل سفارش ثبت شد."),
+            )
+        return Response({
+            "id": order.id, "status": order.status, "status_label": order.get_status_display(),
+            "shipping_carrier": order.shipping_carrier, "tracking_number": order.tracking_number,
+            "shipped_at": order.shipped_at, "delivered_at": order.delivered_at,
+        })
