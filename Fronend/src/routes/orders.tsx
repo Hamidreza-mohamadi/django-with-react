@@ -81,6 +81,18 @@ function OrdersPage() {
             </span>
           </div>
         </div>
+        {order.status === "shipped" && <div className="mt-4 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
+          <p className="font-semibold text-primary">مرسوله شما ارسال شده است.</p>
+          {order.shipping_carrier && <p className="mt-1 text-muted-foreground">شرکت حمل‌ونقل: {order.shipping_carrier}</p>}
+          {order.tracking_number && <p className="mt-1">کد رهگیری: <span dir="ltr" className="font-semibold">{order.tracking_number}</span></p>}
+          {order.shipped_at && <p className="mt-1 text-xs text-muted-foreground">تاریخ ارسال: {new Date(order.shipped_at).toLocaleString("fa-IR")}</p>}
+        </div>}
+        {order.status === "delivered" && <div className="mt-4 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
+          <p className="font-semibold text-primary">این سفارش تحویل داده شده است.</p>
+          {order.shipping_carrier && <p className="mt-1 text-muted-foreground">شرکت حمل‌ونقل: {order.shipping_carrier}</p>}
+          {order.tracking_number && <p className="mt-1">کد رهگیری: <span dir="ltr" className="font-semibold">{order.tracking_number}</span></p>}
+          {order.delivered_at && <p className="mt-1 text-xs text-muted-foreground">تاریخ تحویل: {new Date(order.delivered_at).toLocaleString("fa-IR")}</p>}
+        </div>}
         <div className="mt-4 space-y-2">
           {order.items.map((item) => <div key={item.id} className="flex justify-between gap-3 text-sm">
             <span>{item.product.name}{(item.product.variants_count ?? 0) > 1 && (item.variant?.title || item.variant?.attributes.length) ? ` (${item.variant?.title || `${item.variant?.attributes[0]?.title}: ${item.variant?.attributes[0]?.value}`})` : ""} × {item.quantity}</span>
