@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Search, ShoppingBag, Users, Wallet, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
-import { getArticleCmsCapabilities, getAdminCustomerInsights } from "@/lib/shop/api";
+import { ArrowRight, Search, ShoppingBag, Users, Wallet, ChevronLeft, ChevronRight, Clock3, Truck, MapPin, Phone } from "lucide-react";
+import { getArticleCmsCapabilities, getAdminCustomerInsights, getAdminShipmentQueue, saveAdminShipment } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/_authenticated/admin-customer-insights")({ component: AdminCustomerInsightsPage });
 
@@ -13,6 +13,11 @@ function AdminCustomerInsightsPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState<number | undefined>();
+  const [shipmentOrderId, setShipmentOrderId] = useState<number | null>(null);
+  const [carrier, setCarrier] = useState("");
+  const [tracking, setTracking] = useState("");
+  const [savingShipment, setSavingShipment] = useState(false);
+  const [shipmentMessage, setShipmentMessage] = useState("");
   const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities(), staleTime: 60_000 });
   const query = useQuery({
     queryKey: ["admin-customer-insights", search, page, selectedUser],
@@ -20,6 +25,16 @@ function AdminCustomerInsightsPage() {
     enabled: !!capabilities.data?.permissions.manage_roles || !!capabilities.data?.permissions.is_admin,
   });
   const canAccess = !!(capabilities.data?.permissions.manage_roles || capabilities.data?.permissions.is_admin);
+  const shipments = useQuery({ queryKey: ["admin-shipment-queue"], queryFn: () => getAdminShipmentQueue(), enabled: canAccess, staleTime: 15_000 });
+  const submitShipment = async (orderId: number) => {
+    setSavingShipment(true); setShipmentMessage("");
+    try {
+      await saveAdminShipment({ data: { orderId, shipping_carrier: carrier, tracking_number: tracking } });
+      setShipmentOrderId(null); setCarrier(""); setTracking(""); setShipmentMessage("اطلاعات ارسال ثبت شد و وضعیت سفارش برای مشتری به‌روزرسانی شد.");
+      await shipments.refetch();
+    } catch (error) { setShipmentMessage(error instanceof Error ? error.message : "ثبت اطلاعات ارسال ناموفق بود."); }
+    finally { setSavingShipment(false); }
+  };
   if (capabilities.isLoading || query.isLoading) return <main dir="rtl" className="mx-auto max-w-7xl p-8 text-sm text-muted-foreground">در حال دریافت آمار مشتریان…</main>;
   if (!canAccess) return <main dir="rtl" className="mx-auto max-w-3xl p-8 text-sm">شما اجازه مشاهده آمار مشتریان را ندارید.</main>;
   if (query.isError || !query.data) return <main dir="rtl" className="mx-auto max-w-7xl p-8"><div className="rounded-xl border border-destructive/30 p-4 text-sm">{query.error instanceof Error ? query.error.message : "دریافت اطلاعات ناموفق بود."}<button className="mr-3 text-primary" onClick={() => query.refetch()}>تلاش مجدد</button></div></main>;
@@ -27,6 +42,29 @@ function AdminCustomerInsightsPage() {
   return <main dir="rtl" className="min-h-screen bg-muted/30"><div className="mx-auto max-w-[1600px] px-3 py-6 sm:px-5 lg:px-7">
     <Link to="/admin-users" className="mb-5 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"><ArrowRight className="h-3.5 w-3.5" />بازگشت به مدیریت کاربران</Link>
     <header className="mb-6"><div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground"><ShoppingBag className="h-4 w-4" />مدیریت مشتریان فروشگاه</div><h1 className="text-2xl font-bold">سفارش‌ها و ارزش مشتری</h1><p className="mt-2 text-sm text-muted-foreground">ارزش خرید بر اساس سفارش‌های پرداخت‌شده محاسبه می‌شود؛ سفارش‌های پرداخت‌نشده در مجموع خرید لحاظ نمی‌شوند.</p></header>
+    <section className="mb-5 overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
+        <div><h2 className="flex items-center gap-2 font-bold"><Truck className="h-5 w-5 text-primary" /> سفارش‌های پرداخت‌شده در انتظار ارسال</h2><p className="mt-1 text-xs text-muted-foreground">پس از بسته‌بندی، شرکت حمل‌ونقل و کد رهگیری را ثبت کنید تا وضعیت ارسال در حساب مشتری نمایش داده شود.</p></div>
+        <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700">{(shipments.data?.count ?? 0).toLocaleString("fa-IR")} سفارش</span>
+      </div>
+      {shipmentMessage && <p role="status" className="border-b border-border px-4 py-3 text-xs text-primary">{shipmentMessage}</p>}
+      {shipments.isLoading ? <p className="p-5 text-sm text-muted-foreground">در حال دریافت سفارش‌های آماده ارسال…</p> : shipments.isError ? <div className="p-5 text-sm text-destructive">{shipments.error instanceof Error ? shipments.error.message : "دریافت سفارش‌ها ناموفق بود."}<button className="mr-3 text-primary" onClick={() => shipments.refetch()}>تلاش مجدد</button></div> : shipments.data?.results.length ? <div className="divide-y divide-border">{shipments.data.results.map((order) => <article key={order.id} className="p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="font-bold">سفارش #{order.id.toLocaleString("fa-IR")} <span className="mr-2 rounded-full bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-700">{order.status_label}</span></p>
+            <p className="mt-1 text-xs text-muted-foreground">{order.customer.name} · ثبت {dateTime(order.created_at)} · {toman(order.total)}</p>
+            <p className="mt-2 text-xs"><Phone className="ml-1 inline h-3 w-3" />{order.customer.phone || "شماره تماس ثبت نشده"}</p>
+            {order.address && <p className="mt-1 max-w-3xl text-xs leading-6 text-muted-foreground"><MapPin className="ml-1 inline h-3 w-3" />{[order.address.province, order.address.city, order.address.exact_address, "کدپستی: " + order.address.postal_code].filter(Boolean).join("، ")}</p>}
+            <p className="mt-2 text-xs text-muted-foreground">{order.items.map((item) => item.name + (item.variant ? " (" + item.variant + ")" : "") + " × " + item.quantity).join("، ")}</p>
+          </div>
+          <button onClick={() => { setShipmentOrderId(shipmentOrderId === order.id ? null : order.id); setCarrier(""); setTracking(""); }} className="shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">{shipmentOrderId === order.id ? "بستن فرم" : "ثبت اطلاعات ارسال"}</button>
+        </div>
+        {shipmentOrderId === order.id && <div className="mt-4 grid gap-3 rounded-xl bg-muted/40 p-3 sm:grid-cols-3">
+          <label className="text-xs">شرکت حمل‌ونقل<input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="مثلاً پست، تیپاکس…" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>
+          <label className="text-xs">کد رهگیری<input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="کد رهگیری مرسوله" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label>
+          <div className="flex items-end"><button disabled={savingShipment || (!carrier.trim() && !tracking.trim())} onClick={() => void submitShipment(order.id)} className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{savingShipment ? "در حال ثبت…" : "تأیید ارسال و اطلاع به مشتری"}</button></div>
+        </div>}
+      </article>)}</div> : <p className="p-6 text-center text-sm text-muted-foreground">در حال حاضر سفارش پرداخت‌شده‌ای در انتظار ارسال نیست.</p>}
+    </section>
     <section className="mb-5 grid gap-3 sm:grid-cols-3">
       <div className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-xs text-muted-foreground"><Users className="h-4 w-4" />مشتریان دارای خرید موفق</div><p className="mt-3 text-xl font-bold tabular-nums">{data.stats.customer_count.toLocaleString("fa-IR")}</p></div>
       <div className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-xs text-muted-foreground"><ShoppingBag className="h-4 w-4" />سفارش‌های پرداخت‌شده</div><p className="mt-3 text-xl font-bold tabular-nums">{data.stats.paid_order_count.toLocaleString("fa-IR")}</p></div>
