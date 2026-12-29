@@ -2,6 +2,8 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.core.paginator import Paginator
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
@@ -10,6 +12,7 @@ from rest_framework.views import APIView
 
 from product_module.models import ProductVariant
 from .models import Order, OrderItem, PostalAddress, OrderStatusHistory, PaymentEvent
+from account_module.models import User
 from .serializers import OrderQuoteSerializer, OrderSerializer, CheckoutSerializer
 
 
@@ -288,3 +291,79 @@ class SimulateOrderPaymentView(APIView):
             currency="TOMAN", raw_response={"simulated": True},
         )
         return Response(OrderSerializer(order, context={"request": request}).data)
+
+
+class AdminCustomerInsightsView(APIView):
+    """Admin-only customer order history and paid-customer value metrics."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, "manage_users", False)):
+            return Response({"detail": "شما اجازه مشاهده آمار مشتریان را ندارید."}, status=status.HTTP_403_FORBIDDEN)
+
+        search = request.query_params.get("search", "").strip()
+        selected_user_id = request.query_params.get("user_id")
+        users = User.objects.filter(order__is_paid=True).distinct()
+        if search:
+            users = users.filter(
+                Q(username__icontains=search) |
+                Q(email__icontains=search) |
+                Q(first_name__icontains=search) |
+                Q(last_name__icontains=search)
+            )
+        users = users.order_by("id")
+        page = Paginator(users, 25).get_page(request.query_params.get("page", 1))
+
+        customers = []
+        for user in page.object_list:
+            paid_orders = Order.objects.filter(user=user, is_paid=True).prefetch_related("orderitem_set")
+            total_spent = sum(order.calculate_total_price() for order in paid_orders)
+            customers.append({
+                "id": user.id,
+                "username": user.get_username(),
+                "full_name": " ".join(part for part in [user.first_name, user.last_name] if part).strip(),
+                "email": user.email,
+                "paid_order_count": paid_orders.count(),
+                "total_spent": total_spent,
+                "last_paid_order": paid_orders.order_by("-created_at").values_list("created_at", flat=True).first(),
+            })
+
+        orders = []
+        if selected_user_id:
+            try:
+                selected_user_id = int(selected_user_id)
+            except (TypeError, ValueError):
+                return Response({"detail": "شناسه مشتری معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+            user = User.objects.filter(pk=selected_user_id).first()
+            if user is None:
+                return Response({"detail": "مشتری پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+            user_orders = Order.objects.filter(user=user).select_related("postaladdress").prefetch_related("orderitem_set").order_by("-created_at")
+            status_labels = dict(Order.Status.choices)
+            orders = [{
+                "id": order.id,
+                "status": order.status,
+                "status_label": status_labels.get(order.status, order.status),
+                "is_paid": order.is_paid,
+                "created_at": order.created_at,
+                "pay_date": order.pay_date,
+                "total": order.calculate_total_price(),
+                "items_count": sum(item.quantity for item in order.orderitem_set.all()),
+            } for order in user_orders]
+
+        paid_order_count = Order.objects.filter(is_paid=True).count()
+        paid_revenue = sum(
+            order.calculate_total_price()
+            for order in Order.objects.filter(is_paid=True).prefetch_related("orderitem_set")
+        )
+        return Response({
+            "results": customers,
+            "count": page.paginator.count,
+            "page": page.number,
+            "page_size": 25,
+            "next": page.has_next(),
+            "previous": page.has_previous(),
+            "stats": {"paid_order_count": paid_order_count, "paid_revenue": paid_revenue, "customer_count": users.count()},
+            "selected_user_id": selected_user_id,
+            "orders": orders,
+        })
