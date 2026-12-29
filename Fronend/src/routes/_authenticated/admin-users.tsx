@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Search, Shield, UserRound, ChevronDown, RefreshCw } from "lucide-react";
+import { ArrowRight, Search, Shield, UserRound, ChevronDown, RefreshCw, ShoppingBag } from "lucide-react";
 import { getArticleCmsCapabilities, getCmsUsers, type CmsRoleOption } from "@/lib/shop/api";
 
 export const Route = createFileRoute("/_authenticated/admin-users")({ component: AdminUsersPage });
@@ -58,6 +58,7 @@ function AdminUsersPage() {
   if (!capabilities.data?.permissions.manage_roles) return <main dir="rtl" className="mx-auto max-w-3xl p-8"><div className="rounded-2xl border border-destructive/30 bg-card p-6 text-sm">شما اجازه مدیریت کاربران را ندارید.</div></main>;
   return <main dir="rtl" className="min-h-screen bg-muted/30"><div className="mx-auto max-w-[1800px] px-3 py-5 sm:px-4 lg:px-6">
     <Link to="/admin-articles" className="mb-4 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"><ArrowRight className="h-3.5 w-3.5" />بازگشت به داشبورد مقاله‌ها</Link>
+    <Link to="/admin-customer-insights" className="mb-4 inline-flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5 text-xs font-semibold text-primary hover:bg-primary/10"><ShoppingBag className="h-4 w-4" />سفارش‌ها و ارزش مشتریان فروشگاه</Link>
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground"><Shield className="h-4 w-4" />مدیریت کاربران</div><h1 className="text-xl font-bold">کاربران و مدیران</h1><p className="mt-1 text-xs text-muted-foreground">فهرست کاربران بر اساس نوع حساب و نقش مدیریتی</p></div>
       <label className="relative block w-full sm:max-w-sm"><Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی نام، ایمیل یا نام کاربری" className="w-full rounded-lg border border-border bg-card py-2.5 pr-9 pl-3 text-xs outline-none focus:border-primary" /></label>
     </header>
