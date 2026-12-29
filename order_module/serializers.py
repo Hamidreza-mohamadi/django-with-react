@@ -112,7 +112,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ["id", "user", "pay_date", "is_paid", "status", "created_at", "updated_at", "expires_at", "shipping_cost", "total", "items", "address", "can_simulate_payment", "status_history", "payment_events"]
+        fields = ["id", "user", "pay_date", "is_paid", "status", "created_at", "updated_at", "expires_at", "shipping_cost", "shipping_carrier", "tracking_number", "shipped_at", "delivered_at", "total", "items", "address", "can_simulate_payment", "status_history", "payment_events"]
         read_only_fields = fields
 
     def get_can_simulate_payment(self, obj):
