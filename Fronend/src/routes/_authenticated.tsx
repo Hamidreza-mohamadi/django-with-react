@@ -87,7 +87,7 @@ function AuthenticatedLayout() {
           </>}
           {!!permissions?.view_all && <Link to="/admin-taxonomies" className={navClass(isActive("/admin-taxonomies"))}><Tags className="h-4 w-4 shrink-0" /> مدیریت برچسب‌ها و دسته‌بندی‌ها</Link>}
           {!!permissions?.manage_roles && <Link to="/admin-users" className={navClass(isActive("/admin-users"))}><Users className="h-4 w-4 shrink-0" /> مدیریت کاربران</Link>
-          {!!(permissions?.manage_roles || permissions?.is_admin) && <Link to="/admin-customer-insights" className={navClass(isActive("/admin-customer-insights"))}><ShoppingBag className="h-4 w-4 shrink-0" /> سفارش‌ها و ارزش مشتری</Link>}}
+          {!!(permissions?.manage_roles || permissions?.is_admin) && <Link to="/admin-customer-insights" className={navClass(isActive("/admin-customer-insights"))}><ShoppingBag className="h-4 w-4 shrink-0" /> سفارش‌ها و ارزش مشتری</Link>}
           {!!permissions?.is_admin && <div className="my-3 border-t border-border" />}
           {!!permissions?.is_admin && <div className="px-4 pb-1 pt-1 text-xs font-semibold text-muted-foreground">فروشگاه</div>}
           {!!permissions?.is_admin && <Link to="/admin-products" className={navClass(isActive("/admin-products"))}><Package className="h-4 w-4 shrink-0" /> مدیریت محصولات</Link>}
