@@ -1253,3 +1253,29 @@ export const getAdminCustomerInsights = createServerFn({ method: "GET" })
     if (data.user_id) params.set("user_id", String(data.user_id));
     return djangoFetch<AdminCustomerInsightsPage>(`/orders/manage/customer-insights/?${params.toString()}`);
   });
+
+
+export interface AdminShipmentOrder {
+  id: number;
+  status: string;
+  status_label: string;
+  created_at: string;
+  pay_date: string | null;
+  total: number;
+  customer: { id: number; name: string; phone: string };
+  address: { province: string; city: string; postal_code: string; exact_address: string; phone: string } | null;
+  items: { name: string; variant: string; quantity: number }[];
+}
+export interface AdminShipmentQueue {
+  count: number;
+  results: AdminShipmentOrder[];
+}
+export const getAdminShipmentQueue = createServerFn({ method: "GET" }).handler(
+  async () => djangoFetch<AdminShipmentQueue>("/orders/manage/shipping/"),
+);
+export const saveAdminShipment = createServerFn({ method: "POST" })
+  .validator((data: { orderId: number; shipping_carrier: string; tracking_number: string }) => data)
+  .handler(async ({ data }) => djangoFetch<{ id: number; status: string; shipping_carrier: string; tracking_number: string; shipped_at: string }>(
+    `/orders/manage/shipping/${data.orderId}/`,
+    { method: "PATCH", body: JSON.stringify({ shipping_carrier: data.shipping_carrier, tracking_number: data.tracking_number, status: "shipped" }) },
+  ));
