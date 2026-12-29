@@ -130,6 +130,10 @@ export interface Order {
   is_paid?: boolean;
   can_simulate_payment?: boolean;
   pay_date?: string | null;
+  shipping_carrier?: string;
+  tracking_number?: string;
+  shipped_at?: string | null;
+  delivered_at?: string | null;
   total: number;
   items: OrderItem[];
   created_at?: string;
