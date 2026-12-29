@@ -36,6 +36,7 @@ import { Route as AuthenticatedAdminProductCommentReportsRouteImport } from './r
 import { Route as AuthenticatedAdminCommentReportsRouteImport } from './routes/_authenticated/admin-comment-reports'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin-users'
 import { Route as AuthenticatedAdminUsersUserIdRouteImport } from './routes/_authenticated/admin-users.$userId'
+import { Route as AuthenticatedAdminCustomerInsightsRouteImport } from './routes/_authenticated/admin-customer-insights'
 import { Route as AuthenticatedAdminArticleEditorArticleIdRouteImport } from './routes/_authenticated/admin-article-editor.$articleId'
 import { Route as ArticlesIndexRouteImport } from './routes/articles.index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles.$slug'
@@ -174,6 +175,11 @@ const AuthenticatedAdminUsersUserIdRoute = AuthenticatedAdminUsersUserIdRouteImp
   path: '/admin-users/$userId',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAdminCustomerInsightsRoute = AuthenticatedAdminCustomerInsightsRouteImport.update({
+  id: '/admin-customer-insights',
+  path: '/admin-customer-insights',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAdminTaxonomiesRoute = AuthenticatedAdminTaxonomiesRouteImport.update({
   id: '/admin-taxonomies',
   path: '/admin-taxonomies',
@@ -238,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
   '/admin-users': typeof AuthenticatedAdminUsersRoute
   '/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
+  '/admin-customer-insights': typeof AuthenticatedAdminCustomerInsightsRoute
   '/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -303,6 +310,7 @@ export interface FileRoutesById {
   '/_authenticated/admin-comment-reports': typeof AuthenticatedAdminCommentReportsRoute
   '/_authenticated/admin-users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/admin-users/$userId': typeof AuthenticatedAdminUsersUserIdRoute
+  '/_authenticated/admin-customer-insights': typeof AuthenticatedAdminCustomerInsightsRoute
   '/_authenticated/admin-article-editor/$articleId': typeof AuthenticatedAdminArticleEditorArticleIdRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -997,6 +1005,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminCommentReportsRoute: typeof AuthenticatedAdminCommentReportsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminUsersUserIdRoute: typeof AuthenticatedAdminUsersUserIdRoute
+  AuthenticatedAdminCustomerInsightsRoute: typeof AuthenticatedAdminCustomerInsightsRoute
   AuthenticatedAdminArticleEditorArticleIdRoute: typeof AuthenticatedAdminArticleEditorArticleIdRoute
 }
 
@@ -1015,6 +1024,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminCommentReportsRoute: AuthenticatedAdminCommentReportsRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminUsersUserIdRoute: AuthenticatedAdminUsersUserIdRoute,
+  AuthenticatedAdminCustomerInsightsRoute: AuthenticatedAdminCustomerInsightsRoute,
   AuthenticatedAdminArticleEditorArticleIdRoute: AuthenticatedAdminArticleEditorArticleIdRoute,
 }
 
