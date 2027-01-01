@@ -109,6 +109,10 @@ export interface OrderItem {
   product: Product;
   variant?: { id: number; sku: string; title?: string; attributes: { title: string; value: string }[] } | null;
   quantity: number;
+  cancelled_quantity?: number;
+  cancellation_reason?: string;
+  shipped_quantity?: number;
+  remaining_quantity?: number;
   unit_price?: number;
   line_total?: number;
   price: number;
@@ -126,14 +130,11 @@ export interface OrderQuote {
 
 export interface Order {
   id: number;
-  status?: "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
+  status?: "pending" | "confirmed" | "processing" | "partially_shipped" | "shipped" | "delivered" | "cancelled";
   is_paid?: boolean;
   can_simulate_payment?: boolean;
   pay_date?: string | null;
-  shipping_carrier?: string;
-  tracking_number?: string;
-  shipped_at?: string | null;
-  delivered_at?: string | null;
+  shipments?: { id: number; shipping_carrier: string; tracking_number: string; status: "preparing" | "shipped" | "delivered" | "cancelled"; created_at: string; shipped_at: string | null; delivered_at: string | null; items: { id: number; order_item_id: number; product_name: string; variant_title: string; quantity: number }[] }[];
   total: number;
   items: OrderItem[];
   created_at?: string;
