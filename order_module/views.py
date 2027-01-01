@@ -388,7 +388,7 @@ class AdminOrderShippingView(APIView):
         for order in orders[:100]:
             items = []
             for item in order.orderitem_set.all():
-                if item.remaining_quantity or item.allocated_quantity:
+                if item.remaining_quantity or item.allocated_quantity or item.cancelled_quantity:
                     items.append({
                         "id": item.id,
                         "name": item.product_name_snapshot or item.product.title,
