@@ -11,6 +11,7 @@ class Order(models.Model):
         PENDING = "pending", "در انتظار پرداخت"
         CONFIRMED = "confirmed", "تأیید شده"
         PROCESSING = "processing", "در حال آماده‌سازی"
+        PARTIALLY_SHIPPED = "partially_shipped", "ارسال جزئی"
         SHIPPED = "shipped", "ارسال شده"
         DELIVERED = "delivered", "تحویل شده"
         CANCELLED = "cancelled", "لغو شده"
@@ -27,6 +28,29 @@ class Order(models.Model):
     tracking_number = models.CharField(max_length=150, blank=True, db_index=True, verbose_name="کد رهگیری مرسوله")
     shipped_at = models.DateTimeField(null=True, blank=True, verbose_name="تاریخ ارسال")
     delivered_at = models.DateTimeField(null=True, blank=True, verbose_name="تاریخ تحویل")
+
+    def sync_shipping_status(self):
+        if not self.is_paid or self.status in (self.Status.CANCELLED, self.Status.EXPIRED):
+            return
+        items = list(self.orderitem_set.all())
+        if not items:
+            return
+        all_cancelled = all(item.cancelled_quantity >= item.quantity for item in items)
+        shipped = sum(item.shipped_quantity for item in items)
+        total = sum(item.quantity - item.cancelled_quantity for item in items)
+        if all_cancelled:
+            return
+        if shipped and shipped >= total:
+            new_status = self.Status.DELIVERED if not self.shipments.exclude(status__in=[Shipment.Status.DELIVERED, Shipment.Status.CANCELLED]).exists() and self.shipments.filter(status=Shipment.Status.DELIVERED).exists() else self.Status.SHIPPED
+        elif shipped:
+            new_status = self.Status.PARTIALLY_SHIPPED
+        else:
+            new_status = self.Status.CONFIRMED
+        if self.status != new_status:
+            previous = self.status
+            self.status = new_status
+            self.save(update_fields=["status", "updated_at"])
+            OrderStatusHistory.objects.create(order=self, from_status=previous, to_status=new_status, note="وضعیت ارسال سفارش به‌روزرسانی شد.")
 
     def total_net_price(self):
         total_amount = 0
@@ -66,6 +90,17 @@ class OrderItem(models.Model):
     sku_snapshot = models.CharField(max_length=64, blank=True, verbose_name="شناسه کالا هنگام خرید")
     variant_title_snapshot = models.CharField(max_length=100, blank=True, verbose_name="عنوان تنوع هنگام خرید")
     variant_attributes_snapshot = models.JSONField(default=list, blank=True, verbose_name="ویژگی‌های واریانت هنگام خرید")
+
+    cancelled_quantity = models.PositiveIntegerField(default=0, verbose_name="تعداد لغوشده")
+    cancellation_reason = models.CharField(max_length=500, blank=True, verbose_name="دلیل لغو")
+
+    @property
+    def shipped_quantity(self):
+        return sum(line.quantity for line in self.shipment_items.exclude(shipment__status=Shipment.Status.CANCELLED))
+
+    @property
+    def remaining_quantity(self):
+        return max(0, self.quantity - self.cancelled_quantity - self.shipped_quantity)
 
     def allowance_applied(self):
         allowance_amount = 0
@@ -171,3 +206,41 @@ class PaymentEvent(models.Model):
 
     def __str__(self):
         return f"Order #{self.order_id} - {self.get_status_display()}"
+
+
+class Shipment(models.Model):
+    class Status(models.TextChoices):
+        PREPARING = "preparing", "در حال آماده‌سازی"
+        SHIPPED = "shipped", "ارسال شده"
+        DELIVERED = "delivered", "تحویل شده"
+        CANCELLED = "cancelled", "لغو شده"
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="shipments", verbose_name="سفارش")
+    shipping_carrier = models.CharField(max_length=100, blank=True, verbose_name="شرکت حمل‌ونقل")
+    tracking_number = models.CharField(max_length=150, blank=True, db_index=True, verbose_name="کد رهگیری")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PREPARING, verbose_name="وضعیت مرسوله")
+    created_at = models.DateTimeField(auto_now_add=True)
+    shipped_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "مرسوله"
+        verbose_name_plural = "مرسوله‌ها"
+
+    def __str__(self):
+        return f"مرسوله #{self.pk} سفارش #{self.order_id}"
+
+
+class ShipmentItem(models.Model):
+    shipment = models.ForeignKey(Shipment, on_delete=models.CASCADE, related_name="items", verbose_name="مرسوله")
+    order_item = models.ForeignKey(OrderItem, on_delete=models.PROTECT, related_name="shipment_items", verbose_name="قلم سفارش")
+    quantity = models.PositiveIntegerField(verbose_name="تعداد", default=1)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["shipment", "order_item"], name="unique_order_item_per_shipment")]
+        verbose_name = "قلم مرسوله"
+        verbose_name_plural = "اقلام مرسوله"
+
+    def __str__(self):
+        return f"{self.order_item} × {self.quantity}"
