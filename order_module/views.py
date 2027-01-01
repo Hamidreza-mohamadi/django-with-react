@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from product_module.models import ProductVariant
-from .models import Order, OrderItem, PostalAddress, OrderStatusHistory, PaymentEvent
+from .models import Order, OrderItem, PostalAddress, OrderStatusHistory, PaymentEvent, Shipment, ShipmentItem
 from account_module.models import User
 from .serializers import OrderQuoteSerializer, OrderSerializer, CheckoutSerializer
 
@@ -370,8 +370,7 @@ class AdminCustomerInsightsView(APIView):
 
 
 class AdminOrderShippingView(APIView):
-    """List paid orders awaiting dispatch and record shipment information."""
-
+    """Admin queue and creation of independently trackable packages."""
     permission_classes = [IsAuthenticated]
 
     def _allowed(self, user):
@@ -380,83 +379,127 @@ class AdminOrderShippingView(APIView):
     def get(self, request):
         if not self._allowed(request.user):
             return Response({"detail": "شما اجازه مدیریت ارسال سفارش‌ها را ندارید."}, status=status.HTTP_403_FORBIDDEN)
-        orders = (
-            Order.objects.filter(is_paid=True)
-            .exclude(status__in=[Order.Status.SHIPPED, Order.Status.DELIVERED, Order.Status.CANCELLED, Order.Status.EXPIRED])
-            .select_related("user", "postaladdress")
-            .prefetch_related("orderitem_set")
-            .order_by("created_at", "id")
-        )
+        orders = Order.objects.filter(is_paid=True).exclude(
+            status__in=[Order.Status.CANCELLED, Order.Status.EXPIRED, Order.Status.DELIVERED]
+        ).select_related("user", "postaladdress").prefetch_related(
+            "orderitem_set__product", "orderitem_set__variant", "shipments__items__order_item__product"
+        ).order_by("created_at", "id")
         results = []
         for order in orders[:100]:
+            items = []
+            for item in order.orderitem_set.all():
+                if item.remaining_quantity or item.allocated_quantity:
+                    items.append({
+                        "id": item.id,
+                        "name": item.product_name_snapshot or item.product.title,
+                        "variant": item.variant_title_snapshot,
+                        "ordered": item.quantity,
+                        "cancelled": item.cancelled_quantity,
+                        "allocated": item.allocated_quantity,
+                        "shipped": item.shipped_quantity,
+                        "remaining": item.remaining_quantity,
+                        "cancellation_reason": item.cancellation_reason,
+                    })
+            if not items and not order.shipments.exists():
+                continue
             try:
                 address = order.postaladdress
-                address_data = {
-                    "province": address.province, "city": address.city,
-                    "postal_code": address.postal_code, "exact_address": address.exact_address,
-                    "phone": address.phone,
-                }
+                address_data = {"province": address.province, "city": address.city, "postal_code": address.postal_code, "exact_address": address.exact_address, "phone": address.phone}
             except PostalAddress.DoesNotExist:
                 address_data = None
             results.append({
-                "id": order.id,
-                "status": order.status,
-                "status_label": order.get_status_display(),
-                "created_at": order.created_at,
-                "pay_date": order.pay_date,
-                "total": order.calculate_total_price(),
-                "customer": {
-                    "id": order.user_id,
-                    "name": order.user.get_full_name() or order.user.get_username(),
-                    "phone": address_data["phone"] if address_data else "",
-                },
-                "address": address_data,
-                "items": [{
-                    "name": item.product_name_snapshot or item.product.title,
-                    "variant": item.variant_title_snapshot,
-                    "quantity": item.quantity,
-                } for item in order.orderitem_set.all()],
+                "id": order.id, "status": order.status, "status_label": order.get_status_display(),
+                "created_at": order.created_at, "total": order.calculate_total_price(),
+                "customer": {"id": order.user_id, "name": order.user.get_full_name() or order.user.get_username(), "phone": address_data["phone"] if address_data else ""},
+                "address": address_data, "items": items,
+                "shipments": [{
+                    "id": shipment.id, "status": shipment.status, "status_label": shipment.get_status_display(),
+                    "shipping_carrier": shipment.shipping_carrier, "tracking_number": shipment.tracking_number,
+                    "items": [{"order_item_id": line.order_item_id, "name": line.order_item.product_name_snapshot or line.order_item.product.title, "quantity": line.quantity} for line in shipment.items.all()],
+                } for shipment in order.shipments.all()],
             })
         return Response({"count": len(results), "results": results})
+
+    @transaction.atomic
+    def post(self, request, pk=None):
+        if not self._allowed(request.user):
+            return Response({"detail": "شما اجازه مدیریت ارسال سفارش‌ها را ندارید."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            order = Order.objects.select_for_update().get(pk=pk, is_paid=True)
+        except Order.DoesNotExist:
+            return Response({"detail": "سفارش پرداخت‌شده پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        items_data = request.data.get("items", [])
+        if not isinstance(items_data, list) or not items_data:
+            return Response({"detail": "حداقل یک قلم برای مرسوله انتخاب کنید."}, status=status.HTTP_400_BAD_REQUEST)
+        carrier = str(request.data.get("shipping_carrier", "")).strip()[:100]
+        tracking = str(request.data.get("tracking_number", "")).strip()[:150]
+        if not carrier and not tracking:
+            return Response({"detail": "شرکت حمل‌ونقل یا کد رهگیری را وارد کنید."}, status=status.HTTP_400_BAD_REQUEST)
+        parsed = []
+        for row in items_data:
+            try:
+                item_id, quantity = int(row.get("order_item_id")), int(row.get("quantity"))
+            except (TypeError, ValueError, AttributeError):
+                return Response({"detail": "اقلام مرسوله معتبر نیستند."}, status=status.HTTP_400_BAD_REQUEST)
+            if quantity < 1:
+                return Response({"detail": "تعداد هر قلم باید حداقل یک باشد."}, status=status.HTTP_400_BAD_REQUEST)
+            item = OrderItem.objects.select_for_update().filter(pk=item_id, order=order).first()
+            if not item or quantity > item.remaining_quantity:
+                return Response({"detail": "تعداد انتخاب‌شده از مقدار باقی‌مانده سفارش بیشتر است."}, status=status.HTTP_400_BAD_REQUEST)
+            parsed.append((item, quantity))
+        if len({item.pk for item, _ in parsed}) != len(parsed):
+            return Response({"detail": "هر قلم را فقط یک بار در مرسوله انتخاب کنید."}, status=status.HTTP_400_BAD_REQUEST)
+        shipment = Shipment.objects.create(order=order, shipping_carrier=carrier, tracking_number=tracking, status=Shipment.Status.SHIPPED, shipped_at=timezone.now())
+        for item, quantity in parsed:
+            ShipmentItem.objects.create(shipment=shipment, order_item=item, quantity=quantity)
+        order.sync_shipping_status()
+        return Response({"id": shipment.id, "status": shipment.status, "shipping_carrier": carrier, "tracking_number": tracking}, status=status.HTTP_201_CREATED)
 
     @transaction.atomic
     def patch(self, request, pk=None):
         if not self._allowed(request.user):
             return Response({"detail": "شما اجازه مدیریت ارسال سفارش‌ها را ندارید."}, status=status.HTTP_403_FORBIDDEN)
+        shipment = Shipment.objects.select_for_update().filter(pk=pk).select_related("order").first()
+        if not shipment:
+            return Response({"detail": "مرسوله پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        target = request.data.get("status")
+        if target not in [Shipment.Status.SHIPPED, Shipment.Status.DELIVERED, Shipment.Status.CANCELLED]:
+            return Response({"detail": "وضعیت مرسوله معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+        if shipment.status == Shipment.Status.CANCELLED:
+            return Response({"detail": "مرسوله لغوشده قابل تغییر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+        shipment.status = target
+        if target == Shipment.Status.SHIPPED and not shipment.shipped_at:
+            shipment.shipped_at = timezone.now()
+        if target == Shipment.Status.DELIVERED:
+            shipment.shipped_at = shipment.shipped_at or timezone.now()
+            shipment.delivered_at = timezone.now()
+        shipment.save(update_fields=["status", "shipped_at", "delivered_at"])
+        shipment.order.sync_shipping_status()
+        return Response({"id": shipment.id, "status": shipment.status, "shipped_at": shipment.shipped_at, "delivered_at": shipment.delivered_at})
+
+
+class AdminOrderItemCancelView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        user = request.user
+        if not (user.is_staff or user.is_superuser or getattr(user, "manage_users", False)):
+            return Response({"detail": "شما اجازه لغو اقلام سفارش را ندارید."}, status=status.HTTP_403_FORBIDDEN)
+        item = OrderItem.objects.select_for_update().select_related("order").filter(pk=pk, order__is_paid=True).first()
+        if not item:
+            return Response({"detail": "قلم سفارش پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
         try:
-            order = Order.objects.select_for_update().get(pk=pk)
-        except Order.DoesNotExist:
-            return Response({"detail": "سفارش پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
-        if not order.is_paid:
-            return Response({"detail": "برای سفارش پرداخت‌نشده امکان ثبت ارسال وجود ندارد."}, status=status.HTTP_400_BAD_REQUEST)
-
-        carrier = str(request.data.get("shipping_carrier", order.shipping_carrier)).strip()[:100]
-        tracking = str(request.data.get("tracking_number", order.tracking_number)).strip()[:150]
-        target_status = request.data.get("status", Order.Status.SHIPPED)
-        if target_status not in (Order.Status.SHIPPED, Order.Status.DELIVERED):
-            return Response({"detail": "وضعیت ارسال معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
-        if target_status == Order.Status.SHIPPED and not (carrier or tracking):
-            return Response({"detail": "نام شرکت حمل‌ونقل یا کد رهگیری را وارد کنید."}, status=status.HTTP_400_BAD_REQUEST)
-
-        previous_status = order.status
-        order.shipping_carrier = carrier
-        order.tracking_number = tracking
-        if target_status == Order.Status.SHIPPED and not order.shipped_at:
-            order.shipped_at = timezone.now()
-        if target_status == Order.Status.DELIVERED:
-            if not order.shipped_at:
-                order.shipped_at = timezone.now()
-            order.delivered_at = timezone.now()
-        order.status = target_status
-        order.save(update_fields=["shipping_carrier", "tracking_number", "shipped_at", "delivered_at", "status", "updated_at"])
-        if previous_status != target_status:
-            OrderStatusHistory.objects.create(
-                order=order, from_status=previous_status, to_status=target_status,
-                changed_by=request.user,
-                note=("اطلاعات ارسال ثبت شد." if target_status == Order.Status.SHIPPED else "تحویل سفارش ثبت شد."),
-            )
-        return Response({
-            "id": order.id, "status": order.status, "status_label": order.get_status_display(),
-            "shipping_carrier": order.shipping_carrier, "tracking_number": order.tracking_number,
-            "shipped_at": order.shipped_at, "delivered_at": order.delivered_at,
-        })
+            quantity = int(request.data.get("quantity", item.remaining_quantity))
+        except (TypeError, ValueError):
+            return Response({"detail": "تعداد لغو معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+        reason = str(request.data.get("reason", "")).strip()[:500]
+        if quantity < 1 or quantity > item.remaining_quantity:
+            return Response({"detail": "تعداد لغو از مقدار باقی‌مانده بیشتر است."}, status=status.HTTP_400_BAD_REQUEST)
+        if not reason:
+            return Response({"detail": "دلیل لغو را وارد کنید."}, status=status.HTTP_400_BAD_REQUEST)
+        item.cancelled_quantity += quantity
+        item.cancellation_reason = reason
+        item.save(update_fields=["cancelled_quantity", "cancellation_reason"])
+        item.order.sync_shipping_status()
+        return Response({"id": item.id, "cancelled_quantity": item.cancelled_quantity, "remaining_quantity": item.remaining_quantity})
