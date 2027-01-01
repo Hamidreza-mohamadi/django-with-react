@@ -379,45 +379,103 @@ class AdminOrderShippingView(APIView):
     def get(self, request):
         if not self._allowed(request.user):
             return Response({"detail": "شما اجازه مدیریت ارسال سفارش‌ها را ندارید."}, status=status.HTTP_403_FORBIDDEN)
-        orders = Order.objects.all().select_related("user", "postaladdress").prefetch_related(
-            "orderitem_set__product", "orderitem_set__variant", "shipments__items__order_item__product"
+
+        page_size = 10
+        try:
+            page_number = max(1, int(request.query_params.get("page", 1)))
+        except (TypeError, ValueError):
+            return Response({"detail": "شماره صفحه معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+
+        category = request.query_params.get("filter", "pending")
+        valid_categories = {"all", "pending", "transit", "not_delivered", "delivered", "cancelled", "unpaid"}
+        if category not in valid_categories:
+            return Response({"detail": "دسته‌بندی سفارش معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+
+        base = Order.objects.select_related("user", "postaladdress").prefetch_related(
+            "orderitem_set__product", "orderitem_set__variant",
+            "shipments__items__order_item__product",
         ).order_by("-created_at", "-id")
+        base = base.filter(Q(orderitem__isnull=False) | Q(shipments__isnull=False)).distinct()
+
+        active_paid = base.filter(is_paid=True).exclude(
+            status__in=[Order.Status.CANCELLED, Order.Status.EXPIRED, Order.Status.DELIVERED]
+        )
+        cancelled = base.filter(status__in=[Order.Status.CANCELLED, Order.Status.EXPIRED])
+        delivered = base.filter(status=Order.Status.DELIVERED)
+        transit = base.filter(shipments__status=Shipment.Status.SHIPPED).distinct()
+        pending = active_paid.filter(status__in=[
+            Order.Status.CONFIRMED, Order.Status.PROCESSING, Order.Status.PARTIALLY_SHIPPED,
+        ])
+        unpaid = base.filter(is_paid=False).exclude(
+            status__in=[Order.Status.CANCELLED, Order.Status.EXPIRED]
+        )
+        counts = {
+            "all": base.count(), "pending": pending.count(), "transit": transit.count(),
+            "not_delivered": active_paid.count(), "delivered": delivered.count(),
+            "cancelled": cancelled.count(), "unpaid": unpaid.count(),
+        }
+        querysets = {
+            "all": base, "pending": pending, "transit": transit,
+            "not_delivered": active_paid, "delivered": delivered,
+            "cancelled": cancelled, "unpaid": unpaid,
+        }
+        paginator = Paginator(querysets[category], page_size)
+        page_obj = paginator.get_page(page_number)
+
         results = []
-        for order in orders[:300]:
+        for order in page_obj.object_list:
             items = []
             for item in order.orderitem_set.all():
-                if item.remaining_quantity or item.allocated_quantity or item.cancelled_quantity:
+                remaining = item.remaining_quantity
+                allocated = item.allocated_quantity
+                shipped = item.shipped_quantity
+                if remaining or allocated or item.cancelled_quantity:
                     items.append({
-                        "id": item.id,
-                        "name": item.product_name_snapshot or item.product.title,
-                        "variant": item.variant_title_snapshot,
-                        "ordered": item.quantity,
-                        "cancelled": item.cancelled_quantity,
-                        "allocated": item.allocated_quantity,
-                        "shipped": item.shipped_quantity,
-                        "remaining": item.remaining_quantity,
+                        "id": item.id, "name": item.product_name_snapshot or item.product.title,
+                        "variant": item.variant_title_snapshot, "ordered": item.quantity,
+                        "cancelled": item.cancelled_quantity, "allocated": allocated,
+                        "shipped": shipped, "remaining": remaining,
                         "cancellation_reason": item.cancellation_reason,
                     })
-            if not items and not order.shipments.exists():
+            if not items and not order.shipments.all():
                 continue
             try:
                 address = order.postaladdress
-                address_data = {"province": address.province, "city": address.city, "postal_code": address.postal_code, "exact_address": address.exact_address, "phone": address.phone}
+                address_data = {
+                    "province": address.province, "city": address.city,
+                    "postal_code": address.postal_code, "exact_address": address.exact_address,
+                    "phone": address.phone,
+                }
             except PostalAddress.DoesNotExist:
                 address_data = None
             results.append({
                 "id": order.id, "status": order.status, "status_label": order.get_status_display(),
-                "is_paid": order.is_paid,
-                "created_at": order.created_at, "total": order.calculate_total_price(),
-                "customer": {"id": order.user_id, "name": order.user.get_full_name() or order.user.get_username(), "phone": address_data["phone"] if address_data else ""},
+                "is_paid": order.is_paid, "created_at": order.created_at,
+                "total": order.calculate_total_price(),
+                "customer": {
+                    "id": order.user_id,
+                    "name": order.user.get_full_name() or order.user.get_username(),
+                    "phone": address_data["phone"] if address_data else "",
+                },
                 "address": address_data, "items": items,
                 "shipments": [{
-                    "id": shipment.id, "status": shipment.status, "status_label": shipment.get_status_display(),
-                    "shipping_carrier": shipment.shipping_carrier, "tracking_number": shipment.tracking_number,
-                    "items": [{"order_item_id": line.order_item_id, "name": line.order_item.product_name_snapshot or line.order_item.product.title, "quantity": line.quantity} for line in shipment.items.all()],
+                    "id": shipment.id, "status": shipment.status,
+                    "status_label": shipment.get_status_display(),
+                    "shipping_carrier": shipment.shipping_carrier,
+                    "tracking_number": shipment.tracking_number,
+                    "items": [{
+                        "order_item_id": line.order_item_id,
+                        "name": line.order_item.product_name_snapshot or line.order_item.product.title,
+                        "quantity": line.quantity,
+                    } for line in shipment.items.all()],
                 } for shipment in order.shipments.all()],
             })
-        return Response({"count": len(results), "results": results})
+        return Response({
+            "count": paginator.count, "page": page_obj.number, "page_size": page_size,
+            "total_pages": paginator.num_pages, "next": page_obj.has_next(),
+            "previous": page_obj.has_previous(), "filter": category,
+            "counts": counts, "results": results,
+        })
 
     @transaction.atomic
     def post(self, request, pk=None):
