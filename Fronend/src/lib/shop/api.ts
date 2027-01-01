@@ -1267,10 +1267,20 @@ export interface AdminShipmentOrder {
   items: { id: number; name: string; variant: string; ordered: number; cancelled: number; allocated: number; shipped: number; remaining: number; cancellation_reason: string }[];
   shipments: { id: number; status: string; status_label: string; shipping_carrier: string; tracking_number: string; items: { order_item_id: number; name: string; quantity: number }[] }[];
 }
-export interface AdminShipmentQueue { count: number; results: AdminShipmentOrder[]; }
-export const getAdminShipmentQueue = createServerFn({ method: "GET" }).handler(
-  async () => djangoFetch<AdminShipmentQueue>("/orders/manage/shipping/"),
-);
+export interface AdminShipmentQueue {
+  count: number; page: number; page_size: number; total_pages: number;
+  next: boolean; previous: boolean; filter: string;
+  counts: { all: number; pending: number; transit: number; not_delivered: number; delivered: number; cancelled: number; unpaid: number };
+  results: AdminShipmentOrder[];
+}
+export const getAdminShipmentQueue = createServerFn({ method: "GET" })
+  .validator((data: { page?: number; filter?: string } = {}) => data)
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams();
+    if (data.page) params.set("page", String(data.page));
+    if (data.filter) params.set("filter", data.filter);
+    return djangoFetch<AdminShipmentQueue>(`/orders/manage/shipping/?${params.toString()}`);
+  });
 export const createAdminShipment = createServerFn({ method: "POST" })
   .validator((data: { orderId: number; shipping_carrier: string; tracking_number: string; items: { order_item_id: number; quantity: number }[] }) => data)
   .handler(async ({ data }) => djangoFetch<{ id: number; status: string }>(
