@@ -2,7 +2,7 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Order, OrderItem, PostalAddress, OrderStatusHistory, PaymentEvent
+from .models import Order, OrderItem, PostalAddress, OrderStatusHistory, PaymentEvent, Shipment, ShipmentItem
 from product_module.models import Product, ProductVariant
 
 
@@ -35,6 +35,8 @@ class PostalAddressSerializer(serializers.ModelSerializer):
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
+    shipped_quantity = serializers.IntegerField(read_only=True)
+    remaining_quantity = serializers.IntegerField(read_only=True)
     product = serializers.SerializerMethodField()
     variant = serializers.SerializerMethodField()
     price = serializers.SerializerMethodField()
@@ -43,7 +45,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem
-        fields = ["id", "product", "variant", "quantity", "unit_price", "price", "line_total", "final_discount"]
+        fields = ["id", "product", "variant", "quantity", "unit_price", "price", "line_total", "final_discount", "cancelled_quantity", "cancellation_reason", "shipped_quantity", "remaining_quantity"]
 
     def get_product(self, obj):
         product = obj.product
@@ -100,6 +102,31 @@ class PaymentEventSerializer(serializers.ModelSerializer):
         fields = ["status", "provider", "reference", "amount", "currency", "created_at"]
 
 
+
+class ShipmentItemSerializer(serializers.ModelSerializer):
+    order_item_id = serializers.IntegerField(source="order_item_id", read_only=True)
+    product_name = serializers.SerializerMethodField()
+    variant_title = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ShipmentItem
+        fields = ["id", "order_item_id", "product_name", "variant_title", "quantity"]
+
+    def get_product_name(self, obj):
+        return obj.order_item.product_name_snapshot or obj.order_item.product.title
+
+    def get_variant_title(self, obj):
+        return obj.order_item.variant_title_snapshot
+
+
+class ShipmentSerializer(serializers.ModelSerializer):
+    items = ShipmentItemSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Shipment
+        fields = ["id", "shipping_carrier", "tracking_number", "status", "created_at", "shipped_at", "delivered_at", "items"]
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(source="orderitem_set", many=True, read_only=True)
     status_history = OrderStatusHistorySerializer(many=True, read_only=True)
@@ -109,10 +136,11 @@ class OrderSerializer(serializers.ModelSerializer):
     shipping_cost = serializers.SerializerMethodField()
     can_simulate_payment = serializers.SerializerMethodField()
     user = serializers.PrimaryKeyRelatedField(read_only=True)
+    shipments = ShipmentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Order
-        fields = ["id", "user", "pay_date", "is_paid", "status", "created_at", "updated_at", "expires_at", "shipping_cost", "shipping_carrier", "tracking_number", "shipped_at", "delivered_at", "total", "items", "address", "can_simulate_payment", "status_history", "payment_events"]
+        fields = ["id", "user", "pay_date", "is_paid", "status", "created_at", "updated_at", "expires_at", "shipping_cost", "total", "items", "shipments", "address", "can_simulate_payment", "status_history", "payment_events"]
         read_only_fields = fields
 
     def get_can_simulate_payment(self, obj):
