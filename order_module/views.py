@@ -428,6 +428,8 @@ class AdminOrderShippingView(APIView):
             order = Order.objects.select_for_update().get(pk=pk, is_paid=True)
         except Order.DoesNotExist:
             return Response({"detail": "سفارش پرداخت‌شده پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        if order.status in (Order.Status.CANCELLED, Order.Status.EXPIRED):
+            return Response({"detail": "برای سفارش لغوشده یا منقضی‌شده امکان ایجاد مرسوله وجود ندارد."}, status=status.HTTP_400_BAD_REQUEST)
         items_data = request.data.get("items", [])
         if not isinstance(items_data, list) or not items_data:
             return Response({"detail": "حداقل یک قلم برای مرسوله انتخاب کنید."}, status=status.HTTP_400_BAD_REQUEST)
@@ -489,6 +491,8 @@ class AdminOrderItemCancelView(APIView):
         item = OrderItem.objects.select_for_update().select_related("order").filter(pk=pk, order__is_paid=True).first()
         if not item:
             return Response({"detail": "قلم سفارش پیدا نشد."}, status=status.HTTP_404_NOT_FOUND)
+        if item.order.status in (Order.Status.CANCELLED, Order.Status.EXPIRED):
+            return Response({"detail": "سفارش لغوشده یا منقضی‌شده قابل تغییر نیست."}, status=status.HTTP_400_BAD_REQUEST)
         try:
             quantity = int(request.data.get("quantity", item.remaining_quantity))
         except (TypeError, ValueError):
