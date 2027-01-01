@@ -8,7 +8,7 @@ def migrate_legacy_shipments(apps, schema_editor):
     Shipment = apps.get_model("order_module", "Shipment")
     ShipmentItem = apps.get_model("order_module", "ShipmentItem")
     for order in Order.objects.all().iterator():
-        if not order.shipping_carrier and not order.tracking_number:
+        if not order.shipping_carrier and not order.tracking_number and order.status not in ("shipped", "delivered"):
             continue
         shipment = Shipment.objects.create(
             order_id=order.pk,
