@@ -424,11 +424,23 @@ class AdminOrderShippingView(APIView):
 
         results = []
         for order in page_obj.object_list:
+            # Shipment rows are already prefetched; aggregate in Python to avoid
+            # issuing multiple queries for every order item on the page.
+            allocated_by_item = {}
+            shipped_by_item = {}
+            for shipment in order.shipments.all():
+                for line in shipment.items.all():
+                    allocated_by_item[line.order_item_id] = allocated_by_item.get(line.order_item_id, 0) + (
+                        line.quantity if shipment.status != Shipment.Status.CANCELLED else 0
+                    )
+                    if shipment.status in (Shipment.Status.SHIPPED, Shipment.Status.DELIVERED):
+                        shipped_by_item[line.order_item_id] = shipped_by_item.get(line.order_item_id, 0) + line.quantity
+
             items = []
             for item in order.orderitem_set.all():
-                remaining = item.remaining_quantity
-                allocated = item.allocated_quantity
-                shipped = item.shipped_quantity
+                allocated = allocated_by_item.get(item.id, 0)
+                shipped = shipped_by_item.get(item.id, 0)
+                remaining = max(0, item.quantity - item.cancelled_quantity - allocated)
                 if remaining or allocated or item.cancelled_quantity:
                     items.append({
                         "id": item.id, "name": item.product_name_snapshot or item.product.title,
