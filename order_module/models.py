@@ -95,12 +95,16 @@ class OrderItem(models.Model):
     cancellation_reason = models.CharField(max_length=500, blank=True, verbose_name="دلیل لغو")
 
     @property
-    def shipped_quantity(self):
+    def allocated_quantity(self):
         return sum(line.quantity for line in self.shipment_items.exclude(shipment__status=Shipment.Status.CANCELLED))
 
     @property
+    def shipped_quantity(self):
+        return sum(line.quantity for line in self.shipment_items.filter(shipment__status__in=[Shipment.Status.SHIPPED, Shipment.Status.DELIVERED]))
+
+    @property
     def remaining_quantity(self):
-        return max(0, self.quantity - self.cancelled_quantity - self.shipped_quantity)
+        return max(0, self.quantity - self.cancelled_quantity - self.allocated_quantity)
 
     def allowance_applied(self):
         allowance_amount = 0
