@@ -3,7 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from product_module.models import ProductVariant
-from .models import Allowance, Order, OrderItem, PostalAddress, OrderStatusHistory, PaymentEvent
+from .models import Allowance, Order, OrderItem, PostalAddress, OrderStatusHistory, PaymentEvent, Shipment, ShipmentItem
 
 
 class OrderItemInline(admin.TabularInline):
@@ -11,6 +11,20 @@ class OrderItemInline(admin.TabularInline):
     extra = 0
     readonly_fields = ("product", "variant", "quantity", "unit_price", "final_price", "final_discount", "product_name_snapshot", "sku_snapshot", "variant_attributes_snapshot")
     can_delete = False
+
+
+
+class ShipmentItemInline(admin.TabularInline):
+    model = ShipmentItem
+    extra = 0
+
+
+class ShipmentInline(admin.StackedInline):
+    model = Shipment
+    extra = 0
+    show_change_link = True
+    fields = ("shipping_carrier", "tracking_number", "status", "shipped_at", "delivered_at")
+    readonly_fields = ("shipped_at", "delivered_at")
 
 
 class OrderStatusHistoryInline(admin.TabularInline):
@@ -39,7 +53,7 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = ("status", "is_paid", "created_at")
     search_fields = ("id", "user__username", "user__email")
     readonly_fields = ("created_at", "updated_at", "pay_date", "expires_at", "status", "is_paid")
-    inlines = (OrderItemInline, PostalAddressInline, OrderStatusHistoryInline, PaymentEventInline)
+    inlines = (OrderItemInline, ShipmentInline, PostalAddressInline, OrderStatusHistoryInline, PaymentEventInline)
     ordering = ("-created_at",)
     actions = ("cancel_unpaid_orders", "mark_confirmed", "mark_processing", "mark_shipped", "mark_delivered")
 
@@ -110,3 +124,12 @@ class AllowanceAdmin(admin.ModelAdmin):
     list_display = ("code", "title", "amount", "is_active", "valid_from", "valid_until")
     list_filter = ("is_active",)
     search_fields = ("code", "title")
+
+
+@admin.register(Shipment)
+class ShipmentAdmin(admin.ModelAdmin):
+    list_display = ("id", "order", "shipping_carrier", "tracking_number", "status", "created_at")
+    list_filter = ("status", "shipping_carrier", "created_at")
+    search_fields = ("id", "tracking_number", "order__id", "order__user__username")
+    readonly_fields = ("created_at", "shipped_at", "delivered_at")
+    inlines = (ShipmentItemInline,)
