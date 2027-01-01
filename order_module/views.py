@@ -407,6 +407,7 @@ class AdminOrderShippingView(APIView):
                 address_data = None
             results.append({
                 "id": order.id, "status": order.status, "status_label": order.get_status_display(),
+                "is_paid": order.is_paid,
                 "created_at": order.created_at, "total": order.calculate_total_price(),
                 "customer": {"id": order.user_id, "name": order.user.get_full_name() or order.user.get_username(), "phone": address_data["phone"] if address_data else ""},
                 "address": address_data, "items": items,
