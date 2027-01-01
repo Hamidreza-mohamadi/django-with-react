@@ -41,7 +41,7 @@ class Order(models.Model):
         elif shipped:
             new_status = self.Status.PARTIALLY_SHIPPED
         else:
-            new_status = self.Status.CONFIRMED
+            new_status = self.status if self.status in (self.Status.CONFIRMED, self.Status.PROCESSING) else self.Status.CONFIRMED
         if self.status != new_status:
             previous = self.status
             self.status = new_status
