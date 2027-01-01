@@ -35,7 +35,7 @@ function AdminCustomerInsightsPage() {
     staleTime: 15_000,
   });
   const visibleOrders = shipments.data?.results ?? [];
-  const orderCounts = shipments.data?.counts ?? { all: 0, pending: 0, transit: 0, not_delivered: 0, delivered: 0, cancelled: 0, unpaid: 0 };
+  const orderCounts = shipments.data?.counts ?? { all: 0, pending: 0, transit: 0, delivered: 0, cancelled: 0, unpaid: 0 };
   const submitShipment = async (orderId: number) => {
     setSavingShipment(true); setShipmentMessage("");
     try {
@@ -62,7 +62,7 @@ function AdminCustomerInsightsPage() {
       </div>
       {shipmentMessage && <p role="status" className="border-b border-border px-4 py-3 text-xs text-primary">{shipmentMessage}</p>}
       <div className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
-        {([{id:"pending",label:"منتظر ارسال",count:orderCounts.pending},{id:"transit",label:"منتظر تحویل",count:orderCounts.transit},{id:"not_delivered",label:"تحویل‌نشده",count:orderCounts.not_delivered},{id:"delivered",label:"تحویل‌شده",count:orderCounts.delivered},{id:"cancelled",label:"لغوشده",count:orderCounts.cancelled},{id:"unpaid",label:"پرداخت‌نشده",count:orderCounts.unpaid},{id:"all",label:"همه سفارش‌ها",count:orderCounts.all}] as const).map((tab) => <button key={tab.id} onClick={() => { setOrderFilter(tab.id); setOrdersPage(1); setShipmentOrderId(null); }} className={orderFilter === tab.id ? "rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground" : "rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted"}>{tab.label} <span className="mr-1 tabular-nums">{tab.count.toLocaleString("fa-IR")}</span>{tab.id === "pending" && tab.count > 0 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-400 align-middle" />}</button>)}
+        {([{id:"pending",label:"منتظر ارسال",count:orderCounts.pending},{id:"transit",label:"منتظر تحویل",count:orderCounts.transit},{id:"delivered",label:"تحویل‌شده",count:orderCounts.delivered},{id:"cancelled",label:"لغوشده",count:orderCounts.cancelled},{id:"unpaid",label:"پرداخت‌نشده",count:orderCounts.unpaid},{id:"all",label:"همه سفارش‌ها",count:orderCounts.all}] as const).map((tab) => <button key={tab.id} onClick={() => { setOrderFilter(tab.id); setOrdersPage(1); setShipmentOrderId(null); }} className={orderFilter === tab.id ? "rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground" : "rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted"}>{tab.label} <span className="mr-1 tabular-nums">{tab.count.toLocaleString("fa-IR")}</span>{tab.id === "pending" && tab.count > 0 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 align-middle" />}</button>)}
       </div>
       {shipments.isLoading ? <p className="p-5 text-sm text-muted-foreground">در حال دریافت سفارش‌های آماده ارسال…</p> : shipments.isError ? <div className="p-5 text-sm text-destructive">{shipments.error instanceof Error ? shipments.error.message : "دریافت سفارش‌ها ناموفق بود."}<button className="mr-3 text-primary" onClick={() => shipments.refetch()}>تلاش مجدد</button></div> : visibleOrders.length ? <div className="divide-y divide-border">{visibleOrders.map((order) => <article key={order.id} className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
