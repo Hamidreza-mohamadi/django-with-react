@@ -45,4 +45,8 @@ class Migration(migrations.Migration):
         ], options={"verbose_name": "قلم مرسوله", "verbose_name_plural": "اقلام مرسوله"}),
         migrations.AddConstraint(model_name="shipmentitem", constraint=models.UniqueConstraint(fields=("shipment", "order_item"), name="unique_order_item_per_shipment")),
         migrations.RunPython(migrate_legacy_shipments, migrations.RunPython.noop),
+        migrations.RemoveField(model_name="order", name="shipping_carrier"),
+        migrations.RemoveField(model_name="order", name="tracking_number"),
+        migrations.RemoveField(model_name="order", name="shipped_at"),
+        migrations.RemoveField(model_name="order", name="delivered_at"),
     ]
