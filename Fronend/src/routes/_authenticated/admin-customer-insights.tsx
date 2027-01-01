@@ -19,6 +19,7 @@ function AdminCustomerInsightsPage() {
   const [shipmentQuantities, setShipmentQuantities] = useState<Record<number, number>>({});
   const [savingShipment, setSavingShipment] = useState(false);
   const [shipmentMessage, setShipmentMessage] = useState("");
+  const [orderFilter, setOrderFilter] = useState<"all" | "pending" | "transit" | "delivered" | "cancelled" | "unpaid">("pending");
   const capabilities = useQuery({ queryKey: ["cms", "capabilities"], queryFn: () => getArticleCmsCapabilities(), staleTime: 60_000 });
   const query = useQuery({
     queryKey: ["admin-customer-insights", search, page, selectedUser],
@@ -27,6 +28,23 @@ function AdminCustomerInsightsPage() {
   });
   const canAccess = !!(capabilities.data?.permissions.manage_roles || capabilities.data?.permissions.is_admin);
   const shipments = useQuery({ queryKey: ["admin-shipment-queue"], queryFn: () => getAdminShipmentQueue(), enabled: canAccess, staleTime: 15_000 });
+  const allOrders = shipments.data?.results ?? [];
+  const orderCounts = {
+    all: allOrders.length,
+    pending: allOrders.filter((order) => order.is_paid && !["cancelled", "expired", "delivered"].includes(order.status) && order.items.some((item) => item.remaining > 0)).length,
+    transit: allOrders.filter((order) => order.shipments.some((shipment) => shipment.status === "shipped")).length,
+    delivered: allOrders.filter((order) => order.status === "delivered" || (order.shipments.length > 0 && order.shipments.every((shipment) => shipment.status === "delivered" || shipment.status === "cancelled") && order.items.every((item) => item.remaining === 0))).length,
+    cancelled: allOrders.filter((order) => order.status === "cancelled" || order.status === "expired").length,
+    unpaid: allOrders.filter((order) => !order.is_paid && !["cancelled", "expired"].includes(order.status)).length,
+  };
+  const visibleOrders = allOrders.filter((order) => {
+    if (orderFilter === "all") return true;
+    if (orderFilter === "pending") return order.is_paid && !["cancelled", "expired", "delivered"].includes(order.status) && order.items.some((item) => item.remaining > 0);
+    if (orderFilter === "transit") return order.shipments.some((shipment) => shipment.status === "shipped");
+    if (orderFilter === "delivered") return order.status === "delivered" || (order.shipments.length > 0 && order.shipments.every((shipment) => shipment.status === "delivered" || shipment.status === "cancelled") && order.items.every((item) => item.remaining === 0));
+    if (orderFilter === "cancelled") return order.status === "cancelled" || order.status === "expired";
+    return !order.is_paid && !["cancelled", "expired"].includes(order.status);
+  });
   const submitShipment = async (orderId: number) => {
     setSavingShipment(true); setShipmentMessage("");
     try {
@@ -48,11 +66,14 @@ function AdminCustomerInsightsPage() {
     <header className="mb-6"><div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground"><ShoppingBag className="h-4 w-4" />مدیریت مشتریان فروشگاه</div><h1 className="text-2xl font-bold">سفارش‌ها و ارزش مشتری</h1><p className="mt-2 text-sm text-muted-foreground">ارزش خرید بر اساس سفارش‌های پرداخت‌شده محاسبه می‌شود؛ سفارش‌های پرداخت‌نشده در مجموع خرید لحاظ نمی‌شوند.</p></header>
     <section className="mb-5 overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
-        <div><h2 className="flex items-center gap-2 font-bold"><Truck className="h-5 w-5 text-primary" /> سفارش‌های پرداخت‌شده در انتظار ارسال</h2><p className="mt-1 text-xs text-muted-foreground">برای هر بسته اقلام و تعدادشان را انتخاب کنید. لغو کالا فقط مقدار قابل ارسال را کم می‌کند؛ بازپرداخت وجه باید جداگانه انجام شود.</p></div>
-        <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700">{(shipments.data?.count ?? 0).toLocaleString("fa-IR")} سفارش</span>
+        <div><h2 className="flex items-center gap-2 font-bold"><Truck className="h-5 w-5 text-primary" /> مدیریت سفارش‌ها</h2><p className="mt-1 text-xs text-muted-foreground">با انتخاب هر دسته، سفارش‌های همان وضعیت نمایش داده می‌شوند. برای هر بسته می‌توانی اقلام و تعدادشان را جداگانه ثبت کنی.</p></div>
+        <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700">{orderCounts.pending.toLocaleString("fa-IR")} سفارش منتظر ارسال</span>
       </div>
       {shipmentMessage && <p role="status" className="border-b border-border px-4 py-3 text-xs text-primary">{shipmentMessage}</p>}
-      {shipments.isLoading ? <p className="p-5 text-sm text-muted-foreground">در حال دریافت سفارش‌های آماده ارسال…</p> : shipments.isError ? <div className="p-5 text-sm text-destructive">{shipments.error instanceof Error ? shipments.error.message : "دریافت سفارش‌ها ناموفق بود."}<button className="mr-3 text-primary" onClick={() => shipments.refetch()}>تلاش مجدد</button></div> : shipments.data?.results.length ? <div className="divide-y divide-border">{shipments.data.results.map((order) => <article key={order.id} className="p-4">
+      <div className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
+        {([{id:"pending",label:"منتظر ارسال",count:orderCounts.pending},{id:"transit",label:"منتظر تحویل",count:orderCounts.transit},{id:"delivered",label:"تحویل‌شده",count:orderCounts.delivered},{id:"cancelled",label:"لغوشده",count:orderCounts.cancelled},{id:"unpaid",label:"پرداخت‌نشده",count:orderCounts.unpaid},{id:"all",label:"همه سفارش‌ها",count:orderCounts.all}] as const).map((tab) => <button key={tab.id} onClick={() => { setOrderFilter(tab.id); setShipmentOrderId(null); }} className={orderFilter === tab.id ? "rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground" : "rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted"}>{tab.label} <span className="mr-1 tabular-nums">{tab.count.toLocaleString("fa-IR")}</span>{tab.id === "pending" && tab.count > 0 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-400 align-middle" />}</button>)}
+      </div>
+      {shipments.isLoading ? <p className="p-5 text-sm text-muted-foreground">در حال دریافت سفارش‌های آماده ارسال…</p> : shipments.isError ? <div className="p-5 text-sm text-destructive">{shipments.error instanceof Error ? shipments.error.message : "دریافت سفارش‌ها ناموفق بود."}<button className="mr-3 text-primary" onClick={() => shipments.refetch()}>تلاش مجدد</button></div> : visibleOrders.length ? <div className="divide-y divide-border">{visibleOrders.map((order) => <article key={order.id} className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><p className="font-bold">سفارش #{order.id.toLocaleString("fa-IR")} <span className="mr-2 rounded-full bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-700">{order.status_label}</span></p>
             <p className="mt-1 text-xs text-muted-foreground">{order.customer.name} · ثبت {dateTime(order.created_at)} · {toman(order.total)}</p>
@@ -69,7 +90,7 @@ function AdminCustomerInsightsPage() {
           <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs">شرکت حمل‌ونقل<input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="مثلاً پست، تیپاکس…" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label><label className="text-xs">کد رهگیری<input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="کد رهگیری مرسوله" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label></div>
           <button disabled={savingShipment || (!carrier.trim() && !tracking.trim())} onClick={() => void submitShipment(order.id)} className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{savingShipment ? "در حال ثبت…" : "ثبت مرسوله و ارسال"}</button>
         </div>}
-      </article>)}</div> : <p className="p-6 text-center text-sm text-muted-foreground">در حال حاضر سفارش پرداخت‌شده‌ای در انتظار ارسال نیست.</p>}
+      </article>)}</div> : <p className="p-6 text-center text-sm text-muted-foreground">سفارشی در این دسته وجود ندارد.</p>}
     </section>
     <section className="mb-5 grid gap-3 sm:grid-cols-3">
       <div className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-xs text-muted-foreground"><Users className="h-4 w-4" />مشتریان دارای خرید موفق</div><p className="mt-3 text-xl font-bold tabular-nums">{data.stats.customer_count.toLocaleString("fa-IR")}</p></div>
