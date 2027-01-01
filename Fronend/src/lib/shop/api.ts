@@ -1261,6 +1261,7 @@ export interface AdminShipmentOrder {
   status_label: string;
   created_at: string;
   total: number;
+  is_paid: boolean;
   customer: { id: number; name: string; phone: string };
   address: { province: string; city: string; postal_code: string; exact_address: string; phone: string } | null;
   items: { id: number; name: string; variant: string; ordered: number; cancelled: number; allocated: number; shipped: number; remaining: number; cancellation_reason: string }[];
