@@ -55,7 +55,7 @@ class OrderAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at", "pay_date", "expires_at", "status", "is_paid")
     inlines = (OrderItemInline, ShipmentInline, PostalAddressInline, OrderStatusHistoryInline, PaymentEventInline)
     ordering = ("-created_at",)
-    actions = ("cancel_unpaid_orders", "mark_confirmed", "mark_processing", "mark_shipped", "mark_delivered")
+    actions = ("cancel_unpaid_orders", "mark_confirmed", "mark_processing")
 
     @admin.action(description="لغو سفارش‌های پرداخت‌نشده و بازگرداندن موجودی")
     def cancel_unpaid_orders(self, request, queryset):
