@@ -387,7 +387,7 @@ class AdminOrderShippingView(APIView):
             return Response({"detail": "شماره صفحه معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
 
         category = request.query_params.get("filter", "pending")
-        valid_categories = {"all", "pending", "transit", "not_delivered", "delivered", "cancelled", "unpaid"}
+        valid_categories = {"all", "pending", "transit", "delivered", "cancelled", "unpaid"}
         if category not in valid_categories:
             return Response({"detail": "دسته‌بندی سفارش معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -411,12 +411,12 @@ class AdminOrderShippingView(APIView):
         )
         counts = {
             "all": base.count(), "pending": pending.count(), "transit": transit.count(),
-            "not_delivered": active_paid.count(), "delivered": delivered.count(),
+            "delivered": delivered.count(),
             "cancelled": cancelled.count(), "unpaid": unpaid.count(),
         }
         querysets = {
             "all": base, "pending": pending, "transit": transit,
-            "not_delivered": active_paid, "delivered": delivered,
+            "delivered": delivered,
             "cancelled": cancelled, "unpaid": unpaid,
         }
         paginator = Paginator(querysets[category], page_size)
