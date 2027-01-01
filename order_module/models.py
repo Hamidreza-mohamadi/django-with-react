@@ -24,10 +24,6 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="تاریخ ثبت")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="آخرین تغییر")
     expires_at = models.DateTimeField(null=True, blank=True, verbose_name="مهلت پرداخت")
-    shipping_carrier = models.CharField(max_length=100, blank=True, verbose_name="شرکت حمل‌ونقل")
-    tracking_number = models.CharField(max_length=150, blank=True, db_index=True, verbose_name="کد رهگیری مرسوله")
-    shipped_at = models.DateTimeField(null=True, blank=True, verbose_name="تاریخ ارسال")
-    delivered_at = models.DateTimeField(null=True, blank=True, verbose_name="تاریخ تحویل")
 
     def sync_shipping_status(self):
         if not self.is_paid or self.status in (self.Status.CANCELLED, self.Status.EXPIRED):
