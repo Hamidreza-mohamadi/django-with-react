@@ -25,6 +25,9 @@ def migrate_legacy_shipments(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [("order_module", "0009_order_shipping_tracking")]
     operations = [
+        migrations.AlterField(model_name="order", name="status", field=models.CharField(choices=[("pending", "در انتظار پرداخت"), ("confirmed", "تأیید شده"), ("processing", "در حال آماده‌سازی"), ("partially_shipped", "ارسال جزئی"), ("shipped", "ارسال شده"), ("delivered", "تحویل شده"), ("cancelled", "لغو شده"), ("expired", "منقضی شده")], default="pending", max_length=20, verbose_name="وضعیت سفارش")),
+        migrations.AlterField(model_name="orderstatushistory", name="from_status", field=models.CharField(blank=True, choices=[("pending", "در انتظار پرداخت"), ("confirmed", "تأیید شده"), ("processing", "در حال آماده‌سازی"), ("partially_shipped", "ارسال جزئی"), ("shipped", "ارسال شده"), ("delivered", "تحویل شده"), ("cancelled", "لغو شده"), ("expired", "منقضی شده")], max_length=20, verbose_name="وضعیت قبلی")),
+        migrations.AlterField(model_name="orderstatushistory", name="to_status", field=models.CharField(choices=[("pending", "در انتظار پرداخت"), ("confirmed", "تأیید شده"), ("processing", "در حال آماده‌سازی"), ("partially_shipped", "ارسال جزئی"), ("shipped", "ارسال شده"), ("delivered", "تحویل شده"), ("cancelled", "لغو شده"), ("expired", "منقضی شده")], max_length=20, verbose_name="وضعیت جدید")),
         migrations.AddField(model_name="orderitem", name="cancelled_quantity", field=models.PositiveIntegerField(default=0, verbose_name="تعداد لغوشده")),
         migrations.AddField(model_name="orderitem", name="cancellation_reason", field=models.CharField(blank=True, max_length=500, verbose_name="دلیل لغو")),
         migrations.CreateModel(name="Shipment", fields=[
