@@ -48,7 +48,7 @@ function AdminCustomerInsightsPage() {
     <header className="mb-6"><div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground"><ShoppingBag className="h-4 w-4" />مدیریت مشتریان فروشگاه</div><h1 className="text-2xl font-bold">سفارش‌ها و ارزش مشتری</h1><p className="mt-2 text-sm text-muted-foreground">ارزش خرید بر اساس سفارش‌های پرداخت‌شده محاسبه می‌شود؛ سفارش‌های پرداخت‌نشده در مجموع خرید لحاظ نمی‌شوند.</p></header>
     <section className="mb-5 overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
-        <div><h2 className="flex items-center gap-2 font-bold"><Truck className="h-5 w-5 text-primary" /> سفارش‌های پرداخت‌شده در انتظار ارسال</h2><p className="mt-1 text-xs text-muted-foreground">پس از بسته‌بندی، شرکت حمل‌ونقل و کد رهگیری را ثبت کنید تا وضعیت ارسال در حساب مشتری نمایش داده شود.</p></div>
+        <div><h2 className="flex items-center gap-2 font-bold"><Truck className="h-5 w-5 text-primary" /> سفارش‌های پرداخت‌شده در انتظار ارسال</h2><p className="mt-1 text-xs text-muted-foreground">برای هر بسته اقلام و تعدادشان را انتخاب کنید. لغو کالا فقط مقدار قابل ارسال را کم می‌کند؛ بازپرداخت وجه باید جداگانه انجام شود.</p></div>
         <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700">{(shipments.data?.count ?? 0).toLocaleString("fa-IR")} سفارش</span>
       </div>
       {shipmentMessage && <p role="status" className="border-b border-border px-4 py-3 text-xs text-primary">{shipmentMessage}</p>}
