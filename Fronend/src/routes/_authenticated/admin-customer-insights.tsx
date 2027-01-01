@@ -31,7 +31,7 @@ function AdminCustomerInsightsPage() {
   const allOrders = shipments.data?.results ?? [];
   const orderCounts = {
     all: allOrders.length,
-    pending: allOrders.filter((order) => order.is_paid && ["confirmed", "processing"].includes(order.status)).length,
+    pending: allOrders.filter((order) => order.is_paid && (["confirmed", "processing"].includes(order.status) || (order.status === "partially_shipped" && order.items.some((item) => item.remaining > 0)))).length,
     transit: allOrders.filter((order) => order.shipments.some((shipment) => shipment.status === "shipped")).length,
     delivered: allOrders.filter((order) => order.status === "delivered" || (order.shipments.length > 0 && order.shipments.every((shipment) => shipment.status === "delivered" || shipment.status === "cancelled") && order.items.every((item) => item.remaining === 0))).length,
     cancelled: allOrders.filter((order) => order.status === "cancelled" || order.status === "expired").length,
@@ -39,7 +39,7 @@ function AdminCustomerInsightsPage() {
   };
   const visibleOrders = allOrders.filter((order) => {
     if (orderFilter === "all") return true;
-    if (orderFilter === "pending") return order.is_paid && ["confirmed", "processing"].includes(order.status);
+    if (orderFilter === "pending") return order.is_paid && (["confirmed", "processing"].includes(order.status) || (order.status === "partially_shipped" && order.items.some((item) => item.remaining > 0)));
     if (orderFilter === "transit") return order.shipments.some((shipment) => shipment.status === "shipped");
     if (orderFilter === "delivered") return order.status === "delivered" || (order.shipments.length > 0 && order.shipments.every((shipment) => shipment.status === "delivered" || shipment.status === "cancelled") && order.items.every((item) => item.remaining === 0));
     if (orderFilter === "cancelled") return order.status === "cancelled" || order.status === "expired";
