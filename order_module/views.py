@@ -379,13 +379,11 @@ class AdminOrderShippingView(APIView):
     def get(self, request):
         if not self._allowed(request.user):
             return Response({"detail": "شما اجازه مدیریت ارسال سفارش‌ها را ندارید."}, status=status.HTTP_403_FORBIDDEN)
-        orders = Order.objects.filter(is_paid=True).exclude(
-            status__in=[Order.Status.CANCELLED, Order.Status.EXPIRED, Order.Status.DELIVERED]
-        ).select_related("user", "postaladdress").prefetch_related(
+        orders = Order.objects.all().select_related("user", "postaladdress").prefetch_related(
             "orderitem_set__product", "orderitem_set__variant", "shipments__items__order_item__product"
-        ).order_by("created_at", "id")
+        ).order_by("-created_at", "-id")
         results = []
-        for order in orders[:100]:
+        for order in orders[:300]:
             items = []
             for item in order.orderitem_set.all():
                 if item.remaining_quantity or item.allocated_quantity or item.cancelled_quantity:
