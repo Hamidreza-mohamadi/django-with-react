@@ -1270,7 +1270,7 @@ export interface AdminShipmentOrder {
 export interface AdminShipmentQueue {
   count: number; page: number; page_size: number; total_pages: number;
   next: boolean; previous: boolean; filter: string;
-  counts: { all: number; pending: number; transit: number; not_delivered: number; delivered: number; cancelled: number; unpaid: number };
+  counts: { all: number; pending: number; transit: number; delivered: number; cancelled: number; unpaid: number };
   results: AdminShipmentOrder[];
 }
 export const getAdminShipmentQueue = createServerFn({ method: "GET" })
