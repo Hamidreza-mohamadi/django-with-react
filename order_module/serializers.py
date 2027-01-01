@@ -104,7 +104,7 @@ class PaymentEventSerializer(serializers.ModelSerializer):
 
 
 class ShipmentItemSerializer(serializers.ModelSerializer):
-    order_item_id = serializers.IntegerField(source="order_item_id", read_only=True)
+    order_item_id = serializers.IntegerField(read_only=True)
     product_name = serializers.SerializerMethodField()
     variant_title = serializers.SerializerMethodField()
 
