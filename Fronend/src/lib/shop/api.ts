@@ -1260,22 +1260,31 @@ export interface AdminShipmentOrder {
   status: string;
   status_label: string;
   created_at: string;
-  pay_date: string | null;
   total: number;
   customer: { id: number; name: string; phone: string };
   address: { province: string; city: string; postal_code: string; exact_address: string; phone: string } | null;
-  items: { name: string; variant: string; quantity: number }[];
+  items: { id: number; name: string; variant: string; ordered: number; cancelled: number; allocated: number; shipped: number; remaining: number; cancellation_reason: string }[];
+  shipments: { id: number; status: string; status_label: string; shipping_carrier: string; tracking_number: string; items: { order_item_id: number; name: string; quantity: number }[] }[];
 }
-export interface AdminShipmentQueue {
-  count: number;
-  results: AdminShipmentOrder[];
-}
+export interface AdminShipmentQueue { count: number; results: AdminShipmentOrder[]; }
 export const getAdminShipmentQueue = createServerFn({ method: "GET" }).handler(
   async () => djangoFetch<AdminShipmentQueue>("/orders/manage/shipping/"),
 );
-export const saveAdminShipment = createServerFn({ method: "POST" })
-  .validator((data: { orderId: number; shipping_carrier: string; tracking_number: string }) => data)
-  .handler(async ({ data }) => djangoFetch<{ id: number; status: string; shipping_carrier: string; tracking_number: string; shipped_at: string }>(
+export const createAdminShipment = createServerFn({ method: "POST" })
+  .validator((data: { orderId: number; shipping_carrier: string; tracking_number: string; items: { order_item_id: number; quantity: number }[] }) => data)
+  .handler(async ({ data }) => djangoFetch<{ id: number; status: string }>(
     `/orders/manage/shipping/${data.orderId}/`,
-    { method: "PATCH", body: JSON.stringify({ shipping_carrier: data.shipping_carrier, tracking_number: data.tracking_number, status: "shipped" }) },
+    { method: "POST", body: JSON.stringify({ shipping_carrier: data.shipping_carrier, tracking_number: data.tracking_number, items: data.items }) },
+  ));
+export const cancelAdminOrderItem = createServerFn({ method: "POST" })
+  .validator((data: { orderItemId: number; quantity: number; reason: string }) => data)
+  .handler(async ({ data }) => djangoFetch<{ id: number; cancelled_quantity: number; remaining_quantity: number }>(
+    `/orders/manage/order-items/${data.orderItemId}/cancel/`,
+    { method: "POST", body: JSON.stringify({ quantity: data.quantity, reason: data.reason }) },
+  ));
+export const updateAdminShipmentStatus = createServerFn({ method: "POST" })
+  .validator((data: { shipmentId: number; status: "delivered" | "cancelled" }) => data)
+  .handler(async ({ data }) => djangoFetch<{ id: number; status: string }>(
+    `/orders/manage/shipments/${data.shipmentId}/`,
+    { method: "PATCH", body: JSON.stringify({ status: data.status }) },
   ));
